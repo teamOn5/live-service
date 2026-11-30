@@ -38,7 +38,6 @@ public record LiveReadModel(
     Notice notice,
     Replay replay,
     Stats stats,
-    List<UUID> reservationUserUuids,
     long reservationCount,
     boolean deleted,
     long version,
