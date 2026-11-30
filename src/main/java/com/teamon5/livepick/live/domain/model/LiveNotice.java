@@ -25,4 +25,11 @@ public class LiveNotice {
     this.createdBy = Objects.requireNonNull(createdBy);
     this.createdAt = Objects.requireNonNull(createdAt);
   }
+
+  public static LiveNotice restore(Long id, String content, UUID createdBy,
+      LocalDateTime createdAt) {
+    LiveNotice notice = new LiveNotice(content, createdBy, createdAt);
+    notice.id = id;
+    return notice;
+  }
 }

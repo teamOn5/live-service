@@ -26,4 +26,10 @@ public class LiveHost {
     this.imageMediaId = imageMediaId;
     this.displayOrder = displayOrder;
   }
+
+  public static LiveHost restore(Long id, String name, Long imageMediaId, int displayOrder) {
+    LiveHost host = new LiveHost(name, imageMediaId, displayOrder);
+    host.id = id;
+    return host;
+  }
 }
