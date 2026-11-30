@@ -33,6 +33,8 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
   mongodb:
     uri: ${SPRING_DATA_MONGODB_URI}
+    representation:
+      uuid: standard
 
 eureka:
   client:
