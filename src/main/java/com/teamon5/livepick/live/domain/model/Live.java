@@ -46,6 +46,7 @@ public class Live {
   private final LocalDateTime createdAt;
   private LocalDateTime updatedAt;
   private LocalDateTime deletedAt;
+  private Long version;
   private final List<LiveHashtag> hashtags = new ArrayList<>();
   private final List<LiveHost> hosts = new ArrayList<>();
   private final List<LiveNotice> notices = new ArrayList<>();
@@ -70,6 +71,54 @@ public class Live {
     this.chatEnabled = true;
     this.createdAt = Objects.requireNonNull(now);
     this.updatedAt = now;
+  }
+
+  private Live(Long id, UUID liveUuid, UUID shopId, UUID createdBy, String title,
+      String description, Long thumbnailMediaId, Long categoryId, LiveSchedule schedule,
+      LiveStatus status, LiveEndReason endReason, LiveCancelReason cancelReason,
+      boolean chatEnabled, LocalDateTime startedAt, LocalDateTime endedAt,
+      LocalDateTime canceledAt, UUID endedBy, UUID canceledBy, LocalDateTime createdAt,
+      LocalDateTime updatedAt, LocalDateTime deletedAt, Long version) {
+    this.id = id;
+    this.liveUuid = liveUuid;
+    this.shopId = shopId;
+    this.createdBy = createdBy;
+    this.title = title;
+    this.description = description;
+    this.thumbnailMediaId = thumbnailMediaId;
+    this.categoryId = categoryId;
+    this.schedule = schedule;
+    this.status = status;
+    this.endReason = endReason;
+    this.cancelReason = cancelReason;
+    this.chatEnabled = chatEnabled;
+    this.startedAt = startedAt;
+    this.endedAt = endedAt;
+    this.canceledAt = canceledAt;
+    this.endedBy = endedBy;
+    this.canceledBy = canceledBy;
+    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
+    this.deletedAt = deletedAt;
+    this.version = version;
+  }
+
+  public static Live restore(Long id, UUID liveUuid, UUID shopId, UUID createdBy, String title,
+      String description, Long thumbnailMediaId, Long categoryId,
+      LocalDateTime scheduledStartAt, LocalDateTime scheduledEndAt, LiveStatus status,
+      LiveEndReason endReason, LiveCancelReason cancelReason, boolean chatEnabled,
+      LocalDateTime startedAt, LocalDateTime endedAt, LocalDateTime canceledAt, UUID endedBy,
+      UUID canceledBy, LocalDateTime createdAt, LocalDateTime updatedAt,
+      LocalDateTime deletedAt, Long version, List<LiveHashtag> hashtags, List<LiveHost> hosts,
+      List<LiveNotice> notices) {
+    Live live = new Live(id, liveUuid, shopId, createdBy, title, description, thumbnailMediaId,
+        categoryId, new LiveSchedule(scheduledStartAt, scheduledEndAt), status, endReason,
+        cancelReason, chatEnabled, startedAt, endedAt, canceledAt, endedBy, canceledBy,
+        createdAt, updatedAt, deletedAt, version);
+    live.hashtags.addAll(hashtags);
+    live.hosts.addAll(hosts);
+    live.notices.addAll(notices);
+    return live;
   }
 
   public static Live create(UUID shopId, UUID createdBy, Long categoryId, Long thumbnailMediaId,

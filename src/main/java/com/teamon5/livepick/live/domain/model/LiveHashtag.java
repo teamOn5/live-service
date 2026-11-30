@@ -18,4 +18,10 @@ public class LiveHashtag {
     }
     this.tag = tag;
   }
+
+  public static LiveHashtag restore(Long id, String tag) {
+    LiveHashtag hashtag = new LiveHashtag(tag);
+    hashtag.id = id;
+    return hashtag;
+  }
 }
