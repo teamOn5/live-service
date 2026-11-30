@@ -22,4 +22,11 @@ public class LiveReservation {
   public static LiveReservation create(UUID liveUuid, UUID userId, LocalDateTime now) {
     return new LiveReservation(liveUuid, userId, now);
   }
+
+  public static LiveReservation restore(Long id, UUID liveUuid, UUID userId,
+      LocalDateTime createdAt) {
+    LiveReservation reservation = new LiveReservation(liveUuid, userId, createdAt);
+    reservation.id = id;
+    return reservation;
+  }
 }
