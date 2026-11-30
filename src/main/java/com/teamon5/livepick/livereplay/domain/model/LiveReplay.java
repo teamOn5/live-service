@@ -27,4 +27,17 @@ public class LiveReplay {
   public static LiveReplay create(UUID liveUuid, LocalDateTime now) {
     return new LiveReplay(liveUuid, now);
   }
+
+  public static LiveReplay restore(Long id, UUID liveUuid, Long videoMediaId,
+      ReplayStatus status, int retryCount, Integer durationSec, LocalDateTime createdAt,
+      LocalDateTime readyAt) {
+    LiveReplay replay = new LiveReplay(liveUuid, createdAt);
+    replay.id = id;
+    replay.videoMediaId = videoMediaId;
+    replay.status = status;
+    replay.retryCount = retryCount;
+    replay.durationSec = durationSec;
+    replay.readyAt = readyAt;
+    return replay;
+  }
 }
