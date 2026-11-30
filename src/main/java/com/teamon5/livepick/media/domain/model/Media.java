@@ -25,9 +25,9 @@ public class Media {
   private final LocalDateTime createdAt;
   private LocalDateTime updatedAt;
 
-  private Media(MediaType mediaType, String fullPath, String name, MediaFile file,
-      LocalDateTime now) {
-    this.mediaUuid = UUID.randomUUID();
+  private Media(UUID mediaUuid, MediaType mediaType, String fullPath, String name,
+      MediaFile file, LocalDateTime now) {
+    this.mediaUuid = Objects.requireNonNull(mediaUuid);
     this.mediaType = Objects.requireNonNull(mediaType);
     this.fullPath = fullPath;
     this.name = Objects.requireNonNull(name);
@@ -47,7 +47,17 @@ public class Media {
         throw new BusinessException(MediaErrorCode.INVALID_MEDIA_FILE_SIZE);
       }
     }
-    return new Media(mediaType, fullPath, name, file, now);
+    return new Media(UUID.randomUUID(), mediaType, fullPath, name, file, now);
+  }
+
+  public static Media restore(Long id, UUID mediaUuid, MediaType mediaType, String fullPath,
+      String name, String fileName, String fileType, Long fileSize, LocalDateTime createdAt,
+      LocalDateTime updatedAt) {
+    Media media = new Media(mediaUuid, mediaType, fullPath, name,
+        new MediaFile(fileName, fileType, fileSize), createdAt);
+    media.id = id;
+    media.updatedAt = updatedAt;
+    return media;
   }
 
   public String getFileName() {

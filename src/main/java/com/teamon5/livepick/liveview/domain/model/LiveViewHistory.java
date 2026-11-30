@@ -28,6 +28,14 @@ public class LiveViewHistory {
     return new LiveViewHistory(userId, liveUuid, shopId, now);
   }
 
+  public static LiveViewHistory restore(Long id, UUID userId, UUID liveUuid, UUID shopId,
+      LocalDateTime firstViewedAt, LocalDateTime lastViewedAt) {
+    LiveViewHistory history = new LiveViewHistory(userId, liveUuid, shopId, firstViewedAt);
+    history.id = id;
+    history.lastViewedAt = Objects.requireNonNull(lastViewedAt);
+    return history;
+  }
+
   public void visit(LocalDateTime now) {
     Objects.requireNonNull(now);
     if (now.isAfter(this.lastViewedAt)) {
