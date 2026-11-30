@@ -29,4 +29,13 @@ public class LiveCoupon {
     this.displayOrder = displayOrder;
     this.createdAt = Objects.requireNonNull(createdAt);
   }
+
+  public static LiveCoupon restore(Long id, UUID liveUuid, UUID couponId, int unlockViewerCount,
+      LocalDateTime unlockedAt, int displayOrder, LocalDateTime createdAt) {
+    LiveCoupon coupon = new LiveCoupon(liveUuid, couponId, unlockViewerCount, displayOrder,
+        createdAt);
+    coupon.id = id;
+    coupon.unlockedAt = unlockedAt;
+    return coupon;
+  }
 }

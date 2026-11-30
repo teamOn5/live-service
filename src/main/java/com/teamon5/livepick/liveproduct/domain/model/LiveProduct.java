@@ -37,4 +37,12 @@ public class LiveProduct {
     this.displayOrder = displayOrder;
     this.createdAt = Objects.requireNonNull(createdAt);
   }
+
+  public static LiveProduct restore(Long id, UUID liveUuid, UUID productId,
+      UUID productOptionId, String optionName, int displayOrder, LocalDateTime createdAt) {
+    LiveProduct product = new LiveProduct(liveUuid, productId, productOptionId, optionName,
+        displayOrder, createdAt);
+    product.id = id;
+    return product;
+  }
 }
