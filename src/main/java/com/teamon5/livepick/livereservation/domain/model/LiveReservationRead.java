@@ -1,6 +1,6 @@
-package com.teamon5.livepick.live.domain.model;
+package com.teamon5.livepick.livereservation.domain.model;
 
-import com.teamon5.livepick.live.domain.enums.ReservationStatus;
+import com.teamon5.livepick.livereservation.domain.enums.ReservationStatus;
 import java.time.Instant;
 import java.util.UUID;
 
