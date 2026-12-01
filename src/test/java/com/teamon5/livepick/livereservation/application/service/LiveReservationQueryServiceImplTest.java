@@ -4,14 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.teamon5.livepick.livereservation.infrastructure.mysql.repository.LiveReservationJpaRepository;
+import com.teamon5.livepick.livereservation.domain.repository.LiveReservationRepository;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class LiveReservationQueryServiceImplTest {
 
-  private final LiveReservationJpaRepository repository = mock(LiveReservationJpaRepository.class);
+  private final LiveReservationRepository repository = mock(LiveReservationRepository.class);
   private final LiveReservationQueryService service =
       new LiveReservationQueryServiceImpl(repository);
 

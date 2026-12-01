@@ -81,18 +81,23 @@ com.teamon5.livepick
 ├── domain
 │   ├── model             # 엔티티와 VO (같은 패키지여야 package-private 제한이 된다)
 │   ├── enums             # enum
-│   └── exception         # 에러 코드
+│   ├── exception         # 에러 코드
+│   └── repository        # 저장소 인터페이스 (infrastructure/repository가 구현)
 └── infrastructure
+    ├── repository        # domain/repository 구현체
+    └── {mysql, mongodb}  # 저장 기술 전용 코드 (Spring Data 리포지토리, Entity·Document, 매퍼)
 ```
 
 - 레이어의 의존성은 위에서 아래로 향한다: `presentation → application → domain`. `application`은 `infrastructure`를 직접 호출할 수 있다. 교체 가능성이나 테스트 격리가 필요한 외부 의존에 한해서만 `application`에 인터페이스를 두고 `infrastructure`가 구현한다.
+- 저장소는 예외다. Service는 `domain/repository`의 `{이름}Repository` 인터페이스에만 의존하고, Spring Data 리포지토리(`JpaRepository`, `MongoRepository`)나 Entity·Document를 직접 참조하지 않는다. 구현체 `{이름}RepositoryImpl`은 `infrastructure/repository`에 두고, `infrastructure/{저장 기술}`의 Spring Data 리포지토리를 호출해 도메인 모델로 바꿔 반환한다.
 - `domain`은 프레임워크와 `infrastructure` 어느 쪽에도 의존하지 않는다.
 - 모듈 간 참조는 ID로만 한다. 다른 도메인의 Domain Model을 가져와 수정하지 않고, 다른 도메인 객체를 필드로 보유하지 않는다. 식별자 타입은 기존 DB 설계와 API 명세를 확인해서 정한다.
 - 같은 서비스 안의 다른 도메인 데이터는 그 도메인의 Service 인터페이스를 직접 호출해서 가져온다. 다른 도메인의 Repository나 `infrastructure`를 참조하지 않고, 이를 감싸는 클라이언트 클래스도 만들지 않는다.
 - Service는 `application/service`에 인터페이스(`{이름}Service`)를 두고 같은 패키지의 `{이름}ServiceImpl`로 구현한다. Controller는 인터페이스에 의존한다.
 - 하나의 흐름에서 서로 다른 Service를 3개 이상 호출해야 하면 Facade 패턴을 쓴다. `application/facade`에 `{이름}Facade`를 두고, Facade는 Service 호출 순서와 결과 조합만 맡는다. 비즈니스 로직은 각 Service에 둔다. Controller는 Facade를 호출한다. 2개 이하면 Service에서 다른 Service를 직접 호출한다.
-- Service 외의 포트(인터페이스)는 바깥 기술과 맞닿는 경계에만 두고 `application/client`에 둔다. 예: 외부 서비스 클라이언트, 저장소, 파일 저장소.
+- Service 외의 포트(인터페이스)는 바깥 기술과 맞닿는 경계에만 두고 `application/client`에 둔다. 예: 외부 서비스 클라이언트, 파일 저장소. 저장소(DB)는 `domain/repository`에 둔다.
 - `application`의 하위 패키지(`service`, `facade`, `client`, `dto`)는 그 패키지에 실제 코드를 처음 추가할 때 만든다. `.gitkeep`은 `application` 폴더가 비어 있을 때만 둔다.
+- `domain/repository`와 `infrastructure/repository`도 실제 코드를 처음 추가할 때 만들고, `.gitkeep`을 두지 않는다.
 - `application/port/in`, `application/port/out`을 관습적으로 만들지 않는다. 헥사고날 아키텍처로 전환하지 않는다.
 - `presentation`에는 `controller`와 `dto` 패키지만 둔다. `request`, `response` 같은 하위 계층은 만들지 않는다.
 - Swagger 어노테이션(`@Tag`, `@Operation`, `@ApiResponses`, `@Parameter`)은 `controller/docs` 패키지의 `{이름}ControllerDocs` 인터페이스에 두고, Controller가 이를 구현한다. Controller에는 Spring MVC 매핑과 검증 어노테이션만 둔다.

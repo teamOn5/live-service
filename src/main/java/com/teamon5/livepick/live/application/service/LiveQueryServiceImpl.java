@@ -12,8 +12,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
-import com.teamon5.livepick.live.infrastructure.mongodb.mapper.LiveReadDocumentMapper;
-import com.teamon5.livepick.live.infrastructure.mongodb.repository.LiveReadQueryRepository;
+import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +25,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LiveQueryServiceImpl implements LiveQueryService {
 
-  private final LiveReadQueryRepository liveReadQueryRepository;
+  private final LiveReadRepository liveReadRepository;
   private final LiveReservationQueryService liveReservationQueryService;
 
   @Override
@@ -36,7 +35,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     Set<UUID> scopeFilter =
         condition.scope() == LiveScope.RESERVED ? reservedLiveUuids : null;
     PageResult<LiveReadModel> lives = findLives(condition, scopeFilter);
-    Map<LiveStatus, Long> statusCounts = liveReadQueryRepository.countViewerLivesByStatus(
+    Map<LiveStatus, Long> statusCounts = liveReadRepository.countViewerLivesByStatus(
         condition.category(), condition.keyword(), scopeFilter);
     return new LiveListResult(lives.map(live -> toSummary(live, reservedLiveUuids)),
         statusCounts);
@@ -57,8 +56,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   }
 
   private LiveReadModel findLive(UUID liveUuid) {
-    return liveReadQueryRepository.findById(liveUuid)
-        .map(LiveReadDocumentMapper::toDomain)
+    return liveReadRepository.findById(liveUuid)
         .filter(live -> !live.deleted())
         .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
   }
@@ -83,7 +81,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
       Set<UUID> scopeFilter) {
     List<LiveStatus> statuses =
         condition.status() == null ? List.of() : condition.status().statuses();
-    return liveReadQueryRepository.findViewerLives(statuses, condition.category(),
+    return liveReadRepository.findViewerLives(statuses, condition.category(),
         condition.keyword(), scopeFilter, condition.sort(), condition.page(), condition.size());
   }
 

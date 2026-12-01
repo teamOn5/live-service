@@ -21,8 +21,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
-import com.teamon5.livepick.live.infrastructure.mongodb.mapper.LiveReadDocumentMapper;
-import com.teamon5.livepick.live.infrastructure.mongodb.repository.LiveReadQueryRepository;
+import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.time.Instant;
 import java.util.List;
@@ -36,22 +35,21 @@ class LiveQueryServiceImplTest {
 
   private static final UUID USER_ID = UUID.randomUUID();
 
-  private final LiveReadQueryRepository liveReadQueryRepository =
-      mock(LiveReadQueryRepository.class);
+  private final LiveReadRepository liveReadRepository = mock(LiveReadRepository.class);
   private final LiveReservationQueryService liveReservationQueryService =
       mock(LiveReservationQueryService.class);
   private final LiveQueryService service =
-      new LiveQueryServiceImpl(liveReadQueryRepository, liveReservationQueryService);
+      new LiveQueryServiceImpl(liveReadRepository, liveReservationQueryService);
 
   @Test
   void 비로그인_전체_조회는_예약을_조회하지_않고_방송_중인_라이브만_시청자_수를_채운다() {
     LiveReadModel running = live(LiveStatus.RUNNING, 2410L);
     LiveReadModel paused = live(LiveStatus.PAUSED, 15L);
     LiveReadModel waiting = live(LiveStatus.CREATED, 99L);
-    when(liveReadQueryRepository.findViewerLives(List.of(), LiveCategory.FASHION, "니트", null,
+    when(liveReadRepository.findViewerLives(List.of(), LiveCategory.FASHION, "니트", null,
         LiveSort.LATEST, 0, 12))
         .thenReturn(PageResult.of(List.of(running, paused, waiting), 0, 12, 3));
-    when(liveReadQueryRepository.countViewerLivesByStatus(LiveCategory.FASHION, "니트", null))
+    when(liveReadRepository.countViewerLivesByStatus(LiveCategory.FASHION, "니트", null))
         .thenReturn(Map.of(LiveStatus.RUNNING, 1L, LiveStatus.CREATED, 1L));
 
     LiveListResult result = service.search(condition(null, LiveScope.ALL, null,
@@ -71,7 +69,7 @@ class LiveQueryServiceImplTest {
     LiveReadModel other = live(LiveStatus.CREATED, 0L);
     when(liveReservationQueryService.findReservedLiveUuids(USER_ID))
         .thenReturn(Set.of(reserved.liveUuid()));
-    when(liveReadQueryRepository.findViewerLives(List.of(LiveStatus.CREATED), LiveCategory.FASHION,
+    when(liveReadRepository.findViewerLives(List.of(LiveStatus.CREATED), LiveCategory.FASHION,
         "니트", null, LiveSort.SCHEDULED, 0, 12))
         .thenReturn(PageResult.of(List.of(reserved, other), 0, 12, 2));
 
@@ -86,14 +84,14 @@ class LiveQueryServiceImplTest {
   void 예약_범위_조회는_예약한_라이브로_목록과_개수를_좁힌다() {
     Set<UUID> reserved = Set.of(UUID.randomUUID());
     when(liveReservationQueryService.findReservedLiveUuids(USER_ID)).thenReturn(reserved);
-    when(liveReadQueryRepository.findViewerLives(any(), any(), any(), any(), any(),
+    when(liveReadRepository.findViewerLives(any(), any(), any(), any(), any(),
         any(Integer.class), any(Integer.class))).thenReturn(PageResult.of(List.of(), 0, 12, 0));
 
     service.search(condition(USER_ID, LiveScope.RESERVED, null, LiveSort.LATEST));
 
-    verify(liveReadQueryRepository).findViewerLives(List.of(), LiveCategory.FASHION, "니트",
+    verify(liveReadRepository).findViewerLives(List.of(), LiveCategory.FASHION, "니트",
         reserved, LiveSort.LATEST, 0, 12);
-    verify(liveReadQueryRepository).countViewerLivesByStatus(LiveCategory.FASHION, "니트",
+    verify(liveReadRepository).countViewerLivesByStatus(LiveCategory.FASHION, "니트",
         reserved);
   }
 
@@ -111,14 +109,14 @@ class LiveQueryServiceImplTest {
         LiveStatusFilter.LIVE, LiveSort.SCHEDULED)))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.SCHEDULED_SORT_REQUIRES_WAITING);
-    verifyNoInteractions(liveReadQueryRepository);
+    verifyNoInteractions(liveReadRepository);
   }
 
   @Test
   void 상세_조회는_방송_중이면_시청자_수와_예약_여부를_채운다() {
     LiveReadModel live = live(LiveStatus.RUNNING, 1532L);
-    when(liveReadQueryRepository.findById(live.liveUuid()))
-        .thenReturn(Optional.of(LiveReadDocumentMapper.toDocument(live)));
+    when(liveReadRepository.findById(live.liveUuid()))
+        .thenReturn(Optional.of(live));
     when(liveReservationQueryService.isReserved(live.liveUuid(), USER_ID)).thenReturn(true);
 
     LiveSummary result = service.getDetail(live.liveUuid(), USER_ID);
@@ -131,8 +129,8 @@ class LiveQueryServiceImplTest {
   @Test
   void 상세_조회는_종료된_라이브면_시청자_수가_null이다() {
     LiveReadModel live = live(LiveStatus.TERMINATED, 1532L);
-    when(liveReadQueryRepository.findById(live.liveUuid()))
-        .thenReturn(Optional.of(LiveReadDocumentMapper.toDocument(live)));
+    when(liveReadRepository.findById(live.liveUuid()))
+        .thenReturn(Optional.of(live));
 
     LiveSummary result = service.getDetail(live.liveUuid(), USER_ID);
 
@@ -143,7 +141,7 @@ class LiveQueryServiceImplTest {
   @Test
   void 상세_조회는_라이브가_없으면_404() {
     UUID liveUuid = UUID.randomUUID();
-    when(liveReadQueryRepository.findById(liveUuid)).thenReturn(Optional.empty());
+    when(liveReadRepository.findById(liveUuid)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.getDetail(liveUuid, USER_ID))
         .isInstanceOf(BusinessException.class)
@@ -153,8 +151,8 @@ class LiveQueryServiceImplTest {
   @Test
   void 상세_조회는_삭제된_라이브면_404() {
     LiveReadModel deleted = deletedLive();
-    when(liveReadQueryRepository.findById(deleted.liveUuid()))
-        .thenReturn(Optional.of(LiveReadDocumentMapper.toDocument(deleted)));
+    when(liveReadRepository.findById(deleted.liveUuid()))
+        .thenReturn(Optional.of(deleted));
 
     assertThatThrownBy(() -> service.getDetail(deleted.liveUuid(), USER_ID))
         .isInstanceOf(BusinessException.class)
@@ -167,7 +165,7 @@ class LiveQueryServiceImplTest {
     assertThatThrownBy(() -> service.getDetail(UUID.randomUUID(), null))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(CommonErrorCode.UNAUTHORIZED);
-    verifyNoInteractions(liveReadQueryRepository);
+    verifyNoInteractions(liveReadRepository);
   }
 
   private LiveSearchCondition condition(UUID userId, LiveScope scope, LiveStatusFilter status,
