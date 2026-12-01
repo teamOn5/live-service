@@ -10,9 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.live.application.dto.LiveCategoryResult;
 import com.teamon5.livepick.live.application.dto.LiveListResult;
 import com.teamon5.livepick.live.application.dto.LiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.LiveSummary;
+import com.teamon5.livepick.live.application.service.LiveCategoryQueryService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveScope;
@@ -41,8 +43,9 @@ class LiveControllerTest {
   private static final Instant NOW = Instant.parse("2026-12-01T11:00:00Z");
 
   private final LiveQueryService service = mock(LiveQueryService.class);
+  private final LiveCategoryQueryService categoryService = mock(LiveCategoryQueryService.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new LiveController(service)).build();
+      MockMvcBuilders.standaloneSetup(new LiveController(service, categoryService)).build();
 
   @Test
   void 헤더와_쿼리를_조회_조건으로_바꾸고_카드_목록과_상태_개수를_응답한다() throws Exception {
@@ -113,6 +116,21 @@ class LiveControllerTest {
     mockMvc.perform(get("/api/v1/lives").param("status", "CANCELED"))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
+  }
+
+  @Test
+  void 서비스가_반환한_카테고리를_순서대로_응답한다() throws Exception {
+    when(categoryService.getCategories()).thenReturn(List.of(
+        new LiveCategoryResult("FASHION", "패션"),
+        new LiveCategoryResult("BEAUTY", "뷰티")));
+
+    mockMvc.perform(get("/api/v1/lives/categories"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(2))
+        .andExpect(jsonPath("$.data[0].code").value("FASHION"))
+        .andExpect(jsonPath("$.data[0].name").value("패션"))
+        .andExpect(jsonPath("$.data[1].code").value("BEAUTY"))
+        .andExpect(jsonPath("$.data[1].name").value("뷰티"));
   }
 
   private LiveReadModel runningLive() {

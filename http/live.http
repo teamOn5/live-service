@@ -21,6 +21,9 @@ X-User-Id: {{userId}}
 GET {{host}}/api/v1/lives?scope=RESERVED
 X-User-Id: {{userId}}
 
+### 라이브 카테고리 목록
+GET {{host}}/api/v1/lives/categories
+
 ### 400 - 시작 임박순인데 방송 대기가 아님
 GET {{host}}/api/v1/lives?sort=SCHEDULED
 
