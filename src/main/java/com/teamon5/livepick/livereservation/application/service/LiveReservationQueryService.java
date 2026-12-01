@@ -1,0 +1,9 @@
+package com.teamon5.livepick.livereservation.application.service;
+
+import java.util.Set;
+import java.util.UUID;
+
+public interface LiveReservationQueryService {
+
+  Set<UUID> findReservedLiveUuids(UUID userId);
+}

@@ -14,7 +14,7 @@ public final class LiveReadDocumentMapper {
         m.scheduledStartAt(), m.scheduledEndAt(), m.autoCancelAt(), m.startedAt(),
         m.endedAt(), m.canceledAt(), m.shop(), m.hosts(), m.products(), m.coupons(),
         m.hasCoupon(), m.chatEnabled(), m.chatChannel(), m.playbackUrl(), m.notice(),
-        m.replay(), m.stats(), m.reservationCount(), m.deleted(), m.version(),
+        m.replay(), m.stats(), m.viewerCount(), m.reservationCount(), m.deleted(), m.version(),
         m.lastEventId(), m.createdAt(), m.updatedAt());
   }
 
@@ -24,7 +24,12 @@ public final class LiveReadDocumentMapper {
         d.scheduledStartAt(), d.scheduledEndAt(), d.autoCancelAt(), d.startedAt(),
         d.endedAt(), d.canceledAt(), d.shop(), d.hosts(), d.products(), d.coupons(),
         d.hasCoupon(), d.chatEnabled(), d.chatChannel(), d.playbackUrl(), d.notice(),
-        d.replay(), d.stats(), d.reservationCount(), d.deleted(), d.version(),
-        d.lastEventId(), d.createdAt(), d.updatedAt());
+        d.replay(), d.stats(), viewerCountOrZero(d.viewerCount()), d.reservationCount(),
+        d.deleted(), d.version(), d.lastEventId(), d.createdAt(), d.updatedAt());
+  }
+
+  // 시청자 수 집계가 아직 한 번도 반영되지 않은 문서에는 viewerCount 필드가 없다.
+  private static long viewerCountOrZero(Long viewerCount) {
+    return viewerCount == null ? 0L : viewerCount;
   }
 }

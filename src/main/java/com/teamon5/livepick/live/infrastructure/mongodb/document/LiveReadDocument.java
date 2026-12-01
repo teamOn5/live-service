@@ -46,6 +46,7 @@ public record LiveReadDocument(
     Notice notice,
     Replay replay,
     Stats stats,
+    Long viewerCount,
     long reservationCount,
     boolean deleted,
     long version,

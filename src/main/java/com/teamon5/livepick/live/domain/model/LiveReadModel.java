@@ -5,11 +5,12 @@ import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.ShopStatus;
-import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
+import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import com.teamon5.livepick.livereplay.domain.enums.ReplayStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public record LiveReadModel(
@@ -39,12 +40,25 @@ public record LiveReadModel(
     Notice notice,
     Replay replay,
     Stats stats,
+    long viewerCount,
     long reservationCount,
     boolean deleted,
     long version,
     String lastEventId,
     Instant createdAt,
     Instant updatedAt) {
+
+  public Long maxCouponDiscountAmount() {
+    if (coupons == null) {
+      return null;
+    }
+    return coupons.stream()
+        .filter(Coupon::unlocked)
+        .map(Coupon::discountAmount)
+        .filter(Objects::nonNull)
+        .max(Long::compare)
+        .orElse(null);
+  }
 
   public record MediaImage(UUID mediaUuid, String url) {}
 
@@ -69,11 +83,20 @@ public record LiveReadModel(
       String name,
       DiscountType discountType,
       long discountValue,
+      Long maxDiscountAmount,
       long minOrderAmount,
       Instant validUntil,
       int unlockViewerCount,
       boolean unlocked,
-      Instant unlockedAt) {}
+      Instant unlockedAt) {
+
+    public Long discountAmount() {
+      if (discountType == DiscountType.PERCENT) {
+        return maxDiscountAmount;
+      }
+      return discountValue;
+    }
+  }
 
   public record Notice(String content, Instant updatedAt) {}
 

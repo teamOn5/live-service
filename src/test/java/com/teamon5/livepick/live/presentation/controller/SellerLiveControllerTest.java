@@ -112,6 +112,6 @@ class SellerLiveControllerTest {
     return new LiveReadModel(UUID.randomUUID(), LiveStatus.RUNNING, null, null, "겨울 니트",
         null, null, LiveCategory.FASHION, List.of(), now,
         now.plusSeconds(3600), now.plusSeconds(600), now, null, null, null, List.of(), products,
-        List.of(), false, true, null, null, null, null, null, 0L, false, 0L, null, now, now);
+        List.of(), false, true, null, null, null, null, null, 0L, 0L, false, 0L, null, now, now);
   }
 }
