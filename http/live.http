@@ -1,0 +1,31 @@
+@host = http://localhost:8081
+@userId = 22222222-2222-4222-8222-222222222222
+
+### 라이브 목록 - 비로그인 전체
+GET {{host}}/api/v1/lives
+
+### 라이브 목록 - 방송 중
+GET {{host}}/api/v1/lives?status=LIVE
+
+### 라이브 목록 - 방송 대기 시작 임박순
+GET {{host}}/api/v1/lives?status=WAITING&sort=SCHEDULED
+
+### 라이브 목록 - 카테고리 + 검색어 + 페이지
+GET {{host}}/api/v1/lives?category=FASHION&keyword=니트&page=0&size=12
+
+### 라이브 목록 - 로그인 사용자 예약 여부 포함
+GET {{host}}/api/v1/lives
+X-User-Id: {{userId}}
+
+### 라이브 목록 - 예약한 라이브
+GET {{host}}/api/v1/lives?scope=RESERVED
+X-User-Id: {{userId}}
+
+### 400 - 시작 임박순인데 방송 대기가 아님
+GET {{host}}/api/v1/lives?sort=SCHEDULED
+
+### 400 - 페이지 크기 초과
+GET {{host}}/api/v1/lives?size=51
+
+### 401 - 비로그인 예약 라이브 조회
+GET {{host}}/api/v1/lives?scope=RESERVED
