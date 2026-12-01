@@ -30,6 +30,10 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 ```
 
+## 의존성 주입
+
+- Spring Bean의 생성자 주입은 Lombok `@RequiredArgsConstructor`를 쓴다. 의존 필드는 `private final`로 두고 생성자를 직접 작성하지 않는다.
+
 ## 주석
 
 주석은 최소한으로 쓴다. 코드만으로 의도를 알기 어려울 때만 **왜** 그렇게 했는지 적는다.
@@ -67,13 +71,10 @@ import org.springframework.stereotype.Service;
 
 ```java
 @Service
+@RequiredArgsConstructor
 public class ExampleService {
 
   private final ExamplePort examplePort;
-
-  public ExampleService(ExamplePort examplePort) {
-    this.examplePort = examplePort;
-  }
 
   public boolean isAvailable(long id, int limit) {
     if (id <= 0) {
