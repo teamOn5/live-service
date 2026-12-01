@@ -1,6 +1,6 @@
 package com.teamon5.livepick.livereservation.application.service;
 
-import com.teamon5.livepick.livereservation.infrastructure.mysql.repository.LiveReservationJpaRepository;
+import com.teamon5.livepick.livereservation.domain.repository.LiveReservationRepository;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -12,15 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class LiveReservationQueryServiceImpl implements LiveReservationQueryService {
 
-  private final LiveReservationJpaRepository liveReservationJpaRepository;
+  private final LiveReservationRepository liveReservationRepository;
 
   @Override
   public Set<UUID> findReservedLiveUuids(UUID userId) {
-    return Set.copyOf(liveReservationJpaRepository.findLiveUuidsByUserId(userId));
+    return Set.copyOf(liveReservationRepository.findLiveUuidsByUserId(userId));
   }
 
   @Override
   public boolean isReserved(UUID liveUuid, UUID userId) {
-    return liveReservationJpaRepository.existsByLiveUuidAndUserId(liveUuid, userId);
+    return liveReservationRepository.existsByLiveUuidAndUserId(liveUuid, userId);
   }
 }
