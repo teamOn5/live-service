@@ -8,14 +8,18 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.infrastructure.mongodb.document.LiveReadDocument;
 import com.teamon5.livepick.live.infrastructure.mongodb.mapper.LiveReadDocumentMapper;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.bson.Document;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
@@ -34,6 +38,19 @@ class LiveReadQueryRepositoryImpl implements LiveReadQueryRepositoryCustom {
         .toList();
     long total = mongoTemplate.count(new Query(criteria), LiveReadDocument.class);
     return PageResult.of(lives, page, size, total);
+  }
+
+  @Override
+  public Map<LiveStatus, Long> countSellerLivesByStatus(UUID shopId, LiveCategory category,
+      String keyword) {
+    Aggregation aggregation = Aggregation.newAggregation(
+        Aggregation.match(sellerLiveCriteria(shopId, List.of(), category, keyword)),
+        Aggregation.group("status").count().as("count"));
+    Map<LiveStatus, Long> counts = new EnumMap<>(LiveStatus.class);
+    mongoTemplate.aggregate(aggregation, LiveReadDocument.class, Document.class)
+        .forEach(result -> counts.put(LiveStatus.valueOf(result.getString("_id")),
+            ((Number) result.get("count")).longValue()));
+    return counts;
   }
 
   private Criteria sellerLiveCriteria(UUID shopId, List<LiveStatus> statuses,

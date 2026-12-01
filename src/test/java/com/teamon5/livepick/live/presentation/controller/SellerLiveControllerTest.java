@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.SellerLiveSearchCondition;
+import com.teamon5.livepick.live.application.dto.SellerLiveStatusCountCondition;
 import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
@@ -21,6 +22,7 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -58,6 +60,31 @@ class SellerLiveControllerTest {
     assertThat(captor.getValue()).isEqualTo(new SellerLiveSearchCondition(SHOP_ID,
         List.of(LiveStatus.RUNNING, LiveStatus.PAUSED), LiveCategory.FASHION, "니트",
         SellerLiveSort.SCHEDULED, 0, 10));
+  }
+
+  @Test
+  void 상태별_개수를_탭_단위로_합쳐_응답한다() throws Exception {
+    when(service.countByStatus(any())).thenReturn(Map.of(LiveStatus.RUNNING, 2L,
+        LiveStatus.PAUSED, 1L, LiveStatus.CREATED, 4L, LiveStatus.CANCELED, 1L));
+
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives/status-counts", SHOP_ID)
+            .param("category", "BEAUTY"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.all").value(8))
+        .andExpect(jsonPath("$.data.live").value(3))
+        .andExpect(jsonPath("$.data.waiting").value(4))
+        .andExpect(jsonPath("$.data.ended").value(0))
+        .andExpect(jsonPath("$.data.canceled").value(1));
+
+    verify(service).countByStatus(
+        new SellerLiveStatusCountCondition(SHOP_ID, LiveCategory.BEAUTY, null));
+  }
+
+  @Test
+  void 상태별_개수_조회에서_shopId가_UUID_형식이_아니면_400() throws Exception {
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives/status-counts", "not-a-uuid"))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(service);
   }
 
   @Test
