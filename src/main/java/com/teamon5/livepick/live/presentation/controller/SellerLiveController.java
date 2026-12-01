@@ -1,0 +1,32 @@
+package com.teamon5.livepick.live.presentation.controller;
+
+import com.msa.common.core.page.PageResult;
+import com.msa.common.web.response.ApiResponse;
+import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
+import com.teamon5.livepick.live.presentation.controller.docs.SellerLiveControllerDocs;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/seller/lives")
+@RequiredArgsConstructor
+public class SellerLiveController implements SellerLiveControllerDocs {
+
+  private final SellerLiveQueryService sellerLiveQueryService;
+
+  @Override
+  @GetMapping
+  public ResponseEntity<ApiResponse<PageResult<SellerLiveItemResponse>>> getLives(
+      @Valid @ModelAttribute SellerLiveSearchRequest request) {
+    return ApiResponses.ok(sellerLiveQueryService.search(request.toCondition())
+        .map(SellerLiveItemResponse::from));
+  }
+}
