@@ -5,7 +5,8 @@ import org.springframework.http.HttpStatus;
 
 public enum MediaErrorCode implements ErrorCode {
 
-  INVALID_MEDIA_FILE_SIZE("MEDIA4001", HttpStatus.BAD_REQUEST, "이미지는 10MB 이하여야 합니다.");
+  INVALID_MEDIA_FILE_SIZE("MEDIA4001", HttpStatus.BAD_REQUEST, "이미지는 10MB 이하여야 합니다."),
+  MEDIA_NOT_FOUND("MEDIA4040", HttpStatus.NOT_FOUND, "미디어를 찾을 수 없습니다.");
 
   private final String code;
   private final HttpStatus httpStatus;

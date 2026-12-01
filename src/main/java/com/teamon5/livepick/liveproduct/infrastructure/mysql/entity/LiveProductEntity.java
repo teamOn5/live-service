@@ -33,9 +33,6 @@ public class LiveProductEntity {
   @Column(name = "product_option_id", nullable = false, length = 36)
   private UUID productOptionId;
 
-  @Column(name = "option_name", nullable = false)
-  private String optionName;
-
   @Column(name = "display_order", nullable = false)
   private int displayOrder;
 
@@ -43,12 +40,11 @@ public class LiveProductEntity {
   private LocalDateTime createdAt;
 
   public LiveProductEntity(Long id, UUID liveUuid, UUID productId, UUID productOptionId,
-      String optionName, int displayOrder, LocalDateTime createdAt) {
+      int displayOrder, LocalDateTime createdAt) {
     this.id = id;
     this.liveUuid = liveUuid;
     this.productId = productId;
     this.productOptionId = productOptionId;
-    this.optionName = optionName;
     this.displayOrder = displayOrder;
     this.createdAt = createdAt;
   }

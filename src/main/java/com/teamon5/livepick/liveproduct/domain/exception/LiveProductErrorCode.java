@@ -5,7 +5,8 @@ import org.springframework.http.HttpStatus;
 
 public enum LiveProductErrorCode implements ErrorCode {
 
-  INVALID_OPTION_NAME("LIVE4008", HttpStatus.BAD_REQUEST, "옵션명은 1자 이상 255자 이하여야 합니다.");
+  DUPLICATE_LIVE_PRODUCT_OPTION("LIVE4004", HttpStatus.BAD_REQUEST,
+      "같은 상품 옵션을 중복으로 등록할 수 없습니다.");
 
   private final String code;
   private final HttpStatus httpStatus;

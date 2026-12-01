@@ -64,6 +64,6 @@ class LiveVoTest {
   private static Live create(String title, String description, LocalDateTime start,
       LocalDateTime end) {
     return Live.create(UUID.randomUUID(), UUID.randomUUID(), LiveCategory.FASHION, null,
-        title, description, start, end, START);
+        title, description, start, end, START.minusMinutes(1));
   }
 }
