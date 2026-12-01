@@ -38,6 +38,10 @@ spring:
     representation:
       uuid: standard
 
+live:
+  stream:
+    ingest-url: ${LIVE_STREAM_INGEST_URL:rtmps://ingest.livepick/live}
+
 eureka:
   client:
     service-url:

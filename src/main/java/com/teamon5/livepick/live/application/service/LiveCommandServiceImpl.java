@@ -1,0 +1,77 @@
+package com.teamon5.livepick.live.application.service;
+
+import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class LiveCommandServiceImpl implements LiveCommandService {
+
+  private static final ZoneId LIVE_ZONE = ZoneId.of("Asia/Seoul");
+  private static final List<LiveStatus> ACTIVE_STATUSES =
+      List.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
+  private static final int MAX_SCHEDULED_LIVES = 3;
+  private static final int MAX_DAILY_LIVES = 2;
+
+  private final LiveRepository liveRepository;
+
+  @Override
+  public Live create(LiveCreateCommand command, Map<UUID, Long> mediaIds) {
+    Live live = newLive(command, mediaIds, LocalDateTime.now(LIVE_ZONE));
+    validateNoOverlap(live);
+    validateScheduledLimit(live);
+    validateDailyLimit(live);
+    liveRepository.save(live);
+    return live;
+  }
+
+  private Live newLive(LiveCreateCommand command, Map<UUID, Long> mediaIds, LocalDateTime now) {
+    Live live = Live.create(command.shopId(), command.userId(), command.category(),
+        mediaIds.get(command.thumbnailMediaId()), command.title(), command.description(),
+        command.scheduledStartAt(), command.scheduledEndAt(), now);
+    command.hashtags().forEach(live::addHashtag);
+    for (int i = 0; i < command.hosts().size(); i++) {
+      Host host = command.hosts().get(i);
+      Long imageMediaId = host.profileMediaId() == null
+          ? null
+          : mediaIds.get(host.profileMediaId());
+      live.addHost(host.nickname(), imageMediaId, i);
+    }
+    return live;
+  }
+
+  private void validateNoOverlap(Live live) {
+    if (liveRepository.existsOverlappingSchedule(live.getShopId(), ACTIVE_STATUSES,
+        live.getScheduledStartAt(), live.getScheduledEndAt())) {
+      throw new BusinessException(LiveErrorCode.LIVE_SCHEDULE_OVERLAPPED);
+    }
+  }
+
+  private void validateScheduledLimit(Live live) {
+    long scheduled = liveRepository.countByShopIdAndStatus(live.getShopId(), LiveStatus.CREATED);
+    if (scheduled >= MAX_SCHEDULED_LIVES) {
+      throw new BusinessException(LiveErrorCode.SCHEDULED_LIVE_LIMIT_EXCEEDED);
+    }
+  }
+
+  private void validateDailyLimit(Live live) {
+    LocalDateTime dayStart = live.getScheduledStartAt().toLocalDate().atStartOfDay();
+    long daily = liveRepository.countByScheduledStartBetween(live.getShopId(),
+        LiveStatus.CANCELED, dayStart, dayStart.plusDays(1));
+    if (daily >= MAX_DAILY_LIVES) {
+      throw new BusinessException(LiveErrorCode.DAILY_LIVE_LIMIT_EXCEEDED);
+    }
+  }
+}

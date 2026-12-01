@@ -1,0 +1,90 @@
+package com.teamon5.livepick.live.application.facade;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
+import com.teamon5.livepick.live.application.dto.LiveCreateResult;
+import com.teamon5.livepick.live.application.service.LiveCommandService;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
+import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
+import com.teamon5.livepick.liveproduct.application.service.LiveProductService;
+import com.teamon5.livepick.liveproduct.domain.exception.LiveProductErrorCode;
+import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
+import com.teamon5.livepick.livestream.application.service.LiveStreamService;
+import com.teamon5.livepick.media.application.service.MediaQueryService;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class LiveCreateFacadeTest {
+
+  private static final UUID SHOP_ID = UUID.randomUUID();
+  private static final UUID THUMBNAIL = UUID.randomUUID();
+  private static final LocalDateTime NOW = LocalDateTime.of(2099, 12, 1, 9, 0);
+
+  private final MediaQueryService mediaQueryService = mock(MediaQueryService.class);
+  private final LiveCommandService liveCommandService = mock(LiveCommandService.class);
+  private final LiveProductService liveProductService = mock(LiveProductService.class);
+  private final LiveCouponService liveCouponService = mock(LiveCouponService.class);
+  private final LiveStreamService liveStreamService = mock(LiveStreamService.class);
+  private final LiveCreateFacade facade = new LiveCreateFacade(mediaQueryService,
+      liveCommandService, liveProductService, liveCouponService, liveStreamService);
+
+  @Test
+  void 방송을_만들고_상품과_쿠폰과_송출_정보를_같은_방송_ID로_등록한다() {
+    LiveCreateCommand command = command();
+    Live live = live();
+    when(mediaQueryService.getMediaIds(List.of(THUMBNAIL))).thenReturn(Map.of(THUMBNAIL, 1L));
+    when(liveCommandService.create(command, Map.of(THUMBNAIL, 1L))).thenReturn(live);
+    when(liveStreamService.create(live.getLiveUuid()))
+        .thenReturn(new LiveStreamResult("sk_abc", "rtmps://ingest/live"));
+
+    LiveCreateResult result = facade.create(command);
+
+    assertThat(result.liveId()).isEqualTo(live.getLiveUuid());
+    assertThat(result.status()).isEqualTo(LiveStatus.CREATED);
+    assertThat(result.autoCancelAt()).isEqualTo(live.getScheduledStartAt().plusMinutes(10));
+    assertThat(result.streamKey()).isEqualTo("sk_abc");
+    verify(liveProductService).register(live.getLiveUuid(), command.products(), NOW);
+    verify(liveCouponService).register(live.getLiveUuid(), command.couponIds(), NOW);
+  }
+
+  @Test
+  void 중간에_실패하면_예외를_그대로_던지고_다음_단계를_진행하지_않는다() {
+    when(mediaQueryService.getMediaIds(any())).thenReturn(Map.of(THUMBNAIL, 1L));
+    when(liveCommandService.create(any(), any())).thenReturn(live());
+    BusinessException failure =
+        new BusinessException(LiveProductErrorCode.DUPLICATE_LIVE_PRODUCT_OPTION);
+    doThrow(failure).when(liveProductService).register(any(), any(), any());
+
+    assertThatThrownBy(() -> facade.create(command())).isSameAs(failure);
+    verifyNoInteractions(liveCouponService, liveStreamService);
+  }
+
+  private LiveCreateCommand command() {
+    return new LiveCreateCommand(SHOP_ID, UUID.randomUUID(), "겨울 니트", null,
+        LiveCategory.FASHION, THUMBNAIL, List.of(new Host("유진", null)), List.of(),
+        NOW.plusHours(1), NOW.plusHours(2),
+        List.of(new LiveProductCommand(UUID.randomUUID(), UUID.randomUUID())),
+        List.of(UUID.randomUUID()));
+  }
+
+  private Live live() {
+    return Live.create(SHOP_ID, UUID.randomUUID(), LiveCategory.FASHION, 1L, "겨울 니트", null,
+        NOW.plusHours(1), NOW.plusHours(2), NOW);
+  }
+}

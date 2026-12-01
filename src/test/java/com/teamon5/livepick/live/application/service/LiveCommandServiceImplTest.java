@@ -1,0 +1,92 @@
+package com.teamon5.livepick.live.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class LiveCommandServiceImplTest {
+
+  private static final UUID SHOP_ID = UUID.randomUUID();
+  private static final UUID THUMBNAIL = UUID.randomUUID();
+  private static final UUID HOST_IMAGE = UUID.randomUUID();
+  private static final LocalDateTime START = LocalDateTime.of(2099, 12, 1, 20, 0);
+  private static final Map<UUID, Long> MEDIA_IDS = Map.of(THUMBNAIL, 1L, HOST_IMAGE, 2L);
+
+  private final LiveRepository liveRepository = mock(LiveRepository.class);
+  private final LiveCommandService service = new LiveCommandServiceImpl(liveRepository);
+
+  @Test
+  void 생성하면_미디어_내부_ID로_방송과_해시태그와_호스트를_저장한다() {
+    Live live = service.create(command(), MEDIA_IDS);
+
+    assertThat(live.getShopId()).isEqualTo(SHOP_ID);
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.CREATED);
+    assertThat(live.getThumbnailMediaId()).isEqualTo(1L);
+    assertThat(live.getHashtags()).hasSize(2);
+    assertThat(live.getHosts()).extracting("imageMediaId").containsExactly(2L, null);
+    assertThat(live.getHosts()).extracting("displayOrder").containsExactly(0, 1);
+    verify(liveRepository).save(live);
+  }
+
+  @Test
+  void 같은_시간대에_진행_예정이거나_진행중인_라이브가_있으면_409() {
+    when(liveRepository.existsOverlappingSchedule(eq(SHOP_ID), anyCollection(), eq(START),
+        eq(START.plusHours(1)))).thenReturn(true);
+
+    assertThatThrownBy(() -> service.create(command(), MEDIA_IDS))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_SCHEDULE_OVERLAPPED);
+    verify(liveRepository, never()).save(any());
+  }
+
+  @Test
+  void 예정된_라이브가_이미_3개면_409() {
+    when(liveRepository.countByShopIdAndStatus(SHOP_ID, LiveStatus.CREATED)).thenReturn(3L);
+
+    assertThatThrownBy(() -> service.create(command(), MEDIA_IDS))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.SCHEDULED_LIVE_LIMIT_EXCEEDED);
+    verify(liveRepository, never()).save(any());
+  }
+
+  @Test
+  void 같은_날_취소되지_않은_라이브가_이미_2개면_409() {
+    LocalDateTime dayStart = START.toLocalDate().atStartOfDay();
+    when(liveRepository.countByScheduledStartBetween(SHOP_ID, LiveStatus.CANCELED, dayStart,
+        dayStart.plusDays(1))).thenReturn(2L);
+
+    assertThatThrownBy(() -> service.create(command(), MEDIA_IDS))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.DAILY_LIVE_LIMIT_EXCEEDED);
+    verify(liveRepository, never()).save(any());
+  }
+
+  private LiveCreateCommand command() {
+    return new LiveCreateCommand(SHOP_ID, UUID.randomUUID(), "겨울 니트", null,
+        LiveCategory.FASHION, THUMBNAIL,
+        List.of(new Host("유진", HOST_IMAGE), new Host("민수", null)), List.of("니트", "겨울"),
+        START, START.plusHours(1),
+        List.of(new LiveProductCommand(UUID.randomUUID(), UUID.randomUUID())), List.of());
+  }
+}
