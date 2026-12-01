@@ -7,12 +7,16 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
+import com.teamon5.livepick.live.application.dto.LiveCreateResult;
 import com.teamon5.livepick.live.application.dto.SellerLiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.SellerLiveStatusCountCondition;
+import com.teamon5.livepick.live.application.facade.LiveCreateFacade;
 import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
@@ -21,11 +25,13 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -33,9 +39,87 @@ class SellerLiveControllerTest {
 
   private static final UUID SHOP_ID = UUID.randomUUID();
 
+  private static final UUID USER_ID = UUID.randomUUID();
+  private static final String CREATE_BODY = """
+      {
+        "title": "겨울 니트 특가 라이브",
+        "description": "신상 니트 5종 소개",
+        "category": "FASHION",
+        "scheduledStartAt": "2099-12-01T20:00:00+09:00",
+        "scheduledEndAt": "2099-12-01T21:00:00+09:00",
+        "thumbnailMediaId": "11111111-1111-4111-8111-111111111111",
+        "hosts": [{ "nickname": "유진", "profileMediaId": null }],
+        "hashtags": ["니트"],
+        "products": [{
+          "productId": "22222222-2222-4222-8222-222222222222",
+          "productOptionId": "33333333-3333-4333-8333-333333333333"
+        }],
+        "couponIds": []
+      }
+      """;
+
   private final SellerLiveQueryService service = mock(SellerLiveQueryService.class);
-  private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new SellerLiveController(service)).build();
+  private final LiveCreateFacade liveCreateFacade = mock(LiveCreateFacade.class);
+  private final MockMvc mockMvc = MockMvcBuilders
+      .standaloneSetup(new SellerLiveController(service, liveCreateFacade)).build();
+
+  @Test
+  void 라이브를_생성하면_201과_송출_정보를_응답한다() throws Exception {
+    UUID liveId = UUID.randomUUID();
+    LocalDateTime start = LocalDateTime.of(2099, 12, 1, 20, 0);
+    when(liveCreateFacade.create(any())).thenReturn(new LiveCreateResult(liveId,
+        LiveStatus.CREATED, start, start.plusMinutes(10), "sk_abc", "rtmps://ingest/live"));
+
+    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
+            .header("X-User-Id", USER_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.data.liveId").value(liveId.toString()))
+        .andExpect(jsonPath("$.data.status").value("CREATED"))
+        .andExpect(jsonPath("$.data.streamKey").value("sk_abc"))
+        .andExpect(jsonPath("$.data.ingestUrl").value("rtmps://ingest/live"));
+
+    ArgumentCaptor<LiveCreateCommand> captor = ArgumentCaptor.forClass(LiveCreateCommand.class);
+    verify(liveCreateFacade).create(captor.capture());
+    LiveCreateCommand command = captor.getValue();
+    assertThat(command.shopId()).isEqualTo(SHOP_ID);
+    assertThat(command.userId()).isEqualTo(USER_ID);
+    assertThat(command.scheduledStartAt()).isEqualTo(start);
+    assertThat(command.products()).hasSize(1);
+    assertThat(command.couponIds()).isEmpty();
+  }
+
+  @Test
+  void 제목이_20자를_넘으면_400() throws Exception {
+    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
+            .header("X-User-Id", USER_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY.replace("겨울 니트 특가 라이브", "가".repeat(21))))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(liveCreateFacade);
+  }
+
+  @Test
+  void 상품이_없으면_400() throws Exception {
+    String body = CREATE_BODY.replaceAll("(?s)\"products\": \\[.*?\\]", "\"products\": []");
+
+    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
+            .header("X-User-Id", USER_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(liveCreateFacade);
+  }
+
+  @Test
+  void X_User_Id_헤더가_없으면_400() throws Exception {
+    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(liveCreateFacade);
+  }
 
   @Test
   void 경로와_쿼리를_조회_조건으로_바꾸고_목록을_PageResult로_응답한다() throws Exception {

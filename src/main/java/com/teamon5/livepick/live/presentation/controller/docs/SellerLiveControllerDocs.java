@@ -2,6 +2,8 @@ package com.teamon5.livepick.live.presentation.controller.docs;
 
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateRequest;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
@@ -16,6 +18,24 @@ import org.springframework.http.ResponseEntity;
 
 @Tag(name = "판매자 라이브", description = "판매자 라이브 관리 API")
 public interface SellerLiveControllerDocs {
+
+  @Operation(summary = "라이브 생성",
+      description = "방송 정보와 상품·쿠폰 ID를 저장하고 송출 키를 발급한다. 이미지는 미리 업로드한 "
+          + "media ID로 보낸다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201",
+          description = "생성 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "글자 수, 개수, 시간, 중복 ID 검증 실패"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "썸네일 또는 호스트 사진 미디어 없음"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "일정 겹침, 예정 라이브 3개 초과, 같은 날 2개 초과")
+  })
+  ResponseEntity<ApiResponse<SellerLiveCreateResponse>> createLive(
+      @Parameter(description = "쇼핑몰 ID") UUID shopId,
+      @Parameter(description = "요청한 사용자 ID") UUID userId,
+      SellerLiveCreateRequest request);
 
   @Operation(summary = "판매자 라이브 관리 목록 조회",
       description = "쇼핑몰의 라이브 목록을 상태·카테고리·검색어로 조회한다.")
