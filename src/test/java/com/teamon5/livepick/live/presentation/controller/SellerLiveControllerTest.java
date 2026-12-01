@@ -36,11 +36,10 @@ class SellerLiveControllerTest {
       MockMvcBuilders.standaloneSetup(new SellerLiveController(service)).build();
 
   @Test
-  void 쿼리를_조회_조건으로_바꾸고_목록을_PageResult로_응답한다() throws Exception {
+  void 경로와_쿼리를_조회_조건으로_바꾸고_목록을_PageResult로_응답한다() throws Exception {
     when(service.search(any())).thenReturn(PageResult.of(List.of(runningLive()), 0, 10, 1));
 
-    mockMvc.perform(get("/api/v1/seller/lives")
-            .param("shop_id", SHOP_ID.toString())
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
             .param("status", "RUNNING,PAUSED")
             .param("category", "FASHION")
             .param("keyword", " 니트 ")
@@ -63,16 +62,15 @@ class SellerLiveControllerTest {
 
   @Test
   void 페이지_크기가_50을_넘으면_400() throws Exception {
-    mockMvc.perform(get("/api/v1/seller/lives")
-            .param("shop_id", SHOP_ID.toString())
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
             .param("size", "51"))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
   }
 
   @Test
-  void shop_id가_없으면_400() throws Exception {
-    mockMvc.perform(get("/api/v1/seller/lives"))
+  void shopId가_UUID_형식이_아니면_400() throws Exception {
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives", "not-a-uuid"))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
   }
