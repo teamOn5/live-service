@@ -16,8 +16,13 @@
 | 관리자 | `/api/v1/admin/lives/**` | `AdminLiveController` |
 | 내부(서비스 간) | `/internal/v1/lives/**` | `InternalLiveController` |
 
-- 판매자, 관리자, 내부 API는 Controller를 분리한다. 모두 `adapter/in/web`에 둔다.
+- 판매자, 관리자, 내부 API는 Controller를 분리한다. 모두 각 도메인의 `presentation/controller`에 둔다.
 - 내부 API는 Gateway로 외부에 노출하지 않는 것을 전제로 한다.
+
+### 판매자 API 권한 확인
+
+- 조회(GET)는 쇼핑몰 관리자 권한을 확인하지 않는다. 판매자는 쇼핑몰 서비스의 내 쇼핑몰 목록(관리자 권한이 있는 쇼핑몰만 노출)에서 진입하고, 프론트가 진입 경로를 제한한다. 조회마다 shop-service를 호출하면 응답이 느려지기 때문이다.
+- 생성·수정·삭제(POST, PUT, PATCH, DELETE)는 shop-service에 `shopId`와 `X-User-Id`를 보내 쇼핑몰 관리자인지 확인한 뒤 처리한다. 관리자가 아니면 403으로 응답한다.
 
 ## 에러 처리
 
@@ -33,13 +38,14 @@
 ## 내부 API / FeignClient
 
 - `@EnableFeignClients`는 `LiveServiceApplication`에 선언되어 있다.
-- FeignClient는 `adapter/out/client`에 두고, `application/port/out`의 인터페이스를 구현하는 adapter를 통해 사용한다.
+- 외부 서비스 호출은 `application/client`에 인터페이스(예: `ShopAuthorizationClient`)를 두고, Service는 이 인터페이스에만 의존한다.
+- FeignClient(`@FeignClient` 인터페이스)와 이를 감싸 `application/client` 인터페이스를 구현하는 어댑터는 `infrastructure/client`에 둔다.
 - 호출 대상은 Eureka 서비스 이름으로 지정한다. 예: `@FeignClient(name = "user-service")`
 - 내부 API도 `ApiResponse` 형식을 쓰고, 내부 서비스의 에러 코드는 호출한 서비스에 그대로 전파한다.
 
 ## WebSocket (STOMP)
 
-설정: `adapter/in/websocket/WebSocketConfig`
+설정: `livestream/infrastructure/websocket/WebSocketConfig` (채팅 채널을 담당하는 `livestream` 도메인에 둔다)
 
 | 항목 | 값 |
 |---|---|
@@ -50,7 +56,7 @@
 
 - 브로커는 Spring 내장 simple broker다. 인스턴스가 여러 개가 되면 외부 브로커나 Redis Pub/Sub 도입을 검토해야 하므로 개발자에게 문의한다.
 - 허용 Origin은 아직 설정하지 않았다(동일 출처만 허용). 프론트엔드 도메인이 정해지면 `setAllowedOriginPatterns`를 추가한다.
-- 메시지 핸들러(`@MessageMapping`)는 `adapter/in/websocket`에 둔다.
+- 메시지 핸들러(`@MessageMapping`)는 HTTP Controller와 같이 각 도메인의 `presentation/controller`에 둔다.
 
 ## Kafka
 
@@ -59,7 +65,7 @@
   - consumer group: `live-service`
   - key와 value 모두 String 직렬화
 - 발행: 공통 이벤트 객체를 String으로 직렬화해서 보낸다. 소비: String을 받아 공통 이벤트 객체로 역직렬화한다.
-- Producer와 Consumer는 `adapter/out/messaging`에 둔다.
+- Producer와 Consumer는 각 도메인의 `infrastructure/messaging`에 둔다.
 - `common-event`가 나오기 전에는 이벤트 클래스를 구현하지 않는다. 작업이 필요하면 먼저 개발자에게 확인한다.
 
 ## 저장소 역할 (기본안)
