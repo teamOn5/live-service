@@ -13,6 +13,7 @@ public enum LiveErrorCode implements ErrorCode {
   INVALID_HOST_NAME("LIVE4006", HttpStatus.BAD_REQUEST, "호스트 이름은 1자 이상 10자 이하여야 합니다."),
   INVALID_NOTICE_CONTENT("LIVE4007", HttpStatus.BAD_REQUEST, "공지는 1자 이상 50자 이하여야 합니다."),
   ITEM_LIMIT_EXCEEDED("LIVE4009", HttpStatus.BAD_REQUEST, "등록할 수 있는 개수를 초과했습니다."),
+  NOT_SHOP_MANAGER("LIVE4030", HttpStatus.FORBIDDEN, "쇼핑몰 관리자만 조회할 수 있습니다."),
   DUPLICATE_LIVE_ITEM("LIVE4090", HttpStatus.CONFLICT, "이미 등록된 항목입니다."),
   INVALID_LIVE_STATUS_TRANSITION("LIVE4091", HttpStatus.CONFLICT,
       "현재 방송 상태에서는 요청한 작업을 할 수 없습니다.");
