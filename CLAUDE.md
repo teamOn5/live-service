@@ -75,6 +75,7 @@ com.teamon5.livepick
 │   └── dto
 ├── application
 │   ├── service           # Service 인터페이스와 ServiceImpl
+│   ├── facade            # Service 3개 이상을 조합하는 Facade
 │   ├── client            # 외부 의존 인터페이스 (infrastructure가 구현)
 │   └── dto               # Service 입력·출력 객체
 ├── domain
@@ -86,15 +87,17 @@ com.teamon5.livepick
 
 - 레이어의 의존성은 위에서 아래로 향한다: `presentation → application → domain`. `application`은 `infrastructure`를 직접 호출할 수 있다. 교체 가능성이나 테스트 격리가 필요한 외부 의존에 한해서만 `application`에 인터페이스를 두고 `infrastructure`가 구현한다.
 - `domain`은 프레임워크와 `infrastructure` 어느 쪽에도 의존하지 않는다.
-- 모듈 간 참조는 ID로만 한다. 다른 도메인의 Domain Model을 가져와 수정하지 않고, 다른 도메인 객체를 필드로 보유하지 않는다. 식별자 타입은 기존 DB 설계와 API 명세를 확인해서 정한다. 다른 도메인의 데이터는 `infrastructure`의 클라이언트 호출로 가져온다.
+- 모듈 간 참조는 ID로만 한다. 다른 도메인의 Domain Model을 가져와 수정하지 않고, 다른 도메인 객체를 필드로 보유하지 않는다. 식별자 타입은 기존 DB 설계와 API 명세를 확인해서 정한다.
+- 같은 서비스 안의 다른 도메인 데이터는 그 도메인의 Service 인터페이스를 직접 호출해서 가져온다. 다른 도메인의 Repository나 `infrastructure`를 참조하지 않고, 이를 감싸는 클라이언트 클래스도 만들지 않는다.
 - Service는 `application/service`에 인터페이스(`{이름}Service`)를 두고 같은 패키지의 `{이름}ServiceImpl`로 구현한다. Controller는 인터페이스에 의존한다.
+- 하나의 흐름에서 서로 다른 Service를 3개 이상 호출해야 하면 Facade 패턴을 쓴다. `application/facade`에 `{이름}Facade`를 두고, Facade는 Service 호출 순서와 결과 조합만 맡는다. 비즈니스 로직은 각 Service에 둔다. Controller는 Facade를 호출한다. 2개 이하면 Service에서 다른 Service를 직접 호출한다.
 - Service 외의 포트(인터페이스)는 바깥 기술과 맞닿는 경계에만 두고 `application/client`에 둔다. 예: 외부 서비스 클라이언트, 저장소, 파일 저장소.
-- `application`의 하위 패키지(`service`, `client`, `dto`)는 그 패키지에 실제 코드를 처음 추가할 때 만든다. `.gitkeep`은 `application` 폴더에만 둔다.
+- `application`의 하위 패키지(`service`, `facade`, `client`, `dto`)는 그 패키지에 실제 코드를 처음 추가할 때 만든다. `.gitkeep`은 `application` 폴더가 비어 있을 때만 둔다.
 - `application/port/in`, `application/port/out`을 관습적으로 만들지 않는다. 헥사고날 아키텍처로 전환하지 않는다.
 - `presentation`에는 `controller`와 `dto` 패키지만 둔다. `request`, `response` 같은 하위 계층은 만들지 않는다.
 - Swagger 어노테이션(`@Tag`, `@Operation`, `@ApiResponses`, `@Parameter`)은 `controller/docs` 패키지의 `{이름}ControllerDocs` 인터페이스에 두고, Controller가 이를 구현한다. Controller에는 Spring MVC 매핑과 검증 어노테이션만 둔다.
 - 새 도메인은 다음 중 하나 이상에 해당할 때만 추가한다: 방송 생명주기와 독립된 쓰기·조회 흐름이 있다, 전용 저장소나 외부 연동이 있다, 변경 주기가 다른 기능과 분리된다. 단순한 필드 추가는 기존 도메인에 둔다.
-- 9개 도메인은 기본 구조를 모두 갖추며, 빈 패키지는 `.gitkeep`으로 유지한다. 해당 패키지에 실제 코드를 추가하면 `.gitkeep`을 삭제한다.
+- 9개 도메인은 기본 구조를 모두 갖추며, 빈 패키지는 `.gitkeep`으로 유지한다. 폴더 안에 다른 파일이 하나라도 있으면(하위 폴더의 파일 포함) 그 폴더의 `.gitkeep`을 삭제한다. 작업 중 이런 `.gitkeep`을 발견하면 함께 지운다.
 
 ## 핵심 규칙 요약
 

@@ -21,8 +21,8 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
-import com.teamon5.livepick.live.infrastructure.client.LiveReservationClient;
 import com.teamon5.livepick.live.infrastructure.mongodb.repository.LiveReadQueryRepository;
+import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +36,10 @@ class LiveQueryServiceImplTest {
 
   private final LiveReadQueryRepository liveReadQueryRepository =
       mock(LiveReadQueryRepository.class);
-  private final LiveReservationClient liveReservationClient = mock(LiveReservationClient.class);
+  private final LiveReservationQueryService liveReservationQueryService =
+      mock(LiveReservationQueryService.class);
   private final LiveQueryService service =
-      new LiveQueryServiceImpl(liveReadQueryRepository, liveReservationClient);
+      new LiveQueryServiceImpl(liveReadQueryRepository, liveReservationQueryService);
 
   @Test
   void 비로그인_전체_조회는_예약을_조회하지_않고_방송_중인_라이브만_시청자_수를_채운다() {
@@ -59,14 +60,14 @@ class LiveQueryServiceImplTest {
     assertThat(result.lives().content()).extracting(LiveSummary::reserved)
         .containsExactly(false, false, false);
     assertThat(result.statusCounts()).containsEntry(LiveStatus.RUNNING, 1L);
-    verifyNoInteractions(liveReservationClient);
+    verifyNoInteractions(liveReservationQueryService);
   }
 
   @Test
   void 로그인_사용자는_예약한_라이브에_예약_여부가_표시된다() {
     LiveReadModel reserved = live(LiveStatus.CREATED, 0L);
     LiveReadModel other = live(LiveStatus.CREATED, 0L);
-    when(liveReservationClient.findReservedLiveUuids(USER_ID))
+    when(liveReservationQueryService.findReservedLiveUuids(USER_ID))
         .thenReturn(Set.of(reserved.liveUuid()));
     when(liveReadQueryRepository.findViewerLives(List.of(LiveStatus.CREATED), LiveCategory.FASHION,
         "니트", null, LiveSort.SCHEDULED, 0, 12))
@@ -82,7 +83,7 @@ class LiveQueryServiceImplTest {
   @Test
   void 예약_범위_조회는_예약한_라이브로_목록과_개수를_좁힌다() {
     Set<UUID> reserved = Set.of(UUID.randomUUID());
-    when(liveReservationClient.findReservedLiveUuids(USER_ID)).thenReturn(reserved);
+    when(liveReservationQueryService.findReservedLiveUuids(USER_ID)).thenReturn(reserved);
     when(liveReadQueryRepository.findViewerLives(any(), any(), any(), any(), any(),
         any(Integer.class), any(Integer.class))).thenReturn(PageResult.of(List.of(), 0, 12, 0));
 

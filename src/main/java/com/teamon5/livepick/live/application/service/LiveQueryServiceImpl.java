@@ -12,8 +12,8 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
-import com.teamon5.livepick.live.infrastructure.client.LiveReservationClient;
 import com.teamon5.livepick.live.infrastructure.mongodb.repository.LiveReadQueryRepository;
+import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,7 +28,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   private static final Set<LiveStatus> ON_AIR = Set.of(LiveStatus.RUNNING, LiveStatus.PAUSED);
 
   private final LiveReadQueryRepository liveReadQueryRepository;
-  private final LiveReservationClient liveReservationClient;
+  private final LiveReservationQueryService liveReservationQueryService;
 
   @Override
   public LiveListResult search(LiveSearchCondition condition) {
@@ -56,7 +56,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
       }
       return Set.of();
     }
-    return liveReservationClient.findReservedLiveUuids(condition.userId());
+    return liveReservationQueryService.findReservedLiveUuids(condition.userId());
   }
 
   private PageResult<LiveReadModel> findLives(LiveSearchCondition condition,
