@@ -1,4 +1,4 @@
-@host = http://localhost:8080
+@host = http://localhost:8081
 @shopId = 11111111-1111-4111-8111-111111111111
 
 ### 판매자 라이브 목록 - 전체
