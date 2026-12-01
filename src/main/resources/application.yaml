@@ -1,10 +1,12 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   forward-headers-strategy: framework
 
 spring:
   application:
     name: live-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:}
   config:
     import: optional:file:.env[.properties]
   datasource:

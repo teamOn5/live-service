@@ -2,9 +2,9 @@ package com.teamon5.livepick.live.infrastructure.mongodb.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.ShopStatus;
-import com.teamon5.livepick.live.domain.model.LiveReadModel.Category;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Coupon;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Host;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.MediaImage;
@@ -54,7 +54,7 @@ class LiveReadDocumentMapperTest {
   private LiveReadModel createModel() {
     MediaImage image = new MediaImage(UUID.randomUUID(), "https://cdn/thumb.png");
     return new LiveReadModel(UUID.randomUUID(), LiveStatus.RUNNING, null, null,
-        "겨울 니트 특가", "신상 니트 소개", image, new Category(12L, "니트"),
+        "겨울 니트 특가", "신상 니트 소개", image, LiveCategory.FASHION,
         List.of("니트", "겨울"), NOW, NOW.plusSeconds(3600), NOW.plusSeconds(600),
         NOW.plusSeconds(60), null, null,
         new Shop(UUID.randomUUID(), "니트공방", "https://cdn/logo.png", ShopStatus.ACTIVE),

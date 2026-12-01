@@ -2,6 +2,7 @@ package com.teamon5.livepick.live.infrastructure.mysql.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.model.Live;
@@ -69,8 +70,9 @@ class LiveEntityMapperTest {
   @Test
   void 엔티티를_도메인으로_복원하면_id와_version과_자식이_유지된다() {
     LiveEntity entity = new LiveEntity(10L, UUID.randomUUID(), UUID.randomUUID(), SELLER,
-        "첫 방송", "설명", 5L, 1L, NOW.plusHours(1), NOW.plusHours(2), LiveStatus.RUNNING, null,
-        null, false, NOW.plusHours(1), null, null, null, null, NOW, NOW.plusHours(1), null, 3L);
+        "첫 방송", "설명", 5L, LiveCategory.FASHION, NOW.plusHours(1), NOW.plusHours(2),
+        LiveStatus.RUNNING, null, null, false, NOW.plusHours(1), null, null, null, null, NOW,
+        NOW.plusHours(1), null, 3L);
     UUID liveUuid = entity.getLiveUuid();
 
     Live live = LiveEntityMapper.toDomain(entity,
@@ -81,6 +83,7 @@ class LiveEntityMapperTest {
     assertThat(live.getId()).isEqualTo(10L);
     assertThat(live.getVersion()).isEqualTo(3L);
     assertThat(live.getStatus()).isEqualTo(LiveStatus.RUNNING);
+    assertThat(live.getCategory()).isEqualTo(LiveCategory.FASHION);
     assertThat(live.isChatEnabled()).isFalse();
     assertThat(live.getScheduledEndAt()).isEqualTo(NOW.plusHours(2));
     assertThat(live.getHashtags()).singleElement()
@@ -92,7 +95,7 @@ class LiveEntityMapperTest {
   }
 
   private Live createLive() {
-    return Live.create(UUID.randomUUID(), SELLER, 1L, null, "첫 방송", null, NOW.plusHours(1),
-        NOW.plusHours(2), NOW);
+    return Live.create(UUID.randomUUID(), SELLER, LiveCategory.FASHION, null, "첫 방송", null,
+        NOW.plusHours(1), NOW.plusHours(2), NOW);
   }
 }

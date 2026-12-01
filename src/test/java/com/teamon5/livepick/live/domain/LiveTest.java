@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.model.Live;
@@ -33,10 +34,11 @@ class LiveTest {
     LocalDateTime start = NOW.plusHours(1);
     LocalDateTime end = NOW.plusHours(2);
 
-    assertThatThrownBy(() -> Live.create(null, SELLER, 1L, null, "첫 방송", null, start, end, NOW))
+    assertThatThrownBy(() -> Live.create(null, SELLER, LiveCategory.FASHION, null, "첫 방송",
+        null, start, end, NOW))
         .isInstanceOf(NullPointerException.class);
-    assertThatThrownBy(() -> Live.create(UUID.randomUUID(), null, 1L, null, "첫 방송", null,
-        start, end, NOW))
+    assertThatThrownBy(() -> Live.create(UUID.randomUUID(), null, LiveCategory.FASHION, null,
+        "첫 방송", null, start, end, NOW))
         .isInstanceOf(NullPointerException.class);
     assertThatThrownBy(() -> Live.create(UUID.randomUUID(), SELLER, null, null, "첫 방송", null,
         start, end, NOW))
@@ -133,7 +135,7 @@ class LiveTest {
   }
 
   private Live createLive() {
-    return Live.create(UUID.randomUUID(), SELLER, 1L, null,
+    return Live.create(UUID.randomUUID(), SELLER, LiveCategory.FASHION, null,
         "첫 방송", "설명", NOW.plusHours(1), NOW.plusHours(2), NOW);
   }
 }

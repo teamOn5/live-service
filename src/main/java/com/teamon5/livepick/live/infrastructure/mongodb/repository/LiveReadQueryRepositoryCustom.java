@@ -1,0 +1,15 @@
+package com.teamon5.livepick.live.infrastructure.mongodb.repository;
+
+import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
+import com.teamon5.livepick.live.domain.model.LiveReadModel;
+import java.util.List;
+import java.util.UUID;
+
+public interface LiveReadQueryRepositoryCustom {
+
+  PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
+      LiveCategory category, String keyword, SellerLiveSort sort, int page, int size);
+}

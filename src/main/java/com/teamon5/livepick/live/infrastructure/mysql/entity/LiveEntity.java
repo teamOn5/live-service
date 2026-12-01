@@ -1,6 +1,7 @@
 package com.teamon5.livepick.live.infrastructure.mysql.entity;
 
 import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import jakarta.persistence.Column;
@@ -46,8 +47,9 @@ public class LiveEntity {
   @Column(name = "thumbnail_media_id")
   private Long thumbnailMediaId;
 
-  @Column(name = "category_id", nullable = false)
-  private Long categoryId;
+  @Enumerated(EnumType.STRING)
+  @Column(name = "category", nullable = false, length = 30)
+  private LiveCategory category;
 
   @Column(name = "scheduled_start_at", nullable = false)
   private LocalDateTime scheduledStartAt;
@@ -99,7 +101,7 @@ public class LiveEntity {
   private Long version;
 
   public LiveEntity(Long id, UUID liveUuid, UUID shopId, UUID createdBy, String title,
-      String description, Long thumbnailMediaId, Long categoryId,
+      String description, Long thumbnailMediaId, LiveCategory category,
       LocalDateTime scheduledStartAt, LocalDateTime scheduledEndAt, LiveStatus status,
       LiveEndReason endReason, LiveCancelReason cancelReason, boolean chatEnabled,
       LocalDateTime startedAt, LocalDateTime endedAt, LocalDateTime canceledAt, UUID endedBy,
@@ -112,7 +114,7 @@ public class LiveEntity {
     this.title = title;
     this.description = description;
     this.thumbnailMediaId = thumbnailMediaId;
-    this.categoryId = categoryId;
+    this.category = category;
     this.scheduledStartAt = scheduledStartAt;
     this.scheduledEndAt = scheduledEndAt;
     this.status = status;
