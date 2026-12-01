@@ -13,6 +13,12 @@ GET {{host}}/api/v1/seller/lives?shop_id={{shopId}}&status=CREATED&sort=SCHEDULE
 ### 판매자 라이브 목록 - 카테고리 + 검색어 + 페이지
 GET {{host}}/api/v1/seller/lives?shop_id={{shopId}}&category=FASHION&keyword=니트&page=0&size=10
 
+### 판매자 라이브 상태별 개수 - 전체
+GET {{host}}/api/v1/seller/lives/status-counts?shop_id={{shopId}}
+
+### 판매자 라이브 상태별 개수 - 카테고리 + 검색어
+GET {{host}}/api/v1/seller/lives/status-counts?shop_id={{shopId}}&category=FASHION&keyword=니트
+
 ### 400 - 없는 카테고리
 GET {{host}}/api/v1/seller/lives?shop_id={{shopId}}&category=UNKNOWN
 
@@ -21,3 +27,6 @@ GET {{host}}/api/v1/seller/lives?shop_id={{shopId}}&size=51
 
 ### 400 - shop_id 누락
 GET {{host}}/api/v1/seller/lives
+
+### 400 - 상태별 개수 shop_id 누락
+GET {{host}}/api/v1/seller/lives/status-counts

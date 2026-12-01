@@ -6,10 +6,14 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface LiveReadQueryRepositoryCustom {
 
   PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
       LiveCategory category, String keyword, SellerLiveSort sort, int page, int size);
+
+  Map<LiveStatus, Long> countSellerLivesByStatus(UUID shopId, LiveCategory category,
+      String keyword);
 }

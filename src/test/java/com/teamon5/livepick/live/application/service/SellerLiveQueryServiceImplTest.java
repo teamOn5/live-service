@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.SellerLiveSearchCondition;
+import com.teamon5.livepick.live.application.dto.SellerLiveStatusCountCondition;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
@@ -13,6 +14,7 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.infrastructure.mongodb.repository.LiveReadQueryRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +37,17 @@ class SellerLiveQueryServiceImplTest {
         "니트", SellerLiveSort.SCHEDULED, 1, 10)).thenReturn(lives);
 
     assertThat(service.search(condition)).isEqualTo(lives);
+  }
+
+  @Test
+  void 상태별_개수_조건을_풀어서_저장소에_전달하고_결과를_그대로_반환한다() {
+    SellerLiveStatusCountCondition condition =
+        new SellerLiveStatusCountCondition(SHOP_ID, LiveCategory.BEAUTY, "크림");
+    Map<LiveStatus, Long> counts = Map.of(LiveStatus.RUNNING, 1L, LiveStatus.CREATED, 2L);
+    when(liveReadQueryRepository.countSellerLivesByStatus(SHOP_ID, LiveCategory.BEAUTY, "크림"))
+        .thenReturn(counts);
+
+    assertThat(service.countByStatus(condition)).isEqualTo(counts);
   }
 
   static LiveReadModel live(LiveStatus status) {

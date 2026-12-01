@@ -7,6 +7,8 @@ import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
 import com.teamon5.livepick.live.presentation.controller.docs.SellerLiveControllerDocs;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,5 +30,13 @@ public class SellerLiveController implements SellerLiveControllerDocs {
       @Valid @ModelAttribute SellerLiveSearchRequest request) {
     return ApiResponses.ok(sellerLiveQueryService.search(request.toCondition())
         .map(SellerLiveItemResponse::from));
+  }
+
+  @Override
+  @GetMapping("/status-counts")
+  public ResponseEntity<ApiResponse<SellerLiveStatusCountResponse>> getStatusCounts(
+      @Valid @ModelAttribute SellerLiveStatusCountRequest request) {
+    return ApiResponses.ok(SellerLiveStatusCountResponse.from(
+        sellerLiveQueryService.countByStatus(request.toCondition())));
   }
 }
