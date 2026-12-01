@@ -1,0 +1,35 @@
+package com.teamon5.livepick.livereservation.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.teamon5.livepick.livereservation.infrastructure.mysql.repository.LiveReservationJpaRepository;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class LiveReservationQueryServiceImplTest {
+
+  private final LiveReservationJpaRepository repository = mock(LiveReservationJpaRepository.class);
+  private final LiveReservationQueryService service =
+      new LiveReservationQueryServiceImpl(repository);
+
+  @Test
+  void 사용자가_예약한_라이브_UUID를_반환한다() {
+    UUID userId = UUID.randomUUID();
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    when(repository.findLiveUuidsByUserId(userId)).thenReturn(List.of(first, second));
+
+    assertThat(service.findReservedLiveUuids(userId)).containsExactlyInAnyOrder(first, second);
+  }
+
+  @Test
+  void 예약이_없으면_빈_집합을_반환한다() {
+    UUID userId = UUID.randomUUID();
+    when(repository.findLiveUuidsByUserId(userId)).thenReturn(List.of());
+
+    assertThat(service.findReservedLiveUuids(userId)).isEmpty();
+  }
+}

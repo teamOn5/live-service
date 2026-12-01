@@ -55,6 +55,6 @@ class SellerLiveQueryServiceImplTest {
     return new LiveReadModel(UUID.randomUUID(), status, null, null, "겨울 니트", null, null,
         null, List.of(), now, now.plusSeconds(3600), now.plusSeconds(600), null, null, null,
         null, List.of(), List.of(), List.of(), false, true, null, null, null, null, null, 0L,
-        false, 0L, null, now, now);
+        0L, false, 0L, null, now, now);
   }
 }
