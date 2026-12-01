@@ -10,15 +10,17 @@ import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountResponse;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/seller/lives")
+@RequestMapping("/api/v1/seller/shops/{shopId}/lives")
 @RequiredArgsConstructor
 public class SellerLiveController implements SellerLiveControllerDocs {
 
@@ -27,8 +29,9 @@ public class SellerLiveController implements SellerLiveControllerDocs {
   @Override
   @GetMapping
   public ResponseEntity<ApiResponse<PageResult<SellerLiveItemResponse>>> getLives(
+      @PathVariable UUID shopId,
       @Valid @ModelAttribute SellerLiveSearchRequest request) {
-    return ApiResponses.ok(sellerLiveQueryService.search(request.toCondition())
+    return ApiResponses.ok(sellerLiveQueryService.search(request.toCondition(shopId))
         .map(SellerLiveItemResponse::from));
   }
 

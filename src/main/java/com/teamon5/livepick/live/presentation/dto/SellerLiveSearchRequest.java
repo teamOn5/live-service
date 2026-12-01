@@ -7,17 +7,13 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.web.bind.annotation.BindParam;
 
 public record SellerLiveSearchRequest(
-    @Parameter(name = "shop_id", required = true, description = "쇼핑몰 ID")
-    @BindParam("shop_id") @NotNull UUID shopId,
     @Parameter(description = "쉼표로 여러 개 지정 (예: RUNNING,PAUSED). 없으면 전체")
     List<LiveStatus> status,
     LiveCategory category,
@@ -26,7 +22,7 @@ public record SellerLiveSearchRequest(
     @PositiveOrZero Integer page,
     @Positive @Max(50) Integer size) {
 
-  public SellerLiveSearchCondition toCondition() {
+  public SellerLiveSearchCondition toCondition(UUID shopId) {
     return new SellerLiveSearchCondition(
         shopId,
         status == null ? List.of() : status,

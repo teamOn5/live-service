@@ -12,12 +12,13 @@
 | 구분 | 경로 | Controller 예 |
 |---|---|---|
 | 사용자(시청자) | `/api/v1/lives/**` | `LiveController` |
-| 판매자 | `/api/v1/seller/lives/**` | `SellerLiveController` |
+| 판매자 | `/api/v1/seller/shops/{shopId}/lives/**` | `SellerLiveController` |
 | 관리자 | `/api/v1/admin/lives/**` | `AdminLiveController` |
 | 내부(서비스 간) | `/internal/v1/lives/**` | `InternalLiveController` |
 
 - 판매자, 관리자, 내부 API는 Controller를 분리한다. 모두 각 도메인의 `presentation/controller`에 둔다.
 - 내부 API는 Gateway로 외부에 노출하지 않는 것을 전제로 한다.
+- 판매자 API는 쇼핑몰 하위 리소스로 두고 `shopId`를 경로 변수로 받는다. Gateway는 `/api/v1/seller/shops/*/lives/**`를 live-service로 라우팅해야 한다.
 
 ### 판매자 API 권한 확인
 

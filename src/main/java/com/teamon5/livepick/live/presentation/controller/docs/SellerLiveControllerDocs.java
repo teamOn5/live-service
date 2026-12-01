@@ -7,8 +7,10 @@ import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 
@@ -24,6 +26,7 @@ public interface SellerLiveControllerDocs {
           description = "잘못된 요청 값")
   })
   ResponseEntity<ApiResponse<PageResult<SellerLiveItemResponse>>> getLives(
+      @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @ParameterObject SellerLiveSearchRequest request);
 
   @Operation(summary = "판매자 라이브 상태별 개수 조회",
