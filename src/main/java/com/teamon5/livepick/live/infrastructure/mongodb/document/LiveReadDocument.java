@@ -1,9 +1,9 @@
 package com.teamon5.livepick.live.infrastructure.mongodb.document;
 
 import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
-import com.teamon5.livepick.live.domain.model.LiveReadModel.Category;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Coupon;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Host;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.MediaImage;
@@ -27,7 +27,7 @@ public record LiveReadDocument(
     String title,
     String description,
     MediaImage thumbnail,
-    Category category,
+    LiveCategory category,
     List<String> hashtags,
     Instant scheduledStartAt,
     Instant scheduledEndAt,
