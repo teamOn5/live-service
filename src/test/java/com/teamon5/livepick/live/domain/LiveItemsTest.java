@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import java.time.LocalDateTime;
@@ -81,7 +82,7 @@ class LiveItemsTest {
   }
 
   private static Live createLive() {
-    return Live.create(UUID.randomUUID(), UUID.randomUUID(), 1L, null,
+    return Live.create(UUID.randomUUID(), UUID.randomUUID(), LiveCategory.FASHION, null,
         "첫 방송", null, NOW.plusHours(1), NOW.plusHours(2), NOW);
   }
 }

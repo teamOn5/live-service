@@ -2,6 +2,7 @@ package com.teamon5.livepick.live.domain.model;
 
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
@@ -30,7 +31,7 @@ public class Live {
   private final String title;
   private final String description;
   private Long thumbnailMediaId;
-  private Long categoryId;
+  private LiveCategory category;
 
   @Getter(AccessLevel.NONE)
   private final LiveSchedule schedule;
@@ -51,8 +52,9 @@ public class Live {
   private final List<LiveHost> hosts = new ArrayList<>();
   private final List<LiveNotice> notices = new ArrayList<>();
 
-  private Live(UUID liveUuid, UUID shopId, UUID createdBy, Long categoryId, Long thumbnailMediaId,
-      String title, String description, LiveSchedule schedule, LocalDateTime now) {
+  private Live(UUID liveUuid, UUID shopId, UUID createdBy, LiveCategory category,
+      Long thumbnailMediaId, String title, String description, LiveSchedule schedule,
+      LocalDateTime now) {
     if (title == null || title.isBlank() || title.length() > MAX_TITLE_LENGTH) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_TITLE);
     }
@@ -62,7 +64,7 @@ public class Live {
     this.liveUuid = liveUuid;
     this.shopId = Objects.requireNonNull(shopId);
     this.createdBy = Objects.requireNonNull(createdBy);
-    this.categoryId = Objects.requireNonNull(categoryId);
+    this.category = Objects.requireNonNull(category);
     this.thumbnailMediaId = thumbnailMediaId;
     this.title = title;
     this.description = description;
@@ -74,7 +76,7 @@ public class Live {
   }
 
   private Live(Long id, UUID liveUuid, UUID shopId, UUID createdBy, String title,
-      String description, Long thumbnailMediaId, Long categoryId, LiveSchedule schedule,
+      String description, Long thumbnailMediaId, LiveCategory category, LiveSchedule schedule,
       LiveStatus status, LiveEndReason endReason, LiveCancelReason cancelReason,
       boolean chatEnabled, LocalDateTime startedAt, LocalDateTime endedAt,
       LocalDateTime canceledAt, UUID endedBy, UUID canceledBy, LocalDateTime createdAt,
@@ -86,7 +88,7 @@ public class Live {
     this.title = title;
     this.description = description;
     this.thumbnailMediaId = thumbnailMediaId;
-    this.categoryId = categoryId;
+    this.category = category;
     this.schedule = schedule;
     this.status = status;
     this.endReason = endReason;
@@ -104,7 +106,7 @@ public class Live {
   }
 
   public static Live restore(Long id, UUID liveUuid, UUID shopId, UUID createdBy, String title,
-      String description, Long thumbnailMediaId, Long categoryId,
+      String description, Long thumbnailMediaId, LiveCategory category,
       LocalDateTime scheduledStartAt, LocalDateTime scheduledEndAt, LiveStatus status,
       LiveEndReason endReason, LiveCancelReason cancelReason, boolean chatEnabled,
       LocalDateTime startedAt, LocalDateTime endedAt, LocalDateTime canceledAt, UUID endedBy,
@@ -112,7 +114,7 @@ public class Live {
       LocalDateTime deletedAt, Long version, List<LiveHashtag> hashtags, List<LiveHost> hosts,
       List<LiveNotice> notices) {
     Live live = new Live(id, liveUuid, shopId, createdBy, title, description, thumbnailMediaId,
-        categoryId, new LiveSchedule(scheduledStartAt, scheduledEndAt), status, endReason,
+        category, new LiveSchedule(scheduledStartAt, scheduledEndAt), status, endReason,
         cancelReason, chatEnabled, startedAt, endedAt, canceledAt, endedBy, canceledBy,
         createdAt, updatedAt, deletedAt, version);
     live.hashtags.addAll(hashtags);
@@ -121,10 +123,10 @@ public class Live {
     return live;
   }
 
-  public static Live create(UUID shopId, UUID createdBy, Long categoryId, Long thumbnailMediaId,
-      String title, String description, LocalDateTime scheduledStartAt,
+  public static Live create(UUID shopId, UUID createdBy, LiveCategory category,
+      Long thumbnailMediaId, String title, String description, LocalDateTime scheduledStartAt,
       LocalDateTime scheduledEndAt, LocalDateTime now) {
-    return new Live(UUID.randomUUID(), shopId, createdBy, categoryId, thumbnailMediaId,
+    return new Live(UUID.randomUUID(), shopId, createdBy, category, thumbnailMediaId,
         title, description, new LiveSchedule(scheduledStartAt, scheduledEndAt), now);
   }
 

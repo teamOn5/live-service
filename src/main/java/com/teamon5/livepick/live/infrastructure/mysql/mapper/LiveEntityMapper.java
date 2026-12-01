@@ -18,7 +18,7 @@ public final class LiveEntityMapper {
   public static LiveEntity toEntity(Live live) {
     return new LiveEntity(live.getId(), live.getLiveUuid(), live.getShopId(),
         live.getCreatedBy(), live.getTitle(), live.getDescription(), live.getThumbnailMediaId(),
-        live.getCategoryId(), live.getScheduledStartAt(), live.getScheduledEndAt(),
+        live.getCategory(), live.getScheduledStartAt(), live.getScheduledEndAt(),
         live.getStatus(), live.getEndReason(), live.getCancelReason(), live.isChatEnabled(),
         live.getStartedAt(), live.getEndedAt(), live.getCanceledAt(), live.getEndedBy(),
         live.getCanceledBy(), live.getCreatedAt(), live.getUpdatedAt(), live.getDeletedAt(),
@@ -49,7 +49,7 @@ public final class LiveEntityMapper {
       List<LiveHostEntity> hosts, List<LiveNoticeEntity> notices) {
     return Live.restore(entity.getId(), entity.getLiveUuid(), entity.getShopId(),
         entity.getCreatedBy(), entity.getTitle(), entity.getDescription(),
-        entity.getThumbnailMediaId(), entity.getCategoryId(), entity.getScheduledStartAt(),
+        entity.getThumbnailMediaId(), entity.getCategory(), entity.getScheduledStartAt(),
         entity.getScheduledEndAt(), entity.getStatus(), entity.getEndReason(),
         entity.getCancelReason(), entity.isChatEnabled(), entity.getStartedAt(),
         entity.getEndedAt(), entity.getCanceledAt(), entity.getEndedBy(),
