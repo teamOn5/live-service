@@ -10,4 +10,6 @@ public interface LiveReservationJpaRepository extends JpaRepository<LiveReservat
 
   @Query("select r.liveUuid from LiveReservationEntity r where r.userId = :userId")
   List<UUID> findLiveUuidsByUserId(UUID userId);
+
+  boolean existsByLiveUuidAndUserId(UUID liveUuid, UUID userId);
 }

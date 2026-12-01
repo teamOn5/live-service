@@ -49,13 +49,30 @@ class LiveReadModelTest {
         .maxCouponDiscountAmount()).isNull();
   }
 
+  @Test
+  void 방송_중과_일시_정지_상태만_방송_중으로_본다() {
+    assertThat(liveWithStatus(LiveStatus.RUNNING).onAir()).isTrue();
+    assertThat(liveWithStatus(LiveStatus.PAUSED).onAir()).isTrue();
+    assertThat(liveWithStatus(LiveStatus.CREATED).onAir()).isFalse();
+    assertThat(liveWithStatus(LiveStatus.TERMINATED).onAir()).isFalse();
+    assertThat(liveWithStatus(LiveStatus.CANCELED).onAir()).isFalse();
+  }
+
   private Coupon coupon(DiscountType type, long value, Long maxDiscountAmount, boolean unlocked) {
     return new Coupon(UUID.randomUUID(), "라이브 쿠폰", type, value, maxDiscountAmount, 0L,
         NOW.plusSeconds(86400), 0, unlocked, unlocked ? NOW : null);
   }
 
   private LiveReadModel live(List<Coupon> coupons) {
-    return new LiveReadModel(UUID.randomUUID(), LiveStatus.RUNNING, null, null, "겨울 니트",
+    return live(LiveStatus.RUNNING, coupons);
+  }
+
+  private LiveReadModel liveWithStatus(LiveStatus status) {
+    return live(status, List.of());
+  }
+
+  private LiveReadModel live(LiveStatus status, List<Coupon> coupons) {
+    return new LiveReadModel(UUID.randomUUID(), status, null, null, "겨울 니트",
         null, null, null, List.of(), NOW, NOW.plusSeconds(3600), NOW.plusSeconds(600), null,
         null, null, null, List.of(), List.of(), coupons, false, true, null, null, null, null,
         null, 0L, 0L, false, 0L, null, NOW, NOW);
