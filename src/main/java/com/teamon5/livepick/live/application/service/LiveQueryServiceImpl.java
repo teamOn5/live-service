@@ -12,6 +12,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
+import com.teamon5.livepick.live.infrastructure.mongodb.mapper.LiveReadDocumentMapper;
 import com.teamon5.livepick.live.infrastructure.mongodb.repository.LiveReadQueryRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.util.List;
@@ -24,8 +25,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class LiveQueryServiceImpl implements LiveQueryService {
-
-  private static final Set<LiveStatus> ON_AIR = Set.of(LiveStatus.RUNNING, LiveStatus.PAUSED);
 
   private final LiveReadQueryRepository liveReadQueryRepository;
   private final LiveReservationQueryService liveReservationQueryService;
@@ -41,6 +40,27 @@ public class LiveQueryServiceImpl implements LiveQueryService {
         condition.category(), condition.keyword(), scopeFilter);
     return new LiveListResult(lives.map(live -> toSummary(live, reservedLiveUuids)),
         statusCounts);
+  }
+
+  @Override
+  public LiveSummary getDetail(UUID liveUuid, UUID userId) {
+    requireLogin(userId);
+    LiveReadModel live = findLive(liveUuid);
+    boolean reserved = liveReservationQueryService.isReserved(liveUuid, userId);
+    return new LiveSummary(live, viewerCount(live), reserved);
+  }
+
+  private void requireLogin(UUID userId) {
+    if (userId == null) {
+      throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+    }
+  }
+
+  private LiveReadModel findLive(UUID liveUuid) {
+    return liveReadQueryRepository.findById(liveUuid)
+        .map(LiveReadDocumentMapper::toDomain)
+        .filter(live -> !live.deleted())
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
   }
 
   private void validateSort(LiveSort sort, LiveStatusFilter status) {
@@ -68,7 +88,10 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   }
 
   private LiveSummary toSummary(LiveReadModel live, Set<UUID> reservedLiveUuids) {
-    Long viewerCount = ON_AIR.contains(live.status()) ? live.viewerCount() : null;
-    return new LiveSummary(live, viewerCount, reservedLiveUuids.contains(live.liveUuid()));
+    return new LiveSummary(live, viewerCount(live), reservedLiveUuids.contains(live.liveUuid()));
+  }
+
+  private Long viewerCount(LiveReadModel live) {
+    return live.onAir() ? live.viewerCount() : null;
   }
 }

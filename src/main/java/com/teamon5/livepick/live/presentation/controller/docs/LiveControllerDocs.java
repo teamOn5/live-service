@@ -2,6 +2,7 @@ package com.teamon5.livepick.live.presentation.controller.docs;
 
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveCategoryResponse;
+import com.teamon5.livepick.live.presentation.dto.LiveDetailResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveListResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveSearchRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +31,22 @@ public interface LiveControllerDocs {
   ResponseEntity<ApiResponse<LiveListResponse>> getLives(
       @Parameter(description = "로그인 사용자 ID (Gateway가 전달, 비로그인이면 없음)") UUID userId,
       @ParameterObject LiveSearchRequest request);
+
+  @Operation(summary = "라이브 상세 조회",
+      description = "시청 화면과 다시 보기에 쓰는 라이브 상세 정보를 조회한다. 로그인이 필요하고 상태를 바꾸지 않는다. "
+          + "취소된 라이브(CANCELED)는 liveId와 status만 응답한다. "
+          + "viewerCount와 playbackUrl은 RUNNING·PAUSED일 때만 값이 있다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "조회 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+          description = "로그인 필요"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "라이브가 없거나 삭제됨")
+  })
+  ResponseEntity<ApiResponse<LiveDetailResponse>> getLive(
+      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(description = "라이브 ID") UUID liveId);
 
   @Operation(summary = "라이브 카테고리 목록 조회",
       description = "라이브 카테고리 코드와 한글 이름을 조회한다. code는 목록 조회의 category 값으로 쓴다.")

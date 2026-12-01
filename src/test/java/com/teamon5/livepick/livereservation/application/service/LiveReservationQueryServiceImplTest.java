@@ -32,4 +32,14 @@ class LiveReservationQueryServiceImplTest {
 
     assertThat(service.findReservedLiveUuids(userId)).isEmpty();
   }
+
+  @Test
+  void 사용자가_라이브를_예약했는지_반환한다() {
+    UUID liveUuid = UUID.randomUUID();
+    UUID userId = UUID.randomUUID();
+    when(repository.existsByLiveUuidAndUserId(liveUuid, userId)).thenReturn(true);
+
+    assertThat(service.isReserved(liveUuid, userId)).isTrue();
+    assertThat(service.isReserved(UUID.randomUUID(), userId)).isFalse();
+  }
 }

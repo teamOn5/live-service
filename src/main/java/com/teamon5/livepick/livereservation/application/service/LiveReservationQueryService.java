@@ -6,4 +6,6 @@ import java.util.UUID;
 public interface LiveReservationQueryService {
 
   Set<UUID> findReservedLiveUuids(UUID userId);
+
+  boolean isReserved(UUID liveUuid, UUID userId);
 }

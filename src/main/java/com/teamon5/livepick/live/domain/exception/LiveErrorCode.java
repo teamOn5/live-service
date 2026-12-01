@@ -15,6 +15,7 @@ public enum LiveErrorCode implements ErrorCode {
   SCHEDULED_SORT_REQUIRES_WAITING("LIVE4008", HttpStatus.BAD_REQUEST,
       "시작 임박순은 방송 대기 중인 라이브에서만 쓸 수 있습니다."),
   ITEM_LIMIT_EXCEEDED("LIVE4009", HttpStatus.BAD_REQUEST, "등록할 수 있는 개수를 초과했습니다."),
+  LIVE_NOT_FOUND("LIVE4040", HttpStatus.NOT_FOUND, "라이브를 찾을 수 없습니다."),
   DUPLICATE_LIVE_ITEM("LIVE4090", HttpStatus.CONFLICT, "이미 등록된 항목입니다."),
   INVALID_LIVE_STATUS_TRANSITION("LIVE4091", HttpStatus.CONFLICT,
       "현재 방송 상태에서는 요청한 작업을 할 수 없습니다.");

@@ -18,4 +18,9 @@ public class LiveReservationQueryServiceImpl implements LiveReservationQueryServ
   public Set<UUID> findReservedLiveUuids(UUID userId) {
     return Set.copyOf(liveReservationJpaRepository.findLiveUuidsByUserId(userId));
   }
+
+  @Override
+  public boolean isReserved(UUID liveUuid, UUID userId) {
+    return liveReservationJpaRepository.existsByLiveUuidAndUserId(liveUuid, userId);
+  }
 }

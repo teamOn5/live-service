@@ -48,6 +48,10 @@ public record LiveReadModel(
     Instant createdAt,
     Instant updatedAt) {
 
+  public boolean onAir() {
+    return status == LiveStatus.RUNNING || status == LiveStatus.PAUSED;
+  }
+
   public Long maxCouponDiscountAmount() {
     if (coupons == null) {
       return null;
