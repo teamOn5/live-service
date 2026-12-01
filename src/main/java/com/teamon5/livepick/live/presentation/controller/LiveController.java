@@ -2,11 +2,14 @@ package com.teamon5.livepick.live.presentation.controller;
 
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.live.application.service.LiveCategoryQueryService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.presentation.controller.docs.LiveControllerDocs;
+import com.teamon5.livepick.live.presentation.dto.LiveCategoryResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveListResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveSearchRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LiveController implements LiveControllerDocs {
 
   private final LiveQueryService liveQueryService;
+  private final LiveCategoryQueryService liveCategoryQueryService;
 
   @Override
   @GetMapping
@@ -30,5 +34,13 @@ public class LiveController implements LiveControllerDocs {
       @Valid @ModelAttribute LiveSearchRequest request) {
     return ApiResponses.ok(
         LiveListResponse.from(liveQueryService.search(request.toCondition(userId))));
+  }
+
+  @Override
+  @GetMapping("/categories")
+  public ResponseEntity<ApiResponse<List<LiveCategoryResponse>>> getCategories() {
+    return ApiResponses.ok(liveCategoryQueryService.getCategories().stream()
+        .map(LiveCategoryResponse::from)
+        .toList());
   }
 }

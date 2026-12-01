@@ -1,12 +1,14 @@
 package com.teamon5.livepick.live.presentation.controller.docs;
 
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.live.presentation.dto.LiveCategoryResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveListResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveSearchRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
@@ -28,4 +30,12 @@ public interface LiveControllerDocs {
   ResponseEntity<ApiResponse<LiveListResponse>> getLives(
       @Parameter(description = "로그인 사용자 ID (Gateway가 전달, 비로그인이면 없음)") UUID userId,
       @ParameterObject LiveSearchRequest request);
+
+  @Operation(summary = "라이브 카테고리 목록 조회",
+      description = "라이브 카테고리 코드와 한글 이름을 조회한다. code는 목록 조회의 category 값으로 쓴다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "조회 성공")
+  })
+  ResponseEntity<ApiResponse<List<LiveCategoryResponse>>> getCategories();
 }
