@@ -67,8 +67,7 @@ class SellerLiveControllerTest {
     when(service.countByStatus(any())).thenReturn(Map.of(LiveStatus.RUNNING, 2L,
         LiveStatus.PAUSED, 1L, LiveStatus.CREATED, 4L, LiveStatus.CANCELED, 1L));
 
-    mockMvc.perform(get("/api/v1/seller/lives/status-counts")
-            .param("shop_id", SHOP_ID.toString())
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives/status-counts", SHOP_ID)
             .param("category", "BEAUTY"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.all").value(8))
@@ -82,8 +81,8 @@ class SellerLiveControllerTest {
   }
 
   @Test
-  void 상태별_개수_조회에_shop_id가_없으면_400() throws Exception {
-    mockMvc.perform(get("/api/v1/seller/lives/status-counts"))
+  void 상태별_개수_조회에서_shopId가_UUID_형식이_아니면_400() throws Exception {
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives/status-counts", "not-a-uuid"))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
   }

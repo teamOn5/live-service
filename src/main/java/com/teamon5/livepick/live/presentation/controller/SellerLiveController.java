@@ -38,8 +38,9 @@ public class SellerLiveController implements SellerLiveControllerDocs {
   @Override
   @GetMapping("/status-counts")
   public ResponseEntity<ApiResponse<SellerLiveStatusCountResponse>> getStatusCounts(
+      @PathVariable UUID shopId,
       @Valid @ModelAttribute SellerLiveStatusCountRequest request) {
     return ApiResponses.ok(SellerLiveStatusCountResponse.from(
-        sellerLiveQueryService.countByStatus(request.toCondition())));
+        sellerLiveQueryService.countByStatus(request.toCondition(shopId))));
   }
 }

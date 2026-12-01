@@ -38,5 +38,6 @@ public interface SellerLiveControllerDocs {
           description = "잘못된 요청 값")
   })
   ResponseEntity<ApiResponse<SellerLiveStatusCountResponse>> getStatusCounts(
+      @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @ParameterObject SellerLiveStatusCountRequest request);
 }
