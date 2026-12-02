@@ -38,5 +38,8 @@ out/
 .env
 *.env
 
+### 로컬 이미지 저장 폴더 ###
+uploads/
+
 ### 로컬 인증 정보 (GitHub Packages 토큰) ###
 gradle.properties
