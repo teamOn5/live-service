@@ -17,6 +17,11 @@ public class MediaRepositoryImpl implements MediaRepository {
   private final MediaJpaRepository mediaJpaRepository;
 
   @Override
+  public Media save(Media media) {
+    return MediaEntityMapper.toDomain(mediaJpaRepository.save(MediaEntityMapper.toEntity(media)));
+  }
+
+  @Override
   public List<Media> findAllByMediaUuids(Collection<UUID> mediaUuids) {
     return mediaJpaRepository.findAllByMediaUuidIn(mediaUuids).stream()
         .map(MediaEntityMapper::toDomain)

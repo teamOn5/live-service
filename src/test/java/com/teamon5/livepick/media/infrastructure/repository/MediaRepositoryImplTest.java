@@ -1,6 +1,7 @@
 package com.teamon5.livepick.media.infrastructure.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -33,5 +34,19 @@ class MediaRepositoryImplTest {
 
     assertThat(media).extracting(Media::getId).containsExactly(3L);
     assertThat(media).extracting(Media::getMediaUuid).containsExactly(uuid);
+  }
+
+  @Test
+  void 저장하면_내부_ID가_채워진_도메인_모델을_반환한다() {
+    Media media = Media.create(MediaType.IMAGE, null, "thumb.png", "thumb.png", "image/png",
+        100L, NOW);
+    when(mediaJpaRepository.save(any(MediaEntity.class))).thenReturn(
+        new MediaEntity(7L, media.getMediaUuid(), MediaType.IMAGE, null, "thumb.png",
+            "thumb.png", "image/png", 100L, NOW, NOW));
+
+    Media saved = repository.save(media);
+
+    assertThat(saved.getId()).isEqualTo(7L);
+    assertThat(saved.getMediaUuid()).isEqualTo(media.getMediaUuid());
   }
 }
