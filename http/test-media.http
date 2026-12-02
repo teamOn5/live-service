@@ -1,0 +1,28 @@
+@host = http://localhost:8081
+
+### 이미지 업로드 확인 (local: /uploads/**, dev: S3 URL)
+POST {{host}}/api/v1/test/media/images
+Content-Type: multipart/form-data; boundary=media
+
+--media
+Content-Disposition: form-data; name="images"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--media
+Content-Disposition: form-data; name="images"; filename="host.jpg"
+Content-Type: image/jpeg
+
+host-image
+--media--
+
+### 400 - 이미지 형식이 아님
+POST {{host}}/api/v1/test/media/images
+Content-Type: multipart/form-data; boundary=media
+
+--media
+Content-Disposition: form-data; name="images"; filename="note.txt"
+Content-Type: text/plain
+
+not-image
+--media--
