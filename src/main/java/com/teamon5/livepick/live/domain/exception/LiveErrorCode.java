@@ -23,7 +23,9 @@ public enum LiveErrorCode implements ErrorCode {
   SCHEDULED_LIVE_LIMIT_EXCEEDED("LIVE4093", HttpStatus.CONFLICT,
       "예정된 라이브는 최대 3개까지 만들 수 있습니다."),
   DAILY_LIVE_LIMIT_EXCEEDED("LIVE4094", HttpStatus.CONFLICT,
-      "같은 날 라이브는 최대 2개까지 만들 수 있습니다.");
+      "같은 날 라이브는 최대 2개까지 만들 수 있습니다."),
+  LIVE_CREATE_IN_PROGRESS("LIVE4095", HttpStatus.CONFLICT,
+      "같은 쇼핑몰의 라이브 생성이 처리 중입니다. 잠시 후 다시 시도해 주세요.");
 
   private final String code;
   private final HttpStatus httpStatus;

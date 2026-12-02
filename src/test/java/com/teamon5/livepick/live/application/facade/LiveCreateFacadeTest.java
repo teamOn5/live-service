@@ -10,12 +10,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.application.client.LiveCreateLock;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
 import com.teamon5.livepick.live.application.dto.LiveCreateResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
@@ -25,10 +27,14 @@ import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import com.teamon5.livepick.media.application.service.MediaQueryService;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class LiveCreateFacadeTest {
 
@@ -36,12 +42,14 @@ class LiveCreateFacadeTest {
   private static final UUID THUMBNAIL = UUID.randomUUID();
   private static final LocalDateTime NOW = LocalDateTime.of(2099, 12, 1, 9, 0);
 
+  private final RecordingLock lock = new RecordingLock();
   private final MediaQueryService mediaQueryService = mock(MediaQueryService.class);
   private final LiveCommandService liveCommandService = mock(LiveCommandService.class);
   private final LiveProductService liveProductService = mock(LiveProductService.class);
   private final LiveCouponService liveCouponService = mock(LiveCouponService.class);
   private final LiveStreamService liveStreamService = mock(LiveStreamService.class);
-  private final LiveCreateFacade facade = new LiveCreateFacade(mediaQueryService,
+  private final LiveCreateFacade facade = new LiveCreateFacade(lock,
+      new TransactionTemplate(mock(PlatformTransactionManager.class)), mediaQueryService,
       liveCommandService, liveProductService, liveCouponService, liveStreamService);
 
   @Test
@@ -64,6 +72,34 @@ class LiveCreateFacadeTest {
   }
 
   @Test
+  void 쇼핑몰_락_안에서_생성한다() {
+    when(mediaQueryService.getMediaIds(any())).thenReturn(Map.of(THUMBNAIL, 1L));
+    when(liveCommandService.create(any(), any())).thenAnswer(invocation -> {
+      assertThat(lock.locking).isTrue();
+      return live();
+    });
+    when(liveStreamService.create(any()))
+        .thenReturn(new LiveStreamResult("sk_abc", "rtmps://ingest/live"));
+
+    facade.create(command());
+
+    assertThat(lock.lockedShopIds).containsExactly(SHOP_ID);
+    assertThat(lock.locking).isFalse();
+  }
+
+  @Test
+  void 같은_쇼핑몰의_생성이_처리_중이면_아무것도_저장하지_않는다() {
+    BusinessException failure = new BusinessException(LiveErrorCode.LIVE_CREATE_IN_PROGRESS);
+    LiveCreateFacade busyFacade = new LiveCreateFacade(new BusyLock(failure),
+        new TransactionTemplate(mock(PlatformTransactionManager.class)), mediaQueryService,
+        liveCommandService, liveProductService, liveCouponService, liveStreamService);
+
+    assertThatThrownBy(() -> busyFacade.create(command())).isSameAs(failure);
+    verifyNoInteractions(mediaQueryService, liveCommandService, liveProductService,
+        liveCouponService, liveStreamService);
+  }
+
+  @Test
   void 중간에_실패하면_예외를_그대로_던지고_다음_단계를_진행하지_않는다() {
     when(mediaQueryService.getMediaIds(any())).thenReturn(Map.of(THUMBNAIL, 1L));
     when(liveCommandService.create(any(), any())).thenReturn(live());
@@ -73,6 +109,7 @@ class LiveCreateFacadeTest {
 
     assertThatThrownBy(() -> facade.create(command())).isSameAs(failure);
     verifyNoInteractions(liveCouponService, liveStreamService);
+    assertThat(lock.locking).isFalse();
   }
 
   private LiveCreateCommand command() {
@@ -86,5 +123,30 @@ class LiveCreateFacadeTest {
   private Live live() {
     return Live.create(SHOP_ID, UUID.randomUUID(), LiveCategory.FASHION, 1L, "겨울 니트", null,
         NOW.plusHours(1), NOW.plusHours(2), NOW);
+  }
+
+  private static class RecordingLock implements LiveCreateLock {
+
+    private final List<UUID> lockedShopIds = new ArrayList<>();
+    private boolean locking;
+
+    @Override
+    public <T> T execute(UUID shopId, Supplier<T> action) {
+      lockedShopIds.add(shopId);
+      locking = true;
+      try {
+        return action.get();
+      } finally {
+        locking = false;
+      }
+    }
+  }
+
+  private record BusyLock(BusinessException failure) implements LiveCreateLock {
+
+    @Override
+    public <T> T execute(UUID shopId, Supplier<T> action) {
+      throw failure;
+    }
   }
 }
