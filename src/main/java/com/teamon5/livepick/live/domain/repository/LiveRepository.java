@@ -4,11 +4,14 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.model.Live;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface LiveRepository {
 
   void save(Live live);
+
+  Optional<Live> findByLiveUuid(UUID liveUuid);
 
   boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
       LocalDateTime startAt, LocalDateTime endAt);

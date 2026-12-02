@@ -7,8 +7,10 @@ import com.teamon5.livepick.live.infrastructure.mysql.mapper.LiveEntityMapper;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveHashtagJpaRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveHostJpaRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveJpaRepository;
+import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveNoticeJpaRepository;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -20,12 +22,22 @@ public class LiveRepositoryImpl implements LiveRepository {
   private final LiveJpaRepository liveJpaRepository;
   private final LiveHashtagJpaRepository liveHashtagJpaRepository;
   private final LiveHostJpaRepository liveHostJpaRepository;
+  private final LiveNoticeJpaRepository liveNoticeJpaRepository;
 
   @Override
   public void save(Live live) {
     liveJpaRepository.save(LiveEntityMapper.toEntity(live));
     liveHashtagJpaRepository.saveAll(LiveEntityMapper.toHashtagEntities(live));
     liveHostJpaRepository.saveAll(LiveEntityMapper.toHostEntities(live));
+  }
+
+  @Override
+  public Optional<Live> findByLiveUuid(UUID liveUuid) {
+    return liveJpaRepository.findByLiveUuidAndDeletedAtIsNull(liveUuid)
+        .map(entity -> LiveEntityMapper.toDomain(entity,
+            liveHashtagJpaRepository.findAllByLiveUuid(liveUuid),
+            liveHostJpaRepository.findAllByLiveUuidOrderByDisplayOrder(liveUuid),
+            liveNoticeJpaRepository.findAllByLiveUuid(liveUuid)));
   }
 
   @Override

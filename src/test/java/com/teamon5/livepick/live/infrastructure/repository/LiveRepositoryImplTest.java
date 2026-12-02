@@ -15,6 +15,7 @@ import com.teamon5.livepick.live.infrastructure.mysql.entity.LiveHostEntity;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveHashtagJpaRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveHostJpaRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveJpaRepository;
+import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveNoticeJpaRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +32,7 @@ class LiveRepositoryImplTest {
       mock(LiveHashtagJpaRepository.class);
   private final LiveHostJpaRepository liveHostJpaRepository = mock(LiveHostJpaRepository.class);
   private final LiveRepository repository = new LiveRepositoryImpl(liveJpaRepository,
-      liveHashtagJpaRepository, liveHostJpaRepository);
+      liveHashtagJpaRepository, liveHostJpaRepository, mock(LiveNoticeJpaRepository.class));
 
   @Test
   @SuppressWarnings("unchecked")
