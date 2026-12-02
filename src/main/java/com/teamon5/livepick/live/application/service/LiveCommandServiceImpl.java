@@ -10,8 +10,6 @@ import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -28,8 +26,10 @@ public class LiveCommandServiceImpl implements LiveCommandService {
   private final LiveRepository liveRepository;
 
   @Override
-  public Live create(LiveCreateCommand command, Map<UUID, Long> mediaIds) {
-    Live live = newLive(command, mediaIds, LocalDateTime.now(LIVE_ZONE));
+  public Live create(LiveCreateCommand command, Long thumbnailMediaId,
+      List<Long> hostProfileMediaIds) {
+    Live live = newLive(command, thumbnailMediaId, hostProfileMediaIds,
+        LocalDateTime.now(LIVE_ZONE));
     validateNoOverlap(live);
     validateScheduledLimit(live);
     validateDailyLimit(live);
@@ -37,16 +37,17 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     return live;
   }
 
-  private Live newLive(LiveCreateCommand command, Map<UUID, Long> mediaIds, LocalDateTime now) {
+  private Live newLive(LiveCreateCommand command, Long thumbnailMediaId,
+      List<Long> hostProfileMediaIds, LocalDateTime now) {
     Live live = Live.create(command.shopId(), command.userId(), command.category(),
-        mediaIds.get(command.thumbnailMediaId()), command.title(), command.description(),
+        thumbnailMediaId, command.title(), command.description(),
         command.scheduledStartAt(), command.scheduledEndAt(), now);
     command.hashtags().forEach(live::addHashtag);
     for (int i = 0; i < command.hosts().size(); i++) {
       Host host = command.hosts().get(i);
-      Long imageMediaId = host.profileMediaId() == null
+      Long imageMediaId = host.profileImageIndex() == null
           ? null
-          : mediaIds.get(host.profileMediaId());
+          : hostProfileMediaIds.get(host.profileImageIndex());
       live.addHost(host.nickname(), imageMediaId, i);
     }
     return live;
