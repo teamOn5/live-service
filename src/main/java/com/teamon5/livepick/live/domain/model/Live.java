@@ -23,6 +23,7 @@ public class Live {
   private static final int MAX_DESCRIPTION_LENGTH = 100;
   private static final int MAX_HASHTAGS = 5;
   private static final int MAX_HOSTS = 5;
+  private static final int AUTO_CANCEL_MINUTES = 10;
 
   private Long id;
   private final UUID liveUuid;
@@ -60,6 +61,9 @@ public class Live {
     }
     if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_DESCRIPTION);
+    }
+    if (!schedule.scheduledStartAt().isAfter(Objects.requireNonNull(now))) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_SCHEDULE);
     }
     this.liveUuid = liveUuid;
     this.shopId = Objects.requireNonNull(shopId);
@@ -136,6 +140,10 @@ public class Live {
 
   public LocalDateTime getScheduledEndAt() {
     return schedule.scheduledEndAt();
+  }
+
+  public LocalDateTime getAutoCancelAt() {
+    return schedule.scheduledStartAt().plusMinutes(AUTO_CANCEL_MINUTES);
   }
 
   public void start(LocalDateTime now) {

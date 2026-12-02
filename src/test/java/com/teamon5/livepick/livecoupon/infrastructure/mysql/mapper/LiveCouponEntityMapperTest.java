@@ -14,14 +14,14 @@ class LiveCouponEntityMapperTest {
 
   @Test
   void 쿠폰을_엔티티로_변환하면_모든_필드가_옮겨진다() {
-    LiveCoupon coupon = new LiveCoupon(UUID.randomUUID(), UUID.randomUUID(), 1000, 1, NOW);
+    LiveCoupon coupon = new LiveCoupon(UUID.randomUUID(), UUID.randomUUID(), 1, NOW);
 
     LiveCouponEntity entity = LiveCouponEntityMapper.toEntity(coupon);
 
     assertThat(entity.getId()).isNull();
     assertThat(entity.getLiveUuid()).isEqualTo(coupon.getLiveUuid());
     assertThat(entity.getCouponId()).isEqualTo(coupon.getCouponId());
-    assertThat(entity.getUnlockViewerCount()).isEqualTo(1000);
+    assertThat(entity.getUnlockViewerCount()).isNull();
     assertThat(entity.getUnlockedAt()).isNull();
     assertThat(entity.getDisplayOrder()).isEqualTo(1);
     assertThat(entity.getCreatedAt()).isEqualTo(NOW);
@@ -36,6 +36,7 @@ class LiveCouponEntityMapperTest {
     LiveCoupon coupon = LiveCouponEntityMapper.toDomain(entity);
 
     assertThat(coupon.getId()).isEqualTo(5L);
+    assertThat(coupon.getUnlockViewerCount()).isEqualTo(1000);
     assertThat(coupon.getUnlockedAt()).isEqualTo(unlockedAt);
     assertThat(coupon.getCouponId()).isEqualTo(entity.getCouponId());
   }

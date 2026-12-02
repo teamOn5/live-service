@@ -46,6 +46,20 @@ class LiveTest {
   }
 
   @Test
+  void 예정_시작_시각이_현재_이후가_아니면_생성할_수_없다() {
+    assertThatThrownBy(() -> Live.create(UUID.randomUUID(), SELLER, LiveCategory.FASHION, null,
+        "첫 방송", null, NOW, NOW.plusHours(1), NOW))
+        .isInstanceOf(BusinessException.class);
+  }
+
+  @Test
+  void 자동_취소_시각은_예정_시작_10분_후다() {
+    Live live = createLive();
+
+    assertThat(live.getAutoCancelAt()).isEqualTo(NOW.plusHours(1).plusMinutes(10));
+  }
+
+  @Test
   void 예정_상태에서_시작하면_진행중이_되고_시작_시각이_기록된다() {
     Live live = createLive();
 

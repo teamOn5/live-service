@@ -30,8 +30,8 @@ public class LiveCouponEntity {
   @Column(name = "coupon_id", nullable = false, length = 36)
   private UUID couponId;
 
-  @Column(name = "unlock_viewer_count", nullable = false)
-  private int unlockViewerCount;
+  @Column(name = "unlock_viewer_count")
+  private Integer unlockViewerCount;
 
   @Column(name = "unlocked_at")
   private LocalDateTime unlockedAt;
@@ -42,7 +42,7 @@ public class LiveCouponEntity {
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
 
-  public LiveCouponEntity(Long id, UUID liveUuid, UUID couponId, int unlockViewerCount,
+  public LiveCouponEntity(Long id, UUID liveUuid, UUID couponId, Integer unlockViewerCount,
       LocalDateTime unlockedAt, int displayOrder, LocalDateTime createdAt) {
     this.id = id;
     this.liveUuid = liveUuid;
