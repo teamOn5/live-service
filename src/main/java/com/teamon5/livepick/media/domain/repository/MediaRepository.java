@@ -7,5 +7,7 @@ import java.util.UUID;
 
 public interface MediaRepository {
 
+  Media save(Media media);
+
   List<Media> findAllByMediaUuids(Collection<UUID> mediaUuids);
 }
