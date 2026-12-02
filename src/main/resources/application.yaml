@@ -55,6 +55,8 @@ media:
       region: ${AWS_S3_REGION}
 
 eureka:
+  instance:
+    prefer-ip-address: true
   client:
     service-url:
       defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
