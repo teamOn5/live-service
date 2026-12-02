@@ -10,4 +10,6 @@ public interface LiveQueryService {
   LiveListResult search(LiveSearchCondition condition);
 
   LiveSummary getDetail(UUID liveUuid, UUID userId);
+
+  boolean isWaiting(UUID liveUuid);
 }
