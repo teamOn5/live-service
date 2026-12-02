@@ -10,9 +10,8 @@ import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.liveproduct.application.service.LiveProductService;
 import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
-import com.teamon5.livepick.media.application.service.MediaQueryService;
-import java.util.Map;
-import java.util.UUID;
+import com.teamon5.livepick.media.application.service.MediaCommandService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -24,7 +23,7 @@ public class LiveCreateFacade {
   private final ShopPermissionService shopPermissionService;
   private final LiveCreateLock liveCreateLock;
   private final TransactionTemplate transactionTemplate;
-  private final MediaQueryService mediaQueryService;
+  private final MediaCommandService mediaCommandService;
   private final LiveCommandService liveCommandService;
   private final LiveProductService liveProductService;
   private final LiveCouponService liveCouponService;
@@ -39,8 +38,9 @@ public class LiveCreateFacade {
   }
 
   private LiveCreateResult createLive(LiveCreateCommand command) {
-    Map<UUID, Long> mediaIds = mediaQueryService.getMediaIds(command.mediaIds());
-    Live live = liveCommandService.create(command, mediaIds);
+    Long thumbnailMediaId = mediaCommandService.createImages(List.of(command.thumbnail())).get(0);
+    List<Long> hostProfileMediaIds = mediaCommandService.createImages(command.hostProfileImages());
+    Live live = liveCommandService.create(command, thumbnailMediaId, hostProfileMediaIds);
     liveProductService.register(live.getLiveUuid(), command.products(), live.getCreatedAt());
     liveCouponService.register(live.getLiveUuid(), command.couponIds(), live.getCreatedAt());
     LiveStreamResult stream = liveStreamService.create(live.getLiveUuid());

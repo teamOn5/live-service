@@ -1,21 +1,23 @@
 @host = http://localhost:8081
 @shopId = 11111111-1111-4111-8111-111111111111
 @userId = 22222222-2222-4222-8222-222222222222
-@thumbnailMediaId = 33333333-3333-4333-8333-333333333333
 
-### 라이브 생성
+### 라이브 생성 (썸네일 + 호스트 사진)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=live
 X-User-Id: {{userId}}
+
+--live
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
 
 {
   "title": "겨울 니트 특가 라이브",
   "description": "신상 니트 5종 소개",
   "category": "FASHION",
-  "scheduledStartAt": "2099-12-01T20:00:00+09:00",
-  "scheduledEndAt": "2099-12-01T21:00:00+09:00",
-  "thumbnailMediaId": "{{thumbnailMediaId}}",
-  "hosts": [{ "nickname": "유진", "profileMediaId": null }],
+  "scheduledStartAt": "2099-12-03T20:00:00+09:00",
+  "scheduledEndAt": "2099-12-03T21:00:00+09:00",
+  "hosts": [{ "nickname": "유진", "profileImageIndex": 0 }, { "nickname": "민수" }],
   "hashtags": ["니트", "겨울"],
   "products": [
     { "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" },
@@ -23,42 +25,104 @@ X-User-Id: {{userId}}
   ],
   "couponIds": ["66666666-6666-4666-8666-666666666666"]
 }
+--live
+Content-Disposition: form-data; name="thumbnail"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--live
+Content-Disposition: form-data; name="hostProfileImages"; filename="host.png"
+Content-Type: image/png
+
+host-image
+--live--
 
 ### 400 - 종료가 시작 후 10분 미만
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=live
 X-User-Id: {{userId}}
+
+--live
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
 
 {
   "title": "겨울 니트 특가 라이브",
   "category": "FASHION",
   "scheduledStartAt": "2099-12-01T20:00:00+09:00",
   "scheduledEndAt": "2099-12-01T20:05:00+09:00",
-  "thumbnailMediaId": "{{thumbnailMediaId}}",
   "hosts": [{ "nickname": "유진" }],
   "products": [{ "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" }]
 }
+--live
+Content-Disposition: form-data; name="thumbnail"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--live--
 
 ### 400 - 같은 상품 옵션 중복
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=live
 X-User-Id: {{userId}}
+
+--live
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
 
 {
   "title": "겨울 니트 특가 라이브",
   "category": "FASHION",
   "scheduledStartAt": "2099-12-02T20:00:00+09:00",
   "scheduledEndAt": "2099-12-02T21:00:00+09:00",
-  "thumbnailMediaId": "{{thumbnailMediaId}}",
   "hosts": [{ "nickname": "유진" }],
   "products": [
     { "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" },
     { "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" }
   ]
 }
+--live
+Content-Disposition: form-data; name="thumbnail"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--live--
+
+### 400 - 호스트 사진 순번이 보낸 파일 개수를 넘음
+POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
+Content-Type: multipart/form-data; boundary=live
+X-User-Id: {{userId}}
+
+--live
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
+
+{
+  "title": "겨울 니트 특가 라이브",
+  "category": "FASHION",
+  "scheduledStartAt": "2099-12-02T20:00:00+09:00",
+  "scheduledEndAt": "2099-12-02T21:00:00+09:00",
+  "hosts": [{ "nickname": "유진", "profileImageIndex": 1 }],
+  "products": [{ "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" }]
+}
+--live
+Content-Disposition: form-data; name="thumbnail"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--live
+Content-Disposition: form-data; name="hostProfileImages"; filename="host.png"
+Content-Type: image/png
+
+host-image
+--live--
 
 ### 400 - X-User-Id 헤더 누락
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
+Content-Type: multipart/form-data; boundary=live
+
+--live
+Content-Disposition: form-data; name="request"
 Content-Type: application/json
 
 {
@@ -66,25 +130,39 @@ Content-Type: application/json
   "category": "FASHION",
   "scheduledStartAt": "2099-12-01T20:00:00+09:00",
   "scheduledEndAt": "2099-12-01T21:00:00+09:00",
-  "thumbnailMediaId": "{{thumbnailMediaId}}",
   "hosts": [{ "nickname": "유진" }],
   "products": [{ "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" }]
 }
+--live
+Content-Disposition: form-data; name="thumbnail"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--live--
 
 ### 409 - 같은 시간대 일정 겹침 (첫 번째 생성 요청 이후 실행)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=live
 X-User-Id: {{userId}}
+
+--live
+Content-Disposition: form-data; name="request"
+Content-Type: application/json
 
 {
   "title": "겹치는 라이브",
   "category": "FASHION",
-  "scheduledStartAt": "2099-12-01T20:30:00+09:00",
-  "scheduledEndAt": "2099-12-01T21:30:00+09:00",
-  "thumbnailMediaId": "{{thumbnailMediaId}}",
+  "scheduledStartAt": "2099-12-03T20:30:00+09:00",
+  "scheduledEndAt": "2099-12-03T21:30:00+09:00",
   "hosts": [{ "nickname": "유진" }],
   "products": [{ "productId": "44444444-4444-4444-8444-444444444444", "productOptionId": "55555555-5555-4555-8555-555555555551" }]
 }
+--live
+Content-Disposition: form-data; name="thumbnail"; filename="thumbnail.png"
+Content-Type: image/png
+
+thumbnail-image
+--live--
 
 ### 판매자 라이브 목록 - 전체
 GET {{host}}/api/v1/seller/shops/{{shopId}}/lives

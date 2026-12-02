@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +24,7 @@ import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,7 +33,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class SellerLiveControllerTest {
@@ -47,8 +50,7 @@ class SellerLiveControllerTest {
         "category": "FASHION",
         "scheduledStartAt": "2099-12-01T20:00:00+09:00",
         "scheduledEndAt": "2099-12-01T21:00:00+09:00",
-        "thumbnailMediaId": "11111111-1111-4111-8111-111111111111",
-        "hosts": [{ "nickname": "유진", "profileMediaId": null }],
+        "hosts": [{ "nickname": "유진", "profileImageIndex": 0 }, { "nickname": "민수" }],
         "hashtags": ["니트"],
         "products": [{
           "productId": "22222222-2222-4222-8222-222222222222",
@@ -70,10 +72,8 @@ class SellerLiveControllerTest {
     when(liveCreateFacade.create(any())).thenReturn(new LiveCreateResult(liveId,
         LiveStatus.CREATED, start, start.plusMinutes(10), "sk_abc", "rtmps://ingest/live"));
 
-    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
-            .header("X-User-Id", USER_ID)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(CREATE_BODY))
+    mockMvc.perform(createRequest(CREATE_BODY).file(image("hostProfileImages"))
+            .header("X-User-Id", USER_ID))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.data.liveId").value(liveId.toString()))
         .andExpect(jsonPath("$.data.status").value("CREATED"))
@@ -88,14 +88,16 @@ class SellerLiveControllerTest {
     assertThat(command.scheduledStartAt()).isEqualTo(start);
     assertThat(command.products()).hasSize(1);
     assertThat(command.couponIds()).isEmpty();
+    assertThat(command.thumbnail().fileName()).isEqualTo("thumbnail.png");
+    assertThat(command.hostProfileImages()).hasSize(1);
+    assertThat(command.hosts()).extracting(LiveCreateCommand.Host::profileImageIndex)
+        .containsExactly(0, null);
   }
 
   @Test
   void 제목이_20자를_넘으면_400() throws Exception {
-    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
-            .header("X-User-Id", USER_ID)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(CREATE_BODY.replace("겨울 니트 특가 라이브", "가".repeat(21))))
+    mockMvc.perform(createRequest(CREATE_BODY.replace("겨울 니트 특가 라이브", "가".repeat(21)))
+            .header("X-User-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(liveCreateFacade);
   }
@@ -104,19 +106,14 @@ class SellerLiveControllerTest {
   void 상품이_없으면_400() throws Exception {
     String body = CREATE_BODY.replaceAll("(?s)\"products\": \\[.*?\\]", "\"products\": []");
 
-    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
-            .header("X-User-Id", USER_ID)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(body))
+    mockMvc.perform(createRequest(body).header("X-User-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(liveCreateFacade);
   }
 
   @Test
   void X_User_Id_헤더가_없으면_400() throws Exception {
-    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(CREATE_BODY))
+    mockMvc.perform(createRequest(CREATE_BODY))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(liveCreateFacade);
   }
@@ -184,6 +181,28 @@ class SellerLiveControllerTest {
     mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives", "not-a-uuid"))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
+  }
+
+  @Test
+  void 썸네일_파일이_없으면_400() throws Exception {
+    mockMvc.perform(multipart("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
+            .file(new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE,
+                CREATE_BODY.getBytes(StandardCharsets.UTF_8)))
+            .header("X-User-Id", USER_ID))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(liveCreateFacade);
+  }
+
+  private MockMultipartHttpServletRequestBuilder createRequest(String body) {
+    return multipart("/api/v1/seller/shops/{shopId}/lives", SHOP_ID)
+        .file(new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE,
+            body.getBytes(StandardCharsets.UTF_8)))
+        .file(image("thumbnail"));
+  }
+
+  private MockMultipartFile image(String partName) {
+    return new MockMultipartFile(partName, partName + ".png", MediaType.IMAGE_PNG_VALUE,
+        new byte[] {1, 2, 3});
   }
 
   private LiveReadModel runningLive() {
