@@ -1,0 +1,20 @@
+package com.teamon5.livepick.live.domain.repository;
+
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.model.Live;
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.UUID;
+
+public interface LiveRepository {
+
+  void save(Live live);
+
+  boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
+      LocalDateTime startAt, LocalDateTime endAt);
+
+  long countByShopIdAndStatus(UUID shopId, LiveStatus status);
+
+  long countByScheduledStartBetween(UUID shopId, LiveStatus excludedStatus, LocalDateTime from,
+      LocalDateTime to);
+}

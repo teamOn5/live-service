@@ -1,6 +1,30 @@
 package com.teamon5.livepick.live.infrastructure.mysql.repository;
 
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.infrastructure.mysql.entity.LiveEntity;
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
-public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {}
+public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {
+
+  @Query("""
+      select count(l) > 0 from LiveEntity l
+      where l.shopId = :shopId and l.status in :statuses and l.deletedAt is null
+        and l.scheduledStartAt < :endAt and l.scheduledEndAt > :startAt
+      """)
+  boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
+      LocalDateTime startAt, LocalDateTime endAt);
+
+  long countByShopIdAndStatusAndDeletedAtIsNull(UUID shopId, LiveStatus status);
+
+  @Query("""
+      select count(l) from LiveEntity l
+      where l.shopId = :shopId and l.status <> :excludedStatus and l.deletedAt is null
+        and l.scheduledStartAt >= :from and l.scheduledStartAt < :to
+      """)
+  long countByScheduledStartBetween(UUID shopId, LiveStatus excludedStatus, LocalDateTime from,
+      LocalDateTime to);
+}

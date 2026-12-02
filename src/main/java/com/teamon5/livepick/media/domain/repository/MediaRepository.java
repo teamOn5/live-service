@@ -1,0 +1,11 @@
+package com.teamon5.livepick.media.domain.repository;
+
+import com.teamon5.livepick.media.domain.model.Media;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+public interface MediaRepository {
+
+  List<Media> findAllByMediaUuids(Collection<UUID> mediaUuids);
+}
