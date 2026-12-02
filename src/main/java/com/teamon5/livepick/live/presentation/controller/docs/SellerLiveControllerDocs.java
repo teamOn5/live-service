@@ -32,7 +32,7 @@ public interface SellerLiveControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
           description = "썸네일 또는 호스트 사진 미디어 없음"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
-          description = "일정 겹침, 예정 라이브 3개 초과, 같은 날 2개 초과")
+          description = "일정 겹침, 예정 라이브 3개 초과, 같은 날 2개 초과, 같은 쇼핑몰의 생성 처리 중")
   })
   ResponseEntity<ApiResponse<SellerLiveCreateResponse>> createLive(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
