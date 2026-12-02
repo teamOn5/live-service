@@ -14,6 +14,7 @@ import lombok.Getter;
 public class Media {
 
   private static final long MAX_IMAGE_SIZE_BYTES = 10L * 1024 * 1024;
+  private static final String IMAGE_TYPE_PREFIX = "image/";
 
   private Long id;
   private final UUID mediaUuid;
@@ -40,14 +41,21 @@ public class Media {
       String fileName, String fileType, Long fileSize, LocalDateTime now) {
     MediaFile file = new MediaFile(fileName, fileType, fileSize);
     if (mediaType == MediaType.IMAGE) {
-      if (fileSize == null) {
-        throw new BusinessException(CommonErrorCode.INVALID_INPUT);
-      }
-      if (fileSize > MAX_IMAGE_SIZE_BYTES) {
-        throw new BusinessException(MediaErrorCode.INVALID_MEDIA_FILE_SIZE);
-      }
+      validateImage(fileType, fileSize);
     }
     return new Media(UUID.randomUUID(), mediaType, fullPath, name, file, now);
+  }
+
+  public static void validateImage(String fileType, Long fileSize) {
+    if (fileSize == null || fileSize < 0) {
+      throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+    }
+    if (fileSize > MAX_IMAGE_SIZE_BYTES) {
+      throw new BusinessException(MediaErrorCode.INVALID_MEDIA_FILE_SIZE);
+    }
+    if (fileType == null || !fileType.startsWith(IMAGE_TYPE_PREFIX)) {
+      throw new BusinessException(MediaErrorCode.INVALID_MEDIA_FILE_TYPE);
+    }
   }
 
   public static Media restore(Long id, UUID mediaUuid, MediaType mediaType, String fullPath,

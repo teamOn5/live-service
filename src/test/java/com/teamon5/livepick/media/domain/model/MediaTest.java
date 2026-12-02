@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.media.domain.enums.MediaType;
+import com.teamon5.livepick.media.domain.exception.MediaErrorCode;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
@@ -35,6 +36,14 @@ class MediaTest {
     assertThatThrownBy(() -> Media.create(MediaType.IMAGE, "/img", "a.png", "a.png",
         "image/png", null, NOW))
         .isInstanceOf(BusinessException.class);
+  }
+
+  @Test
+  void 이미지_형식이_아니면_생성할_수_없다() {
+    assertThatThrownBy(() -> Media.create(MediaType.IMAGE, "/img", "a.txt", "a.txt",
+        "text/plain", 1L, NOW))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(MediaErrorCode.INVALID_MEDIA_FILE_TYPE);
   }
 
   @Test

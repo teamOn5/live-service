@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -87,6 +89,33 @@ class LiveCreateFacadeTest {
     assertThat(result.streamKey()).isEqualTo("sk_abc");
     verify(liveProductService).register(live.getLiveUuid(), command.products(), NOW);
     verify(liveCouponService).register(live.getLiveUuid(), command.couponIds(), NOW);
+  }
+
+  @Test
+  void 생성_검사를_통과한_뒤에_이미지를_올린다() {
+    LiveCreateCommand command = command();
+    when(mediaCommandService.createImages(any())).thenReturn(List.of(1L));
+    when(liveCommandService.create(any(), any(), any())).thenReturn(live());
+    when(liveStreamService.create(any()))
+        .thenReturn(new LiveStreamResult("sk_abc", "rtmps://ingest/live"));
+
+    facade.create(command);
+
+    InOrder inOrder = inOrder(liveCommandService, mediaCommandService);
+    inOrder.verify(liveCommandService).validateCreatable(command);
+    inOrder.verify(mediaCommandService).createImages(List.of(THUMBNAIL));
+    inOrder.verify(liveCommandService).create(any(), any(), any());
+  }
+
+  @Test
+  void 생성_검사에_실패하면_이미지를_올리지_않는다() {
+    LiveCreateCommand command = command();
+    BusinessException failure = new BusinessException(LiveErrorCode.LIVE_SCHEDULE_OVERLAPPED);
+    doThrow(failure).when(liveCommandService).validateCreatable(command);
+
+    assertThatThrownBy(() -> facade.create(command)).isSameAs(failure);
+    verifyNoInteractions(mediaCommandService, liveProductService, liveCouponService,
+        liveStreamService);
   }
 
   @Test

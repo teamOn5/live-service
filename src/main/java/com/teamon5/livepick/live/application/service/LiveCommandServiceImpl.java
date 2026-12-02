@@ -25,14 +25,21 @@ public class LiveCommandServiceImpl implements LiveCommandService {
 
   private final LiveRepository liveRepository;
 
+  // 이미지를 올리기 전에 호출해서, 생성할 수 없는 요청이면 파일을 올리지 않게 한다.
+  // 미디어 ID가 아직 없으므로 미디어 없이 만든 방송으로 도메인 규칙과 일정 규칙을 확인한다.
+  @Override
+  public void validateCreatable(LiveCreateCommand command) {
+    Live live = newLive(command, null, null, LocalDateTime.now(LIVE_ZONE));
+    validateNoOverlap(live);
+    validateScheduledLimit(live);
+    validateDailyLimit(live);
+  }
+
   @Override
   public Live create(LiveCreateCommand command, Long thumbnailMediaId,
       List<Long> hostProfileMediaIds) {
     Live live = newLive(command, thumbnailMediaId, hostProfileMediaIds,
         LocalDateTime.now(LIVE_ZONE));
-    validateNoOverlap(live);
-    validateScheduledLimit(live);
-    validateDailyLimit(live);
     liveRepository.save(live);
     return live;
   }
@@ -45,7 +52,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     command.hashtags().forEach(live::addHashtag);
     for (int i = 0; i < command.hosts().size(); i++) {
       Host host = command.hosts().get(i);
-      Long imageMediaId = host.profileImageIndex() == null
+      Long imageMediaId = hostProfileMediaIds == null || host.profileImageIndex() == null
           ? null
           : hostProfileMediaIds.get(host.profileImageIndex());
       live.addHost(host.nickname(), imageMediaId, i);
