@@ -6,6 +6,8 @@ import java.util.List;
 
 public interface LiveCommandService {
 
+  void validateCreatable(LiveCreateCommand command);
+
   Live create(LiveCreateCommand command, Long thumbnailMediaId,
       List<Long> hostProfileMediaIds);
 }

@@ -31,6 +31,7 @@ public class LiveCreateFacade {
 
   // 권한 확인은 외부 호출이라 락 밖에서 먼저 한다. 일정 겹침·개수 제한 검사부터 커밋까지는
   // 같은 쇼핑몰의 다른 생성이 끼어들지 않도록 트랜잭션을 락 안에서 열고 닫는다.
+  // 이미지는 검사를 통과한 뒤에 올리고, 커밋되지 않으면 미디어 Service가 올린 파일을 지운다.
   public LiveCreateResult create(LiveCreateCommand command) {
     shopPermissionService.validateWritable(command.shopId(), command.userId());
     return liveCreateLock.execute(command.shopId(),
@@ -38,6 +39,7 @@ public class LiveCreateFacade {
   }
 
   private LiveCreateResult createLive(LiveCreateCommand command) {
+    liveCommandService.validateCreatable(command);
     Long thumbnailMediaId = mediaCommandService.createImages(List.of(command.thumbnail())).get(0);
     List<Long> hostProfileMediaIds = mediaCommandService.createImages(command.hostProfileImages());
     Live live = liveCommandService.create(command, thumbnailMediaId, hostProfileMediaIds);

@@ -19,10 +19,10 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
-import java.time.LocalDateTime;
-import java.util.List;
 import com.teamon5.livepick.media.application.dto.ImageUpload;
 import java.io.ByteArrayInputStream;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -50,11 +50,31 @@ class LiveCommandServiceImplTest {
   }
 
   @Test
+  void 생성_가능한지_검사만_하고_저장하지_않는다() {
+    service.validateCreatable(command());
+
+    verify(liveRepository, never()).save(any());
+  }
+
+  @Test
+  void 제목이_규칙에_맞지_않으면_일정을_조회하기_전에_400() {
+    LiveCreateCommand command = new LiveCreateCommand(SHOP_ID, UUID.randomUUID(),
+        "스무 자를 넘는 아주 긴 라이브 제목입니다", null, LiveCategory.FASHION, image(),
+        List.of(new Host("유진", null)), List.of(), List.of(), START, START.plusHours(1),
+        List.of(new LiveProductCommand(UUID.randomUUID(), UUID.randomUUID())), List.of());
+
+    assertThatThrownBy(() -> service.validateCreatable(command))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.INVALID_LIVE_TITLE);
+    verify(liveRepository, never()).countByShopIdAndStatus(any(), any());
+  }
+
+  @Test
   void 같은_시간대에_진행_예정이거나_진행중인_라이브가_있으면_409() {
     when(liveRepository.existsOverlappingSchedule(eq(SHOP_ID), anyCollection(), eq(START),
         eq(START.plusHours(1)))).thenReturn(true);
 
-    assertThatThrownBy(() -> service.create(command(), THUMBNAIL_MEDIA_ID, HOST_MEDIA_IDS))
+    assertThatThrownBy(() -> service.validateCreatable(command()))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_SCHEDULE_OVERLAPPED);
     verify(liveRepository, never()).save(any());
@@ -64,7 +84,7 @@ class LiveCommandServiceImplTest {
   void 예정된_라이브가_이미_3개면_409() {
     when(liveRepository.countByShopIdAndStatus(SHOP_ID, LiveStatus.CREATED)).thenReturn(3L);
 
-    assertThatThrownBy(() -> service.create(command(), THUMBNAIL_MEDIA_ID, HOST_MEDIA_IDS))
+    assertThatThrownBy(() -> service.validateCreatable(command()))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.SCHEDULED_LIVE_LIMIT_EXCEEDED);
     verify(liveRepository, never()).save(any());
@@ -76,7 +96,7 @@ class LiveCommandServiceImplTest {
     when(liveRepository.countByScheduledStartBetween(SHOP_ID, LiveStatus.CANCELED, dayStart,
         dayStart.plusDays(1))).thenReturn(2L);
 
-    assertThatThrownBy(() -> service.create(command(), THUMBNAIL_MEDIA_ID, HOST_MEDIA_IDS))
+    assertThatThrownBy(() -> service.validateCreatable(command()))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.DAILY_LIVE_LIMIT_EXCEEDED);
     verify(liveRepository, never()).save(any());
