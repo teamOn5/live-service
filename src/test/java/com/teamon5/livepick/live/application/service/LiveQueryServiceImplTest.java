@@ -22,6 +22,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
+import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.time.Instant;
 import java.util.List;
@@ -36,10 +37,11 @@ class LiveQueryServiceImplTest {
   private static final UUID USER_ID = UUID.randomUUID();
 
   private final LiveReadRepository liveReadRepository = mock(LiveReadRepository.class);
+  private final LiveRepository liveRepository = mock(LiveRepository.class);
   private final LiveReservationQueryService liveReservationQueryService =
       mock(LiveReservationQueryService.class);
-  private final LiveQueryService service =
-      new LiveQueryServiceImpl(liveReadRepository, liveReservationQueryService);
+  private final LiveQueryService service = new LiveQueryServiceImpl(liveReadRepository,
+      liveRepository, liveReservationQueryService);
 
   @Test
   void 비로그인_전체_조회는_예약을_조회하지_않고_방송_중인_라이브만_시청자_수를_채운다() {
@@ -166,6 +168,27 @@ class LiveQueryServiceImplTest {
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(CommonErrorCode.UNAUTHORIZED);
     verifyNoInteractions(liveReadRepository);
+  }
+
+  @Test
+  void 방송_대기_중인지는_MySQL_라이브_상태가_CREATED인지로_판단한다() {
+    UUID waiting = UUID.randomUUID();
+    UUID running = UUID.randomUUID();
+    when(liveRepository.findStatusByLiveUuid(waiting)).thenReturn(Optional.of(LiveStatus.CREATED));
+    when(liveRepository.findStatusByLiveUuid(running)).thenReturn(Optional.of(LiveStatus.RUNNING));
+
+    assertThat(service.isWaiting(waiting)).isTrue();
+    assertThat(service.isWaiting(running)).isFalse();
+  }
+
+  @Test
+  void 방송_대기_확인은_라이브가_없거나_삭제됐으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.isWaiting(liveUuid))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
   }
 
   private LiveSearchCondition condition(UUID userId, LiveScope scope, LiveStatusFilter status,

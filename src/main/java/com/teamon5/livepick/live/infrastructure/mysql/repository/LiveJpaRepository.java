@@ -14,6 +14,12 @@ public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {
   Optional<LiveEntity> findByLiveUuidAndDeletedAtIsNull(UUID liveUuid);
 
   @Query("""
+      select l.status from LiveEntity l
+      where l.liveUuid = :liveUuid and l.deletedAt is null
+      """)
+  Optional<LiveStatus> findStatusByLiveUuid(UUID liveUuid);
+
+  @Query("""
       select count(l) > 0 from LiveEntity l
       where l.shopId = :shopId and l.status in :statuses and l.deletedAt is null
         and l.scheduledStartAt < :endAt and l.scheduledEndAt > :startAt

@@ -13,6 +13,8 @@ public interface LiveRepository {
 
   Optional<Live> findByLiveUuid(UUID liveUuid);
 
+  Optional<LiveStatus> findStatusByLiveUuid(UUID liveUuid);
+
   boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
       LocalDateTime startAt, LocalDateTime endAt);
 

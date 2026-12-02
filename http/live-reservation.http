@@ -1,0 +1,22 @@
+@host = http://localhost:8081
+@userId = 22222222-2222-4222-8222-222222222222
+@liveId = aaaaaaa1-0000-4000-8000-000000000001
+
+### [예약] 라이브 예약
+POST {{host}}/api/v1/lives/{{liveId}}/reservations
+X-User-Id: {{userId}}
+
+### [예약] 409 - 이미 예약함 (위 요청을 한 번 더 보낸다)
+POST {{host}}/api/v1/lives/{{liveId}}/reservations
+X-User-Id: {{userId}}
+
+### [예약] 400 - 라이브 ID가 UUID가 아님
+POST {{host}}/api/v1/lives/not-uuid/reservations
+X-User-Id: {{userId}}
+
+### [예약] 401 - 비로그인 예약
+POST {{host}}/api/v1/lives/{{liveId}}/reservations
+
+### [예약] 404 - 없는 라이브
+POST {{host}}/api/v1/lives/99999999-9999-4999-8999-999999999999/reservations
+X-User-Id: {{userId}}

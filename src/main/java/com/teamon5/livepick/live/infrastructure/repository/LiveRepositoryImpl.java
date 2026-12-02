@@ -41,6 +41,11 @@ public class LiveRepositoryImpl implements LiveRepository {
   }
 
   @Override
+  public Optional<LiveStatus> findStatusByLiveUuid(UUID liveUuid) {
+    return liveJpaRepository.findStatusByLiveUuid(liveUuid);
+  }
+
+  @Override
   public boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
       LocalDateTime startAt, LocalDateTime endAt) {
     return liveJpaRepository.existsOverlappingSchedule(shopId, statuses, startAt, endAt);

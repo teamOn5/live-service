@@ -13,6 +13,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
+import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Service;
 public class LiveQueryServiceImpl implements LiveQueryService {
 
   private final LiveReadRepository liveReadRepository;
+  private final LiveRepository liveRepository;
   private final LiveReservationQueryService liveReservationQueryService;
 
   @Override
@@ -47,6 +49,13 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     LiveReadModel live = findLive(liveUuid);
     boolean reserved = liveReservationQueryService.isReserved(liveUuid, userId);
     return new LiveSummary(live, viewerCount(live), reserved);
+  }
+
+  @Override
+  public boolean isWaiting(UUID liveUuid) {
+    LiveStatus status = liveRepository.findStatusByLiveUuid(liveUuid)
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    return status == LiveStatus.CREATED;
   }
 
   private void requireLogin(UUID userId) {
