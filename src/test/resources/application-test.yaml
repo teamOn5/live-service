@@ -19,6 +19,11 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
 
+media:
+  storage:
+    local:
+      path: build/test-uploads
+
 eureka:
   client:
     enabled: false

@@ -46,6 +46,14 @@ live:
   stream:
     ingest-url: ${LIVE_STREAM_INGEST_URL:rtmps://ingest.livepick/live}
 
+media:
+  storage:
+    local:
+      path: ${MEDIA_STORAGE_LOCAL_PATH:uploads}
+    s3:
+      bucket: ${AWS_S3_BUCKET}
+      region: ${AWS_S3_REGION}
+
 eureka:
   client:
     service-url:
