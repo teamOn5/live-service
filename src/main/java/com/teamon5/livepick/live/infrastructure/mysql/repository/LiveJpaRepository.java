@@ -4,11 +4,14 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.infrastructure.mysql.entity.LiveEntity;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {
+
+  Optional<LiveEntity> findByLiveUuidAndDeletedAtIsNull(UUID liveUuid);
 
   @Query("""
       select count(l) > 0 from LiveEntity l
