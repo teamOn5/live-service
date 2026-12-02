@@ -27,6 +27,8 @@ public interface SellerLiveControllerDocs {
           description = "생성 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
           description = "글자 수, 개수, 시간, 중복 ID 검증 실패"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "쇼핑몰 관리자가 아님"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
           description = "썸네일 또는 호스트 사진 미디어 없음"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",

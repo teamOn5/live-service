@@ -4,6 +4,7 @@ import com.teamon5.livepick.live.application.client.LiveCreateLock;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
+import com.teamon5.livepick.live.application.service.ShopPermissionService;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.liveproduct.application.service.LiveProductService;
@@ -20,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 public class LiveCreateFacade {
 
+  private final ShopPermissionService shopPermissionService;
   private final LiveCreateLock liveCreateLock;
   private final TransactionTemplate transactionTemplate;
   private final MediaQueryService mediaQueryService;
@@ -28,9 +30,10 @@ public class LiveCreateFacade {
   private final LiveCouponService liveCouponService;
   private final LiveStreamService liveStreamService;
 
-  // 일정 겹침·개수 제한 검사부터 커밋까지 같은 쇼핑몰의 다른 생성이 끼어들지 않도록
-  // 트랜잭션을 락 안에서 열고 닫는다.
+  // 권한 확인은 외부 호출이라 락 밖에서 먼저 한다. 일정 겹침·개수 제한 검사부터 커밋까지는
+  // 같은 쇼핑몰의 다른 생성이 끼어들지 않도록 트랜잭션을 락 안에서 열고 닫는다.
   public LiveCreateResult create(LiveCreateCommand command) {
+    shopPermissionService.validateWritable(command.shopId(), command.userId());
     return liveCreateLock.execute(command.shopId(),
         () -> transactionTemplate.execute(status -> createLive(command)));
   }
