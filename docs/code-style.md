@@ -62,6 +62,15 @@ import org.springframework.stereotype.Service;
 - JUnit 5 + AssertJ(`assertThat`)를 쓴다.
 - 메서드명은 한글 + 언더스코어로 쓴다. 예: `code_가_중복되면_예외`
 - Spring 컨텍스트가 필요한 테스트는 `@ActiveProfiles("test")`로 외부 인프라 없이 실행되게 한다.
+- 단위 테스트는 외부 인프라 없이 실행한다. 실제 DB 동작(JPQL, 락, 격리 수준)과 동시성은 Testcontainers로 MySQL·Redis를 띄운 통합 테스트로 확인한다(도입: #63).
+
+### 동시성 테스트
+
+- 생성·수정 작업은 [convention.md의 동시성 항목](convention.md#동시성) 중 해당하는 테스트를 반드시 작성한다.
+- 요청 수는 제한 개수보다 많게 잡는다. 예: 예정 라이브 제한이 3개면 10개를 동시에 보낸다.
+- `ExecutorService`와 `CountDownLatch`로 모든 요청이 동시에 출발하게 한다.
+- 결과는 개수로 검증한다. 저장된 개수가 정확히 제한 개수인지, 실패한 요청이 모두 기대한 에러 코드(예: 409 `LIVE4093`)인지 확인한다. "예외가 나지 않았다"만 확인하지 않는다.
+- mock 저장소로는 동시성을 검증할 수 없다. 실제 MySQL·Redis를 쓰는 통합 테스트로 작성한다.
 
 ## README
 
