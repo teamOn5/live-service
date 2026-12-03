@@ -11,6 +11,7 @@ import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
@@ -56,6 +57,21 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     LiveStatus status = liveRepository.findStatusByLiveUuid(liveUuid)
         .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
     return status == LiveStatus.CREATED;
+  }
+
+  // 다른 쇼핑몰의 라이브는 존재 여부를 드러내지 않도록 없는 라이브와 같은 404로 응답한다.
+  @Override
+  public void requireEditable(UUID liveUuid, UUID shopId) {
+    Live live = liveRepository.findByLiveUuid(liveUuid)
+        .filter(found -> found.getShopId().equals(shopId))
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    requireCreated(live);
+  }
+
+  private void requireCreated(Live live) {
+    if (live.getStatus() != LiveStatus.CREATED) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    }
   }
 
   private void requireLogin(UUID userId) {

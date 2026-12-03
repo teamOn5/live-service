@@ -9,14 +9,14 @@ public final class LiveCouponEntityMapper {
   }
 
   public static LiveCouponEntity toEntity(LiveCoupon coupon) {
-    return new LiveCouponEntity(coupon.getId(), coupon.getLiveUuid(), coupon.getCouponId(),
+    return new LiveCouponEntity(coupon.getId(), coupon.getLiveUuid(), coupon.getShopCouponUuid(),
         coupon.getUnlockViewerCount(), coupon.getUnlockedAt(), coupon.getDisplayOrder(),
-        coupon.getCreatedAt());
+        coupon.getUpdatedAt());
   }
 
   public static LiveCoupon toDomain(LiveCouponEntity entity) {
-    return LiveCoupon.restore(entity.getId(), entity.getLiveUuid(), entity.getCouponId(),
+    return LiveCoupon.restore(entity.getId(), entity.getLiveUuid(), entity.getShopCouponUuid(),
         entity.getUnlockViewerCount(), entity.getUnlockedAt(), entity.getDisplayOrder(),
-        entity.getCreatedAt());
+        entity.getUpdatedAt());
   }
 }

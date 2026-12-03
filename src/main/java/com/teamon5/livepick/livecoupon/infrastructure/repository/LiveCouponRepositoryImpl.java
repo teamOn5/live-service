@@ -5,6 +5,7 @@ import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
 import com.teamon5.livepick.livecoupon.infrastructure.mysql.mapper.LiveCouponEntityMapper;
 import com.teamon5.livepick.livecoupon.infrastructure.mysql.repository.LiveCouponJpaRepository;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -19,5 +20,12 @@ public class LiveCouponRepositoryImpl implements LiveCouponRepository {
     liveCouponJpaRepository.saveAll(coupons.stream()
         .map(LiveCouponEntityMapper::toEntity)
         .toList());
+  }
+
+  @Override
+  public List<LiveCoupon> findAllByLiveUuid(UUID liveUuid) {
+    return liveCouponJpaRepository.findAllByLiveUuid(liveUuid).stream()
+        .map(LiveCouponEntityMapper::toDomain)
+        .toList();
   }
 }

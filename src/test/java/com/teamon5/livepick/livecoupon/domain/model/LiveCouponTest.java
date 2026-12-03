@@ -20,8 +20,9 @@ class LiveCouponTest {
     LiveCoupon liveCoupon = new LiveCoupon(LIVE_UUID, coupon, 2, NOW);
 
     assertThat(liveCoupon.getLiveUuid()).isEqualTo(LIVE_UUID);
-    assertThat(liveCoupon.getCouponId()).isEqualTo(coupon);
+    assertThat(liveCoupon.getShopCouponUuid()).isEqualTo(coupon);
     assertThat(liveCoupon.getDisplayOrder()).isEqualTo(2);
+    assertThat(liveCoupon.getUpdatedAt()).isEqualTo(NOW);
     assertThat(liveCoupon.getUnlockViewerCount()).isNull();
     assertThat(liveCoupon.getUnlockedAt()).isNull();
   }
@@ -30,6 +31,16 @@ class LiveCouponTest {
   void 노출_순서가_음수이면_예외가_발생한다() {
     assertThatThrownBy(() -> new LiveCoupon(LIVE_UUID, UUID.randomUUID(), -1, NOW))
         .isInstanceOf(BusinessException.class);
+  }
+
+  @Test
+  void 복원하면_id와_공개_조건이_유지된다() {
+    LiveCoupon coupon = LiveCoupon.restore(1L, LIVE_UUID, UUID.randomUUID(), 1000,
+        NOW.plusMinutes(20), 0, NOW);
+
+    assertThat(coupon.getId()).isEqualTo(1L);
+    assertThat(coupon.getUnlockViewerCount()).isEqualTo(1000);
+    assertThat(coupon.getUnlockedAt()).isEqualTo(NOW.plusMinutes(20));
   }
 
   @Test
