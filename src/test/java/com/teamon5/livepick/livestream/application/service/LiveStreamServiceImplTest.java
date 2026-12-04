@@ -11,10 +11,13 @@ import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
+import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
 import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
+import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
 import com.teamon5.livepick.livestream.domain.model.LiveStream;
 import com.teamon5.livepick.livestream.domain.repository.IngestConnectionRepository;
@@ -28,7 +31,9 @@ import org.mockito.ArgumentCaptor;
 
 class LiveStreamServiceImplTest {
 
+  private static final LocalDateTime FUTURE = LocalDateTime.of(2099, 12, 1, 20, 0);
   private static final LocalDateTime PAST = LocalDateTime.of(2000, 1, 1, 20, 0);
+  private static final UUID SHOP_ID = UUID.randomUUID();
   private static final String TOKEN = "callback-token";
 
   private final LiveStreamRepository repository = mock(LiveStreamRepository.class);
@@ -36,8 +41,8 @@ class LiveStreamServiceImplTest {
   private final LiveQueryService liveQueryService = mock(LiveQueryService.class);
   private final LiveCommandService liveCommandService = mock(LiveCommandService.class);
   private final LiveStreamService service = new LiveStreamServiceImpl(repository, connections,
-      new LiveStreamProperties("rtmps://ingest/live", "https://play/hls", "rtmp://relay/show",
-          TOKEN),
+      new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",
+          "https://play/preview/hls", "rtmp://relay/show", TOKEN),
       liveQueryService, liveCommandService);
 
   @Test
@@ -71,6 +76,105 @@ class LiveStreamServiceImplTest {
   void 방송마다_다른_송출_키를_발급한다() {
     assertThat(service.create(UUID.randomUUID()).streamKey())
         .isNotEqualTo(service.create(UUID.randomUUID()).streamKey());
+  }
+
+  @Test
+  void 사전_점검은_송출_키와_송출_주소를_돌려준다() {
+    UUID liveUuid = givenStream(false);
+
+    LivePreflightResult result = service.preflight(live(liveUuid, LiveStatus.CREATED, FUTURE));
+
+    assertThat(result.liveId()).isEqualTo(liveUuid);
+    assertThat(result.streamKey()).isEqualTo("sk_abc");
+    assertThat(result.ingestUrl()).isEqualTo("rtmps://ingest/live");
+  }
+
+  @Test
+  void 방송_시작_전이면_송출이_연결되지_않아도_미리보기_주소를_주지만_시작할_수_없다() {
+    UUID liveUuid = givenStream(false);
+
+    LivePreflightResult result = service.preflight(live(liveUuid, LiveStatus.CREATED, PAST));
+
+    assertThat(result.ingestConnected()).isFalse();
+    assertThat(result.previewPlaybackUrl())
+        .isEqualTo("https://play/preview/hls/" + liveUuid + ".m3u8");
+    assertThat(result.canStart()).isFalse();
+    assertThat(result.blockedReason()).isEqualTo(PreflightBlockedReason.INGEST_NOT_CONNECTED);
+  }
+
+  @Test
+  void 방송_시작_뒤에는_송출이_연결됐을_때만_미리보기_주소를_준다() {
+    UUID disconnected = givenStream(false);
+    UUID connected = givenStream(true);
+
+    assertThat(service.preflight(live(disconnected, LiveStatus.PAUSED, PAST))
+        .previewPlaybackUrl()).isNull();
+    assertThat(service.preflight(live(connected, LiveStatus.RUNNING, PAST))
+        .previewPlaybackUrl()).isEqualTo("https://play/preview/hls/" + connected + ".m3u8");
+  }
+
+  @Test
+  void 예정_시각_전이어도_송출이_연결되면_미리보기_주소를_준다() {
+    UUID liveUuid = givenStream(true);
+
+    LivePreflightResult result = service.preflight(live(liveUuid, LiveStatus.CREATED, FUTURE));
+
+    assertThat(result.ingestConnected()).isTrue();
+    assertThat(result.previewPlaybackUrl())
+        .isEqualTo("https://play/preview/hls/" + liveUuid + ".m3u8");
+    assertThat(result.canStart()).isFalse();
+    assertThat(result.blockedReason()).isEqualTo(PreflightBlockedReason.BEFORE_SCHEDULED_START);
+  }
+
+  @Test
+  void 쇼핑몰이_정지됐으면_다른_조건보다_먼저_SHOP_SUSPENDED로_막는다() {
+    UUID liveUuid = givenStream(true);
+
+    LivePreflightResult result = service.preflight(
+        new ShopLiveResult(liveUuid, SHOP_ID, LiveStatus.CREATED, PAST, true));
+
+    assertThat(result.canStart()).isFalse();
+    assertThat(result.blockedReason()).isEqualTo(PreflightBlockedReason.SHOP_SUSPENDED);
+  }
+
+  @Test
+  void 예정_시각이_지났고_송출이_연결된_방송_대기_라이브면_시작할_수_있다() {
+    UUID liveUuid = givenStream(true);
+
+    LivePreflightResult result = service.preflight(live(liveUuid, LiveStatus.CREATED, PAST));
+
+    assertThat(result.canStart()).isTrue();
+    assertThat(result.blockedReason()).isNull();
+  }
+
+  @Test
+  void 방송_대기가_아닌_라이브는_시작할_수_없다() {
+    UUID liveUuid = givenStream(true);
+
+    assertThat(service.preflight(live(liveUuid, LiveStatus.RUNNING, PAST)).canStart()).isFalse();
+  }
+
+  @Test
+  void 종료되거나_취소된_라이브는_사전_점검을_할_수_없다() {
+    for (LiveStatus status : List.of(LiveStatus.TERMINATED, LiveStatus.CANCELED)) {
+      UUID liveUuid = UUID.randomUUID();
+
+      assertThatThrownBy(() -> service.preflight(live(liveUuid, status, PAST)))
+          .as(status.name())
+          .isInstanceOf(BusinessException.class)
+          .extracting("errorCode").isEqualTo(LiveStreamErrorCode.LIVE_NOT_PUBLISHABLE);
+    }
+    verifyNoInteractions(repository, connections);
+  }
+
+  @Test
+  void 사전_점검에서_송출_정보가_없으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(repository.findByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.preflight(live(liveUuid, LiveStatus.CREATED, FUTURE)))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveStreamErrorCode.STREAM_KEY_NOT_FOUND);
   }
 
   @Test
@@ -217,6 +321,17 @@ class LiveStreamServiceImplTest {
     }
     verify(connections, never()).increaseDisconnectCount(any());
     verifyNoInteractions(liveCommandService);
+  }
+
+  private UUID givenStream(boolean connected) {
+    UUID liveUuid = UUID.randomUUID();
+    when(repository.findByLiveUuid(liveUuid)).thenReturn(Optional.of(stream(liveUuid, null)));
+    when(connections.isConnected(liveUuid)).thenReturn(connected);
+    return liveUuid;
+  }
+
+  private ShopLiveResult live(UUID liveUuid, LiveStatus status, LocalDateTime scheduledStartAt) {
+    return new ShopLiveResult(liveUuid, SHOP_ID, status, scheduledStartAt, false);
   }
 
   private UUID givenKey(LiveStatus status) {

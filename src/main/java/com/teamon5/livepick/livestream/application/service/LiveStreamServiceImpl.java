@@ -2,10 +2,13 @@ package com.teamon5.livepick.livestream.application.service;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
+import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
 import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
+import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
 import com.teamon5.livepick.livestream.domain.model.LiveStream;
 import com.teamon5.livepick.livestream.domain.repository.IngestConnectionRepository;
@@ -42,6 +45,20 @@ public class LiveStreamServiceImpl implements LiveStreamService {
         liveStreamProperties.ingestUrl(), playbackUrl(liveUuid), null);
     liveStreamRepository.save(stream);
     return new LiveStreamResult(stream.getStreamKey(), stream.getIngestUrl());
+  }
+
+  @Override
+  public LivePreflightResult preflight(ShopLiveResult live) {
+    validatePublishableStatus(live.status());
+    LiveStream stream = liveStreamRepository.findByLiveUuid(live.liveId())
+        .orElseThrow(() -> new BusinessException(LiveStreamErrorCode.STREAM_KEY_NOT_FOUND));
+    boolean connected = ingestConnectionRepository.isConnected(live.liveId());
+    PreflightBlockedReason blockedReason =
+        blockedReason(live, connected, LocalDateTime.now(LIVE_ZONE));
+    boolean canStart = live.status() == LiveStatus.CREATED && blockedReason == null;
+    return new LivePreflightResult(live.liveId(), live.status(), live.scheduledStartAt(),
+        stream.getStreamKey(), stream.getIngestUrl(), connected, canStart, blockedReason,
+        previewPlaybackUrlFor(live, connected));
   }
 
   // 재생 주소에 송출 키가 드러나지 않도록, 키로 들어온 송출을 방송 ID 이름으로 중계시킨다.
@@ -124,11 +141,38 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     liveCommandService.pause(liveUuid);
   }
 
+  private PreflightBlockedReason blockedReason(ShopLiveResult live, boolean connected,
+      LocalDateTime now) {
+    if (live.shopSuspended()) {
+      return PreflightBlockedReason.SHOP_SUSPENDED;
+    }
+    if (now.isBefore(live.scheduledStartAt())) {
+      return PreflightBlockedReason.BEFORE_SCHEDULED_START;
+    }
+    if (!connected) {
+      return PreflightBlockedReason.INGEST_NOT_CONNECTED;
+    }
+    return null;
+  }
+
   private String generateStreamKey() {
     return STREAM_KEY_PREFIX + UUID.randomUUID().toString().replace("-", "");
   }
 
   private String playbackUrl(UUID liveUuid) {
     return liveStreamProperties.playbackUrl() + "/" + liveUuid + ".m3u8";
+  }
+
+  // 방송 시작 전에는 판매자가 OBS를 켜기 전에도 미리보기 화면을 띄워 두고 기다릴 수 있게 항상 준다.
+  // 방송 시작 뒤에는 송출이 연결됐을 때만 준다. 시작 가능 여부와는 따로 판단한다.
+  private String previewPlaybackUrlFor(ShopLiveResult live, boolean connected) {
+    if (live.status() == LiveStatus.CREATED || connected) {
+      return previewPlaybackUrl(live.liveId());
+    }
+    return null;
+  }
+
+  private String previewPlaybackUrl(UUID liveUuid) {
+    return liveStreamProperties.previewPlaybackUrl() + "/" + liveUuid + ".m3u8";
   }
 }

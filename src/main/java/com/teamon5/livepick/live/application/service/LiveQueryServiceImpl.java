@@ -6,10 +6,12 @@ import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.LiveListResult;
 import com.teamon5.livepick.live.application.dto.LiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.LiveSummary;
+import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.domain.enums.LiveScope;
 import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
+import com.teamon5.livepick.live.domain.enums.ShopStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
@@ -62,6 +64,26 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     return findStatus(liveUuid);
   }
 
+  @Override
+  public ShopLiveResult getShopLive(UUID liveUuid) {
+    Live live = liveRepository.findByLiveUuid(liveUuid)
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    return ShopLiveResult.of(live, isShopSuspended(liveUuid));
+  }
+
+  // 쇼핑몰 정지는 shop-service 이벤트로 읽기 모델에 반영된다. 아직 읽기 모델이 없으면 정지로 보지 않는다.
+  private boolean isShopSuspended(UUID liveUuid) {
+    return liveReadRepository.findById(liveUuid)
+        .map(LiveReadModel::shop)
+        .map(shop -> shop.status() == ShopStatus.INACTIVE)
+        .orElse(false);
+  }
+
+  private LiveStatus findStatus(UUID liveUuid) {
+    return liveRepository.findStatusByLiveUuid(liveUuid)
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+  }
+
   // 다른 쇼핑몰의 라이브는 존재 여부를 드러내지 않도록 없는 라이브와 같은 404로 응답한다.
   @Override
   public void requireEditable(UUID liveUuid, UUID shopId) {
@@ -75,11 +97,6 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     if (live.getStatus() != LiveStatus.CREATED) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
     }
-  }
-
-  private LiveStatus findStatus(UUID liveUuid) {
-    return liveRepository.findStatusByLiveUuid(liveUuid)
-        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
   }
 
   private void requireLogin(UUID userId) {
