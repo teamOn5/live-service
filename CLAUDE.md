@@ -28,7 +28,7 @@ MSA 프로젝트(teamOn5)의 LIVE 서버. Java + Spring Boot, 모듈별 레이�
 - 접속 정보는 환경변수로 받는다: `SPRING_DATASOURCE_*`, `SPRING_DATA_REDIS_*`, `SPRING_DATA_MONGODB_URI`, `SPRING_KAFKA_BOOTSTRAP_SERVERS`, `EUREKA_CLIENT_SERVICEURL_DEFAULTZONE`
 - 로컬 개발: `.env.example`을 `.env`로 복사하고 `docker compose -f docker-compose-local.yml up -d`로 MySQL·Redis·MongoDB·Kafka·Nginx-RTMP를 띄운다. 앱은 `spring.config.import`로 루트의 `.env`를 읽는다. `.env`는 커밋하지 않는다.
 - 운영 배포용 compose는 이 저장소의 `docker-compose.prod.yml`로 관리하고, `deploy-prod.yml`이 EC2의 `~/apps/live-service/`에 복사해 배포한다. 컨테이너는 `SPRING_PROFILES_ACTIVE=prod`로 실행된다. 접속 정보는 GitHub Secrets로 같은 경로의 `.env`에 쓴다.
-- 개발 서버 배포용 compose는 인프라 저장소에서 통합 관리한다. 이 저장소의 `deploy-dev.yml`은 수정하지 않는다.
+- 개발 서버 배포용 compose(`docker-compose.dev.yml`)와 `deploy-dev.yml`은 이 저장소에서 관리한다. dev에 필요한 nginx(`nginx-rtmp`)도 이 compose에 함께 둔다.
 - 테스트는 `test` 프로필(`src/test/resources/application-test.yaml`)로 외부 인프라 없이 컨텍스트를 띄운다.
 - CI(`.github/workflows/ci.yml`)는 push/PR마다 `./gradlew clean build`를 실행한다.
 
