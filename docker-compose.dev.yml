@@ -43,7 +43,7 @@ services:
       - live-service
     ports:
       - "1935:1935"
-      - "8088:8080"
+      - "8105:8080"
     networks:
       - spharos
     environment:
