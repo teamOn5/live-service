@@ -4,11 +4,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,16 +39,6 @@ class InternalLiveStreamControllerTest {
   }
 
   @Test
-  void call이_update_publish면_송출_유지를_처리하고_200() throws Exception {
-    mockMvc.perform(post(CALLBACK_PATH).queryParam("token", "token")
-            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .param("call", "update_publish")
-            .param("name", "sk_abc"))
-        .andExpect(status().isOk());
-    verify(service).keepPublish("token", "sk_abc");
-  }
-
-  @Test
   void call이_publish_done이면_토큰과_송출_키로_종료를_처리하고_200() throws Exception {
     mockMvc.perform(post(CALLBACK_PATH).queryParam("token", "token")
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -57,16 +49,23 @@ class InternalLiveStreamControllerTest {
   }
 
   @Test
-  void 토큰이_없으면_null로_넘겨_서비스가_판단한다() throws Exception {
-    when(service.authorizePublish(null, "sk_abc"))
-        .thenReturn("rtmp://127.0.0.1:1935/show/live-1");
+  void call이_update_publish면_송출_유지를_처리하고_200() throws Exception {
+    mockMvc.perform(post(CALLBACK_PATH).queryParam("token", "token")
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .param("call", "update_publish")
+            .param("name", "sk_abc"))
+        .andExpect(status().isOk());
+    verify(service).keepPublish("token", "sk_abc");
+  }
 
+  @Test
+  void 토큰이_없으면_null로_넘겨_서비스가_판단한다() throws Exception {
     mockMvc.perform(post(CALLBACK_PATH)
             .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .param("call", "publish")
+            .param("call", "publish_done")
             .param("name", "sk_abc"))
-        .andExpect(status().isFound());
-    verify(service).authorizePublish(null, "sk_abc");
+        .andExpect(status().isOk());
+    verify(service).endPublish(null, "sk_abc");
   }
 
   @Test
@@ -86,5 +85,16 @@ class InternalLiveStreamControllerTest {
             .param("name", "sk_abc"))
         .andExpect(status().is4xxClientError());
     verifyNoInteractions(service);
+  }
+
+  @Test
+  void 미리보기_인증은_원래_경로와_사용자_ID로_확인하고_200() throws Exception {
+    UUID userId = UUID.randomUUID();
+
+    mockMvc.perform(get("/internal/v1/lives/preview-auth")
+            .header("X-Original-URI", "/preview/hls/live-1.m3u8")
+            .header("X-User-Id", userId))
+        .andExpect(status().isOk());
+    verify(service).authorizePreview("/preview/hls/live-1.m3u8", userId);
   }
 }

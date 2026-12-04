@@ -5,9 +5,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "내부 - 라이브 송출", description = "Nginx-RTMP 콜백 API (Gateway 미노출)")
+@Tag(name = "내부 - 라이브 송출", description = "Nginx-RTMP 콜백·재생 인증 API (Gateway 미노출)")
 public interface InternalLiveStreamControllerDocs {
 
   @Operation(summary = "송출 시작 콜백 (call=publish)",
@@ -63,4 +64,20 @@ public interface InternalLiveStreamControllerDocs {
   ResponseEntity<ApiResponse<Void>> endPublish(
       @Parameter(description = "내부 공유 토큰") String token,
       @Parameter(description = "송출 키") String streamKey);
+
+  @Operation(summary = "판매자 미리보기 인증",
+      description = "Nginx auth_request 하위 요청. X-Original-URI(/preview/hls/{liveId}...)의 "
+          + "라이브 쇼핑몰 관리자인지 X-User-Id로 확인한다. Nginx는 2xx면 파일을 주고 401·403이면 "
+          + "막는다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "허용"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+          description = "X-User-Id 없음"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "쇼핑몰 관리자가 아님, 잘못된 경로, 없는 라이브")
+  })
+  ResponseEntity<ApiResponse<Void>> authorizePreview(
+      @Parameter(description = "Nginx가 넘긴 원래 요청 경로") String originalUri,
+      @Parameter(description = "요청한 사용자 ID") UUID userId);
 }

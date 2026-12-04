@@ -15,4 +15,6 @@ public interface LiveStreamService {
   void keepPublish(String callbackToken, String streamKey);
 
   void endPublish(String callbackToken, String streamKey);
+
+  void authorizePreview(String originalUri, UUID userId);
 }

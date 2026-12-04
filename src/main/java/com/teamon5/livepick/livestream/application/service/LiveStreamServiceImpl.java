@@ -5,6 +5,7 @@ import com.msa.common.core.error.CommonErrorCode;
 import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
+import com.teamon5.livepick.live.application.service.ShopPermissionService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
 import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
@@ -19,6 +20,8 @@ import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -31,12 +34,15 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   private static final Set<LiveStatus> PUBLISHABLE_STATUSES =
       EnumSet.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
   private static final int MAX_DISCONNECTS = 3;
+  private static final Pattern PREVIEW_URI =
+      Pattern.compile("^/preview/hls/([0-9a-fA-F-]{36})[-.]");
 
   private final LiveStreamRepository liveStreamRepository;
   private final IngestConnectionRepository ingestConnectionRepository;
   private final LiveStreamProperties liveStreamProperties;
   private final LiveQueryService liveQueryService;
   private final LiveCommandService liveCommandService;
+  private final ShopPermissionService shopPermissionService;
 
   @Override
   public void create(UUID liveUuid) {
@@ -91,6 +97,16 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     }
   }
 
+  // Nginx auth_request는 2xx만 통과시키고 401·403 외의 응답은 500으로 바꾸므로, 거절은 모두 403으로 한다.
+  @Override
+  public void authorizePreview(String originalUri, UUID userId) {
+    if (userId == null) {
+      throw new BusinessException(CommonErrorCode.UNAUTHORIZED);
+    }
+    UUID shopId = findPreviewShopId(originalUri);
+    shopPermissionService.validateWritable(shopId, userId);
+  }
+
   private void validateCallbackToken(String callbackToken) {
     String expected = liveStreamProperties.callbackToken();
     if (callbackToken == null || expected == null || expected.isEmpty()
@@ -136,6 +152,18 @@ public class LiveStreamServiceImpl implements LiveStreamService {
       return;
     }
     liveCommandService.pause(liveUuid);
+  }
+
+  private UUID findPreviewShopId(String originalUri) {
+    Matcher matcher = PREVIEW_URI.matcher(originalUri == null ? "" : originalUri);
+    if (!matcher.find()) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN);
+    }
+    try {
+      return liveQueryService.getShopLive(UUID.fromString(matcher.group(1))).shopId();
+    } catch (IllegalArgumentException | BusinessException e) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN);
+    }
   }
 
   private PreflightBlockedReason blockedReason(ShopLiveResult live, boolean connected,

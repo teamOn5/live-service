@@ -5,11 +5,14 @@ import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import com.teamon5.livepick.livestream.presentation.controller.docs.InternalLiveStreamControllerDocs;
 import java.net.URI;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,6 +54,15 @@ public class InternalLiveStreamController implements InternalLiveStreamControlle
       @RequestParam(value = "token", required = false) String token,
       @RequestParam("name") String streamKey) {
     liveStreamService.endPublish(token, streamKey);
+    return ApiResponses.ok();
+  }
+
+  @Override
+  @GetMapping("/lives/preview-auth")
+  public ResponseEntity<ApiResponse<Void>> authorizePreview(
+      @RequestHeader(value = "X-Original-URI", required = false) String originalUri,
+      @RequestHeader(value = "X-User-Id", required = false) UUID userId) {
+    liveStreamService.authorizePreview(originalUri, userId);
     return ApiResponses.ok();
   }
 }

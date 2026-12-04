@@ -1,18 +1,14 @@
 @host = http://localhost:8081
 @token = local-callback-token
 @streamKey = sk_00000000000000000000000000000000
+@liveId = 33333333-3333-4333-8333-333333333333
+@userId = 22222222-2222-4222-8222-222222222222
 
-### 송출 시작 (seller-live.http의 라이브 생성 응답 streamKey를 넣는다) - 302, Location은 중계 주소
+### 송출 시작 (seller-live-stream.http의 사전 점검 응답 streamKey를 넣는다) - 302, Location은 중계 주소
 POST {{host}}/internal/v1/stream-callbacks?token={{token}}
 Content-Type: application/x-www-form-urlencoded
 
 call=publish&app=live&type=live&name={{streamKey}}
-
-### 송출 유지 (Nginx on_update, 30초마다) - 200, 연결 기록 TTL 90초로 갱신
-POST {{host}}/internal/v1/stream-callbacks?token={{token}}
-Content-Type: application/x-www-form-urlencoded
-
-call=update_publish&app=live&type=live&name={{streamKey}}
 
 ### 송출 종료 - 200, 방송 중이면 PAUSED (누적 3번째 끊김이면 TERMINATED)
 POST {{host}}/internal/v1/stream-callbacks?token={{token}}
@@ -37,3 +33,17 @@ POST {{host}}/internal/v1/stream-callbacks?token={{token}}
 Content-Type: application/x-www-form-urlencoded
 
 call=publish&app=live&type=live
+
+### 미리보기 인증 - 200 (Nginx auth_request가 보내는 요청)
+GET {{host}}/internal/v1/lives/preview-auth
+X-Original-URI: /preview/hls/{{liveId}}.m3u8
+X-User-Id: {{userId}}
+
+### 401 - 미리보기 인증 X-User-Id 누락
+GET {{host}}/internal/v1/lives/preview-auth
+X-Original-URI: /preview/hls/{{liveId}}.m3u8
+
+### 403 - 미리보기 인증 잘못된 경로
+GET {{host}}/internal/v1/lives/preview-auth
+X-Original-URI: /preview/hls/not-a-live.m3u8
+X-User-Id: {{userId}}
