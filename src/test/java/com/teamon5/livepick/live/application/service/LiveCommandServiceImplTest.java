@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,6 +15,7 @@ import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
@@ -23,8 +25,10 @@ import com.teamon5.livepick.media.application.dto.ImageUpload;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 class LiveCommandServiceImplTest {
 
@@ -100,6 +104,81 @@ class LiveCommandServiceImplTest {
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.DAILY_LIVE_LIMIT_EXCEEDED);
     verify(liveRepository, never()).save(any());
+  }
+
+  @Test
+  void 방송_중인_라이브를_일시_정지한다() {
+    Live live = runningLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.pause(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.PAUSED);
+    verify(liveRepository).save(live);
+  }
+
+  @Test
+  void 일시_정지된_라이브를_다시_방송_중으로_바꾼다() {
+    Live live = runningLive();
+    live.pause(START);
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.resume(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.RUNNING);
+    verify(liveRepository).save(live);
+  }
+
+  @Test
+  void 송출_끊김으로_종료하면_종료_사유가_DISCONNECTED다() {
+    Live live = runningLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.endByDisconnect(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.TERMINATED);
+    assertThat(live.getEndReason()).isEqualTo(LiveEndReason.DISCONNECTED);
+    assertThat(live.getEndedBy()).isNull();
+    verify(liveRepository).save(live);
+  }
+
+  @Test
+  void 허용되지_않은_상태에서_전이하면_저장하지_않고_409() {
+    Live live = runningLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    assertThatThrownBy(() -> service.resume(live.getLiveUuid()))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    verify(liveRepository, never()).save(any());
+  }
+
+  @Test
+  void 저장할_때_버전이_충돌하면_409() {
+    Live live = runningLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+    doThrow(new OptimisticLockingFailureException("conflict")).when(liveRepository).save(live);
+
+    assertThatThrownBy(() -> service.pause(live.getLiveUuid()))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+  }
+
+  @Test
+  void 상태를_바꿀_라이브가_없으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.pause(liveUuid))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  private Live runningLive() {
+    Live live = Live.create(SHOP_ID, UUID.randomUUID(), LiveCategory.FASHION, 1L, "겨울 니트",
+        null, START, START.plusHours(1), START.minusHours(1));
+    live.start(START);
+    return live;
   }
 
   private LiveCreateCommand command() {

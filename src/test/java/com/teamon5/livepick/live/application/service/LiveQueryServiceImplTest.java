@@ -194,6 +194,24 @@ class LiveQueryServiceImplTest {
   }
 
   @Test
+  void 상태는_MySQL_라이브_상태로_돌려준다() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.of(LiveStatus.PAUSED));
+
+    assertThat(service.getStatus(liveUuid)).isEqualTo(LiveStatus.PAUSED);
+  }
+
+  @Test
+  void 상태_조회는_라이브가_없으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getStatus(liveUuid))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  @Test
   void 수정_가능_확인은_같은_쇼핑몰의_방송_대기_라이브면_통과한다() {
     UUID shopId = UUID.randomUUID();
     Live live = waitingLive(shopId);
