@@ -45,6 +45,9 @@ spring:
 live:
   stream:
     ingest-url: ${LIVE_STREAM_INGEST_URL:rtmps://ingest.livepick/live}
+    playback-url: ${LIVE_STREAM_PLAYBACK_URL:https://playback.livepick/hls}
+    relay-url: ${LIVE_STREAM_RELAY_URL:rtmp://127.0.0.1:1935/show}
+    callback-token: ${LIVE_STREAM_CALLBACK_TOKEN:}
 
 media:
   storage:

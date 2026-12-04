@@ -1,0 +1,34 @@
+package com.teamon5.livepick.livestream.presentation.controller;
+
+import com.teamon5.livepick.livestream.application.service.LiveStreamService;
+import com.teamon5.livepick.livestream.presentation.controller.docs.InternalLiveStreamControllerDocs;
+import java.net.URI;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/internal/v1")
+@RequiredArgsConstructor
+public class InternalLiveStreamController implements InternalLiveStreamControllerDocs {
+
+  private final LiveStreamService liveStreamService;
+
+  // Nginx-RTMP on_publish 콜백은 응답 본문을 읽지 않고 상태 코드와 Location만 보므로
+  // ApiResponse 대신 302 리다이렉트로 응답한다.
+  @Override
+  @PostMapping(value = "/stream-callbacks", params = "call=publish",
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  public ResponseEntity<Void> authorizePublish(
+      @RequestParam(value = "token", required = false) String token,
+      @RequestParam("name") String streamKey) {
+    return ResponseEntity.status(HttpStatus.FOUND)
+        .location(URI.create(liveStreamService.authorizePublish(token, streamKey)))
+        .build();
+  }
+}

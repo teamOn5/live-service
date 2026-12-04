@@ -1,0 +1,27 @@
+@host = http://localhost:8081
+@token = local-callback-token
+@streamKey = sk_00000000000000000000000000000000
+
+### 송출 시작 (seller-live.http의 라이브 생성 응답 streamKey를 넣는다) - 302, Location은 중계 주소
+POST {{host}}/internal/v1/stream-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=publish&app=live&type=live&name={{streamKey}}
+
+### 403 - 내부 토큰 불일치
+POST {{host}}/internal/v1/stream-callbacks?token=wrong-token
+Content-Type: application/x-www-form-urlencoded
+
+call=publish&app=live&type=live&name={{streamKey}}
+
+### 404 - 없는 송출 키
+POST {{host}}/internal/v1/stream-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=publish&app=live&type=live&name=sk_unknown
+
+### 400 - name 누락
+POST {{host}}/internal/v1/stream-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=publish&app=live&type=live

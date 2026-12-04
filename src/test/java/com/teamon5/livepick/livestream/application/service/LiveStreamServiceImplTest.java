@@ -1,21 +1,44 @@
 package com.teamon5.livepick.livestream.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
+import com.msa.common.core.error.BusinessException;
+import com.msa.common.core.error.CommonErrorCode;
+import com.teamon5.livepick.live.application.service.LiveCommandService;
+import com.teamon5.livepick.live.application.service.LiveQueryService;
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
+import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
 import com.teamon5.livepick.livestream.domain.model.LiveStream;
+import com.teamon5.livepick.livestream.domain.repository.IngestConnectionRepository;
 import com.teamon5.livepick.livestream.domain.repository.LiveStreamRepository;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 class LiveStreamServiceImplTest {
 
+  private static final LocalDateTime PAST = LocalDateTime.of(2000, 1, 1, 20, 0);
+  private static final String TOKEN = "callback-token";
+
   private final LiveStreamRepository repository = mock(LiveStreamRepository.class);
-  private final LiveStreamService service = new LiveStreamServiceImpl(repository,
-      new LiveStreamProperties("rtmps://ingest/live"));
+  private final IngestConnectionRepository connections = mock(IngestConnectionRepository.class);
+  private final LiveQueryService liveQueryService = mock(LiveQueryService.class);
+  private final LiveCommandService liveCommandService = mock(LiveCommandService.class);
+  private final LiveStreamService service = new LiveStreamServiceImpl(repository, connections,
+      new LiveStreamProperties("rtmps://ingest/live", "https://play/hls", "rtmp://relay/show",
+          TOKEN),
+      liveQueryService, liveCommandService);
 
   @Test
   void 송출_키를_발급하고_설정된_송출_주소와_함께_저장한다() {
@@ -32,8 +55,111 @@ class LiveStreamServiceImplTest {
   }
 
   @Test
+  void 재생_주소는_송출_키가_아닌_방송_ID로_만든다() {
+    UUID liveUuid = UUID.randomUUID();
+
+    LiveStreamResult result = service.create(liveUuid);
+
+    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
+    verify(repository).save(captor.capture());
+    assertThat(captor.getValue().getPlaybackUrl())
+        .isEqualTo("https://play/hls/" + liveUuid + ".m3u8")
+        .doesNotContain(result.streamKey());
+  }
+
+  @Test
   void 방송마다_다른_송출_키를_발급한다() {
     assertThat(service.create(UUID.randomUUID()).streamKey())
         .isNotEqualTo(service.create(UUID.randomUUID()).streamKey());
+  }
+
+  @Test
+  void 방송_대기_라이브의_송출이_시작되면_연결됨으로_기록하고_중계_주소를_돌려준다() {
+    UUID liveUuid = givenKey(LiveStatus.CREATED);
+
+    assertThat(service.authorizePublish(TOKEN, "sk_abc"))
+        .isEqualTo("rtmp://relay/show/" + liveUuid);
+    verify(connections).connect(liveUuid);
+    verifyNoInteractions(liveCommandService);
+  }
+
+  @Test
+  void 처음_송출되면_송출_점검_시각을_저장한다() {
+    UUID liveUuid = givenKey(LiveStatus.CREATED);
+
+    service.authorizePublish(TOKEN, "sk_abc");
+
+    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
+    verify(repository).save(captor.capture());
+    assertThat(captor.getValue().getLiveUuid()).isEqualTo(liveUuid);
+    assertThat(captor.getValue().getIngestCheckedAt()).isNotNull();
+  }
+
+  @Test
+  void 이미_점검된_송출이면_점검_시각을_다시_저장하지_않는다() {
+    UUID liveUuid = UUID.randomUUID();
+    when(repository.findByStreamKey("sk_abc"))
+        .thenReturn(Optional.of(stream(liveUuid, PAST)));
+    when(liveQueryService.getStatus(liveUuid)).thenReturn(LiveStatus.CREATED);
+
+    service.authorizePublish(TOKEN, "sk_abc");
+
+    verify(repository, never()).save(any());
+    verify(connections).connect(liveUuid);
+  }
+
+  @Test
+  void 일시_정지된_라이브에_다시_송출되면_방송_중으로_되돌린다() {
+    UUID liveUuid = givenKey(LiveStatus.PAUSED);
+
+    service.authorizePublish(TOKEN, "sk_abc");
+
+    verify(liveCommandService).resume(liveUuid);
+    verify(connections).connect(liveUuid);
+  }
+
+  @Test
+  void 종료되거나_취소된_라이브는_연결됨으로_기록하지_않고_409() {
+    for (LiveStatus status : List.of(LiveStatus.TERMINATED, LiveStatus.CANCELED)) {
+      givenKey(status);
+
+      assertThatThrownBy(() -> service.authorizePublish(TOKEN, "sk_abc"))
+          .as(status.name())
+          .isInstanceOf(BusinessException.class)
+          .extracting("errorCode").isEqualTo(LiveStreamErrorCode.LIVE_NOT_PUBLISHABLE);
+    }
+    verify(connections, never()).connect(any());
+  }
+
+  @Test
+  void 없는_송출_키면_404() {
+    when(repository.findByStreamKey("sk_unknown")).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.authorizePublish(TOKEN, "sk_unknown"))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveStreamErrorCode.STREAM_KEY_NOT_FOUND);
+    verifyNoInteractions(liveQueryService, connections);
+  }
+
+  @Test
+  void 콜백_토큰이_다르거나_없으면_키를_조회하지_않고_403() {
+    for (String token : new String[] {"wrong-token", null}) {
+      assertThatThrownBy(() -> service.authorizePublish(token, "sk_abc"))
+          .isInstanceOf(BusinessException.class)
+          .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+    }
+    verifyNoInteractions(repository, connections);
+  }
+
+  private UUID givenKey(LiveStatus status) {
+    UUID liveUuid = UUID.randomUUID();
+    when(repository.findByStreamKey("sk_abc")).thenReturn(Optional.of(stream(liveUuid, null)));
+    when(liveQueryService.getStatus(liveUuid)).thenReturn(status);
+    return liveUuid;
+  }
+
+  private LiveStream stream(UUID liveUuid, LocalDateTime ingestCheckedAt) {
+    return LiveStream.restore(1L, liveUuid, "sk_abc", "rtmps://ingest/live",
+        "https://play/hls/" + liveUuid + ".m3u8", null, ingestCheckedAt);
   }
 }

@@ -1,0 +1,70 @@
+package com.teamon5.livepick.livestream.presentation.controller;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.teamon5.livepick.livestream.application.service.LiveStreamService;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+class InternalLiveStreamControllerTest {
+
+  private static final String CALLBACK_PATH = "/internal/v1/stream-callbacks";
+
+  private final LiveStreamService service = mock(LiveStreamService.class);
+  private final MockMvc mockMvc =
+      MockMvcBuilders.standaloneSetup(new InternalLiveStreamController(service)).build();
+
+  @Test
+  void call이_publish면_토큰과_송출_키로_인증하고_302와_중계_주소를_응답한다() throws Exception {
+    when(service.authorizePublish("token", "sk_abc"))
+        .thenReturn("rtmp://127.0.0.1:1935/show/live-1");
+
+    mockMvc.perform(post(CALLBACK_PATH).queryParam("token", "token")
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .param("call", "publish")
+            .param("app", "live")
+            .param("name", "sk_abc"))
+        .andExpect(status().isFound())
+        .andExpect(header().string("Location", "rtmp://127.0.0.1:1935/show/live-1"));
+  }
+
+  @Test
+  void 토큰이_없으면_null로_넘겨_서비스가_판단한다() throws Exception {
+    when(service.authorizePublish(null, "sk_abc"))
+        .thenReturn("rtmp://127.0.0.1:1935/show/live-1");
+
+    mockMvc.perform(post(CALLBACK_PATH)
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .param("call", "publish")
+            .param("name", "sk_abc"))
+        .andExpect(status().isFound());
+    verify(service).authorizePublish(null, "sk_abc");
+  }
+
+  @Test
+  void name이_없으면_400() throws Exception {
+    mockMvc.perform(post(CALLBACK_PATH).queryParam("token", "token")
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .param("call", "publish"))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void 알_수_없는_call이면_처리하지_않는다() throws Exception {
+    mockMvc.perform(post(CALLBACK_PATH).queryParam("token", "token")
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .param("call", "play")
+            .param("name", "sk_abc"))
+        .andExpect(status().is4xxClientError());
+    verifyNoInteractions(service);
+  }
+}
