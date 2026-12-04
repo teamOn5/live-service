@@ -54,9 +54,12 @@ public class LiveQueryServiceImpl implements LiveQueryService {
 
   @Override
   public boolean isWaiting(UUID liveUuid) {
-    LiveStatus status = liveRepository.findStatusByLiveUuid(liveUuid)
-        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
-    return status == LiveStatus.CREATED;
+    return findStatus(liveUuid) == LiveStatus.CREATED;
+  }
+
+  @Override
+  public LiveStatus getStatus(UUID liveUuid) {
+    return findStatus(liveUuid);
   }
 
   // 다른 쇼핑몰의 라이브는 존재 여부를 드러내지 않도록 없는 라이브와 같은 404로 응답한다.
@@ -72,6 +75,11 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     if (live.getStatus() != LiveStatus.CREATED) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
     }
+  }
+
+  private LiveStatus findStatus(UUID liveUuid) {
+    return liveRepository.findStatusByLiveUuid(liveUuid)
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
   }
 
   private void requireLogin(UUID userId) {

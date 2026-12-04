@@ -3,6 +3,7 @@ package com.teamon5.livepick.live.application.service;
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
+import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
@@ -10,7 +11,10 @@ import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -42,6 +46,34 @@ public class LiveCommandServiceImpl implements LiveCommandService {
         LocalDateTime.now(LIVE_ZONE));
     liveRepository.save(live);
     return live;
+  }
+
+  @Override
+  public void pause(UUID liveUuid) {
+    changeStatus(liveUuid, live -> live.pause(LocalDateTime.now(LIVE_ZONE)));
+  }
+
+  @Override
+  public void resume(UUID liveUuid) {
+    changeStatus(liveUuid, live -> live.resume(LocalDateTime.now(LIVE_ZONE)));
+  }
+
+  @Override
+  public void endByDisconnect(UUID liveUuid) {
+    changeStatus(liveUuid,
+        live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.DISCONNECTED, null));
+  }
+
+  // 같은 방송의 전이가 동시에 들어오면 버전(@Version) 충돌로 한쪽만 저장되고, 나머지는 잘못된 전이로 본다.
+  private void changeStatus(UUID liveUuid, Consumer<Live> transition) {
+    Live live = liveRepository.findByLiveUuid(liveUuid)
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    transition.accept(live);
+    try {
+      liveRepository.save(live);
+    } catch (OptimisticLockingFailureException e) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    }
   }
 
   private Live newLive(LiveCreateCommand command, Long thumbnailMediaId,
