@@ -1,5 +1,7 @@
 package com.teamon5.livepick.livestream.presentation.controller;
 
+import com.msa.common.web.response.ApiResponse;
+import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import com.teamon5.livepick.livestream.presentation.controller.docs.InternalLiveStreamControllerDocs;
 import java.net.URI;
@@ -30,5 +32,25 @@ public class InternalLiveStreamController implements InternalLiveStreamControlle
     return ResponseEntity.status(HttpStatus.FOUND)
         .location(URI.create(liveStreamService.authorizePublish(token, streamKey)))
         .build();
+  }
+
+  @Override
+  @PostMapping(value = "/stream-callbacks", params = "call=update_publish",
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  public ResponseEntity<ApiResponse<Void>> keepPublish(
+      @RequestParam(value = "token", required = false) String token,
+      @RequestParam("name") String streamKey) {
+    liveStreamService.keepPublish(token, streamKey);
+    return ApiResponses.ok();
+  }
+
+  @Override
+  @PostMapping(value = "/stream-callbacks", params = "call=publish_done",
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  public ResponseEntity<ApiResponse<Void>> endPublish(
+      @RequestParam(value = "token", required = false) String token,
+      @RequestParam("name") String streamKey) {
+    liveStreamService.endPublish(token, streamKey);
+    return ApiResponses.ok();
   }
 }

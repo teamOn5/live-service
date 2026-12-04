@@ -151,6 +151,74 @@ class LiveStreamServiceImplTest {
     verifyNoInteractions(repository, connections);
   }
 
+  @Test
+  void 송출_중_주기_콜백이_오면_연결_기록을_다시_저장해_TTL을_늘린다() {
+    UUID liveUuid = givenKey(LiveStatus.RUNNING);
+
+    service.keepPublish(TOKEN, "sk_abc");
+
+    verify(connections).connect(liveUuid);
+    verifyNoInteractions(liveCommandService);
+  }
+
+  @Test
+  void 송출_중에_라이브가_종료되면_주기_콜백을_거절해_송출을_끊는다() {
+    givenKey(LiveStatus.TERMINATED);
+
+    assertThatThrownBy(() -> service.keepPublish(TOKEN, "sk_abc"))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveStreamErrorCode.LIVE_NOT_PUBLISHABLE);
+    verify(connections, never()).connect(any());
+  }
+
+  @Test
+  void 유지_종료_콜백도_토큰이_다르면_403() {
+    assertThatThrownBy(() -> service.keepPublish("wrong-token", "sk_abc"))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+    assertThatThrownBy(() -> service.endPublish(null, "sk_abc"))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+    verifyNoInteractions(repository, connections);
+  }
+
+  @Test
+  void 방송_중에_송출이_끊기면_연결_기록을_지우고_일시_정지한다() {
+    UUID liveUuid = givenKey(LiveStatus.RUNNING);
+    when(connections.increaseDisconnectCount(liveUuid)).thenReturn(1L);
+
+    service.endPublish(TOKEN, "sk_abc");
+
+    verify(connections).disconnect(liveUuid);
+    verify(liveCommandService).pause(liveUuid);
+    verify(liveCommandService, never()).endByDisconnect(any());
+  }
+
+  @Test
+  void 방송_중_누적_3번째_끊김이면_종료한다() {
+    UUID liveUuid = givenKey(LiveStatus.RUNNING);
+    when(connections.increaseDisconnectCount(liveUuid)).thenReturn(3L);
+
+    service.endPublish(TOKEN, "sk_abc");
+
+    verify(liveCommandService).endByDisconnect(liveUuid);
+    verify(liveCommandService, never()).pause(any());
+  }
+
+  @Test
+  void 방송_중이_아니면_끊겨도_연결_기록만_지우고_상태는_그대로_둔다() {
+    for (LiveStatus status : List.of(LiveStatus.CREATED, LiveStatus.PAUSED,
+        LiveStatus.TERMINATED)) {
+      UUID liveUuid = givenKey(status);
+
+      service.endPublish(TOKEN, "sk_abc");
+
+      verify(connections).disconnect(liveUuid);
+    }
+    verify(connections, never()).increaseDisconnectCount(any());
+    verifyNoInteractions(liveCommandService);
+  }
+
   private UUID givenKey(LiveStatus status) {
     UUID liveUuid = UUID.randomUUID();
     when(repository.findByStreamKey("sk_abc")).thenReturn(Optional.of(stream(liveUuid, null)));

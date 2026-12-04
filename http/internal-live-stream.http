@@ -8,6 +8,18 @@ Content-Type: application/x-www-form-urlencoded
 
 call=publish&app=live&type=live&name={{streamKey}}
 
+### 송출 유지 (Nginx on_update, 30초마다) - 200, 연결 기록 TTL 90초로 갱신
+POST {{host}}/internal/v1/stream-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=update_publish&app=live&type=live&name={{streamKey}}
+
+### 송출 종료 - 200, 방송 중이면 PAUSED (누적 3번째 끊김이면 TERMINATED)
+POST {{host}}/internal/v1/stream-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=publish_done&app=live&type=live&name={{streamKey}}
+
 ### 403 - 내부 토큰 불일치
 POST {{host}}/internal/v1/stream-callbacks?token=wrong-token
 Content-Type: application/x-www-form-urlencoded
