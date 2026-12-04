@@ -20,11 +20,13 @@ import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -189,6 +191,53 @@ class LiveQueryServiceImplTest {
     assertThatThrownBy(() -> service.isWaiting(liveUuid))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  @Test
+  void 수정_가능_확인은_같은_쇼핑몰의_방송_대기_라이브면_통과한다() {
+    UUID shopId = UUID.randomUUID();
+    Live live = waitingLive(shopId);
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.requireEditable(live.getLiveUuid(), shopId);
+  }
+
+  @Test
+  void 수정_가능_확인은_라이브가_없으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.requireEditable(liveUuid, UUID.randomUUID()))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  @Test
+  void 수정_가능_확인은_다른_쇼핑몰의_라이브면_404() {
+    Live live = waitingLive(UUID.randomUUID());
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    assertThatThrownBy(() -> service.requireEditable(live.getLiveUuid(), UUID.randomUUID()))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  @Test
+  void 수정_가능_확인은_방송_대기_중이_아니면_409() {
+    UUID shopId = UUID.randomUUID();
+    Live live = waitingLive(shopId);
+    live.start(LocalDateTime.of(2026, 12, 2, 10, 0));
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    assertThatThrownBy(() -> service.requireEditable(live.getLiveUuid(), shopId))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+  }
+
+  private Live waitingLive(UUID shopId) {
+    return Live.create(shopId, USER_ID, LiveCategory.FASHION, 1L, "겨울 니트", null,
+        LocalDateTime.of(2026, 12, 2, 10, 0), LocalDateTime.of(2026, 12, 2, 11, 0),
+        LocalDateTime.of(2026, 12, 1, 9, 0));
   }
 
   private LiveSearchCondition condition(UUID userId, LiveScope scope, LiveStatusFilter status,

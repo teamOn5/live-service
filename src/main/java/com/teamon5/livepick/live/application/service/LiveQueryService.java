@@ -12,4 +12,6 @@ public interface LiveQueryService {
   LiveSummary getDetail(UUID liveUuid, UUID userId);
 
   boolean isWaiting(UUID liveUuid);
+
+  void requireEditable(UUID liveUuid, UUID shopId);
 }

@@ -20,15 +20,15 @@ class LiveCouponEntityMapperTest {
 
     assertThat(entity.getId()).isNull();
     assertThat(entity.getLiveUuid()).isEqualTo(coupon.getLiveUuid());
-    assertThat(entity.getCouponId()).isEqualTo(coupon.getCouponId());
+    assertThat(entity.getShopCouponUuid()).isEqualTo(coupon.getShopCouponUuid());
     assertThat(entity.getUnlockViewerCount()).isNull();
     assertThat(entity.getUnlockedAt()).isNull();
     assertThat(entity.getDisplayOrder()).isEqualTo(1);
-    assertThat(entity.getCreatedAt()).isEqualTo(NOW);
+    assertThat(entity.getUpdatedAt()).isEqualTo(NOW);
   }
 
   @Test
-  void 엔티티를_도메인으로_복원하면_id와_공개_시각이_유지된다() {
+  void 엔티티를_도메인으로_복원하면_모든_필드가_유지된다() {
     LocalDateTime unlockedAt = NOW.plusMinutes(20);
     LiveCouponEntity entity = new LiveCouponEntity(5L, UUID.randomUUID(), UUID.randomUUID(),
         1000, unlockedAt, 1, NOW);
@@ -36,8 +36,11 @@ class LiveCouponEntityMapperTest {
     LiveCoupon coupon = LiveCouponEntityMapper.toDomain(entity);
 
     assertThat(coupon.getId()).isEqualTo(5L);
+    assertThat(coupon.getLiveUuid()).isEqualTo(entity.getLiveUuid());
+    assertThat(coupon.getShopCouponUuid()).isEqualTo(entity.getShopCouponUuid());
     assertThat(coupon.getUnlockViewerCount()).isEqualTo(1000);
     assertThat(coupon.getUnlockedAt()).isEqualTo(unlockedAt);
-    assertThat(coupon.getCouponId()).isEqualTo(entity.getCouponId());
+    assertThat(coupon.getDisplayOrder()).isEqualTo(1);
+    assertThat(coupon.getUpdatedAt()).isEqualTo(NOW);
   }
 }

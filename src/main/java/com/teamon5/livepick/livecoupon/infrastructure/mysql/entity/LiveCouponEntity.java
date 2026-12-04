@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "live_coupons",
-    uniqueConstraints = @UniqueConstraint(columnNames = {"live_uuid", "coupon_id"}))
+    uniqueConstraints = @UniqueConstraint(columnNames = {"live_uuid", "shop_coupon_uuid"}))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LiveCouponEntity {
@@ -27,8 +27,8 @@ public class LiveCouponEntity {
   @Column(name = "live_uuid", nullable = false, length = 36, updatable = false)
   private UUID liveUuid;
 
-  @Column(name = "coupon_id", nullable = false, length = 36)
-  private UUID couponId;
+  @Column(name = "shop_coupon_uuid", nullable = false, length = 36)
+  private UUID shopCouponUuid;
 
   @Column(name = "unlock_viewer_count")
   private Integer unlockViewerCount;
@@ -39,17 +39,17 @@ public class LiveCouponEntity {
   @Column(name = "display_order", nullable = false)
   private int displayOrder;
 
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private LocalDateTime createdAt;
+  @Column(name = "updated_at", nullable = false)
+  private LocalDateTime updatedAt;
 
-  public LiveCouponEntity(Long id, UUID liveUuid, UUID couponId, Integer unlockViewerCount,
-      LocalDateTime unlockedAt, int displayOrder, LocalDateTime createdAt) {
+  public LiveCouponEntity(Long id, UUID liveUuid, UUID shopCouponUuid, Integer unlockViewerCount,
+      LocalDateTime unlockedAt, int displayOrder, LocalDateTime updatedAt) {
     this.id = id;
     this.liveUuid = liveUuid;
-    this.couponId = couponId;
+    this.shopCouponUuid = shopCouponUuid;
     this.unlockViewerCount = unlockViewerCount;
     this.unlockedAt = unlockedAt;
     this.displayOrder = displayOrder;
-    this.createdAt = createdAt;
+    this.updatedAt = updatedAt;
   }
 }

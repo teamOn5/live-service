@@ -2,11 +2,15 @@ package com.teamon5.livepick.livecoupon.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
 import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
 import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
@@ -27,7 +31,7 @@ class LiveCouponServiceImplTest {
 
   @Test
   @SuppressWarnings("unchecked")
-  void 요청_순서대로_노출_순서를_매기고_공개_조건은_비워서_저장한다() {
+  void 등록하면_요청_순서대로_노출_순서를_매겨_저장한다() {
     UUID first = UUID.randomUUID();
     UUID second = UUID.randomUUID();
 
@@ -35,16 +39,16 @@ class LiveCouponServiceImplTest {
 
     ArgumentCaptor<List<LiveCoupon>> captor = ArgumentCaptor.forClass(List.class);
     verify(repository).saveAll(captor.capture());
-    assertThat(captor.getValue()).extracting(LiveCoupon::getCouponId)
+    assertThat(captor.getValue()).extracting(LiveCoupon::getShopCouponUuid)
         .containsExactly(first, second);
     assertThat(captor.getValue()).extracting(LiveCoupon::getDisplayOrder)
         .containsExactly(0, 1);
-    assertThat(captor.getValue()).extracting(LiveCoupon::getUnlockViewerCount)
-        .containsOnlyNulls();
+    assertThat(captor.getValue()).extracting(LiveCoupon::getUpdatedAt)
+        .containsOnly(NOW);
   }
 
   @Test
-  void 같은_쿠폰이_두_번_들어오면_400() {
+  void 등록할_때_같은_쿠폰이_두_번_들어오면_400() {
     UUID coupon = UUID.randomUUID();
 
     assertThatThrownBy(() -> service.register(LIVE_UUID, List.of(coupon, coupon), NOW))
@@ -54,11 +58,82 @@ class LiveCouponServiceImplTest {
   }
 
   @Test
-  void 쿠폰이_5개를_넘으면_예외가_발생한다() {
-    List<UUID> six = IntStream.range(0, 6).mapToObj(i -> UUID.randomUUID()).toList();
-
-    assertThatThrownBy(() -> service.register(LIVE_UUID, six, NOW))
+  void 등록할_때_쿠폰이_5개를_넘으면_예외가_발생한다() {
+    assertThatThrownBy(() -> service.register(LIVE_UUID, randomCoupons(6), NOW))
         .isInstanceOf(BusinessException.class);
     verifyNoInteractions(repository);
+  }
+
+  @Test
+  void 추가하면_연결된_쿠폰의_마지막_순서_다음부터_노출_순서를_매기고_추가한_쿠폰만_반환한다() {
+    when(repository.findAllByLiveUuid(LIVE_UUID))
+        .thenReturn(List.of(linked(UUID.randomUUID(), 0), linked(UUID.randomUUID(), 3)));
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+
+    List<LiveCoupon> added = service.add(LIVE_UUID, List.of(first, second));
+
+    assertThat(added).extracting(LiveCoupon::getShopCouponUuid).containsExactly(first, second);
+    assertThat(added).extracting(LiveCoupon::getDisplayOrder).containsExactly(4, 5);
+    verify(repository).saveAll(added);
+  }
+
+  @Test
+  void 연결된_쿠폰이_없으면_노출_순서는_0부터_매긴다() {
+    when(repository.findAllByLiveUuid(LIVE_UUID)).thenReturn(List.of());
+
+    List<LiveCoupon> added = service.add(LIVE_UUID, randomCoupons(2));
+
+    assertThat(added).extracting(LiveCoupon::getDisplayOrder).containsExactly(0, 1);
+  }
+
+  @Test
+  void 추가할_때_요청_안에_같은_쿠폰이_있으면_400() {
+    UUID coupon = UUID.randomUUID();
+
+    assertThatThrownBy(() -> service.add(LIVE_UUID, List.of(coupon, coupon)))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveCouponErrorCode.DUPLICATE_LIVE_COUPON);
+    verifyNoInteractions(repository);
+  }
+
+  @Test
+  void 이미_연결된_쿠폰을_추가하면_409() {
+    UUID coupon = UUID.randomUUID();
+    when(repository.findAllByLiveUuid(LIVE_UUID)).thenReturn(List.of(linked(coupon, 0)));
+
+    assertThatThrownBy(() -> service.add(LIVE_UUID, List.of(UUID.randomUUID(), coupon)))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.DUPLICATE_LIVE_ITEM);
+    verify(repository, never()).saveAll(any());
+  }
+
+  @Test
+  void 연결된_쿠폰과_합쳐_5개를_넘으면_409() {
+    when(repository.findAllByLiveUuid(LIVE_UUID)).thenReturn(IntStream.range(0, 4)
+        .mapToObj(i -> linked(UUID.randomUUID(), i))
+        .toList());
+
+    assertThatThrownBy(() -> service.add(LIVE_UUID, randomCoupons(2)))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveCouponErrorCode.LIVE_COUPON_LIMIT_EXCEEDED);
+    verify(repository, never()).saveAll(any());
+  }
+
+  @Test
+  void 연결된_쿠폰과_합쳐_정확히_5개면_추가된다() {
+    when(repository.findAllByLiveUuid(LIVE_UUID)).thenReturn(IntStream.range(0, 4)
+        .mapToObj(i -> linked(UUID.randomUUID(), i))
+        .toList());
+
+    assertThat(service.add(LIVE_UUID, randomCoupons(1))).hasSize(1);
+  }
+
+  private LiveCoupon linked(UUID shopCouponUuid, int displayOrder) {
+    return LiveCoupon.restore(1L, LIVE_UUID, shopCouponUuid, null, null, displayOrder, NOW);
+  }
+
+  private List<UUID> randomCoupons(int count) {
+    return IntStream.range(0, count).mapToObj(i -> UUID.randomUUID()).toList();
   }
 }

@@ -1,0 +1,52 @@
+@host = http://localhost:8081
+@shopId = 11111111-1111-4111-8111-111111111111
+@userId = 22222222-2222-4222-8222-222222222222
+@liveId = aaaaaaa1-0000-4000-8000-000000000001
+@shopCouponUuid1 = cccccccc-0000-4000-8000-000000000001
+@shopCouponUuid2 = cccccccc-0000-4000-8000-000000000002
+@shopCouponUuid3 = cccccccc-0000-4000-8000-000000000003
+
+### [쿠폰 추가] 라이브 쿠폰 추가
+POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "shopCouponUuids": ["{{shopCouponUuid1}}", "{{shopCouponUuid2}}"]
+}
+
+### [쿠폰 추가] 409 - 이미 연결된 쿠폰 (위 요청을 한 번 더 보낸다)
+POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "shopCouponUuids": ["{{shopCouponUuid1}}"]
+}
+
+### [쿠폰 추가] 400 - 쿠폰 목록이 비어 있음
+POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "shopCouponUuids": []
+}
+
+### [쿠폰 추가] 400 - 요청 안에 같은 쿠폰이 중복됨
+POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "shopCouponUuids": ["{{shopCouponUuid3}}", "{{shopCouponUuid3}}"]
+}
+
+### [쿠폰 추가] 404 - 없는 라이브
+POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/99999999-9999-4999-8999-999999999999/coupons
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "shopCouponUuids": ["{{shopCouponUuid1}}"]
+}

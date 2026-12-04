@@ -12,30 +12,31 @@ public class LiveCoupon {
 
   private Long id;
   private final UUID liveUuid;
-  private final UUID couponId;
+  private final UUID shopCouponUuid;
   private Integer unlockViewerCount;
   private LocalDateTime unlockedAt;
   private final int displayOrder;
-  private final LocalDateTime createdAt;
+  private final LocalDateTime updatedAt;
 
   // 공개 조건은 쿠폰 서비스에 설정된 값이라 생성 시점에는 알 수 없다.
-  public LiveCoupon(UUID liveUuid, UUID couponId, int displayOrder, LocalDateTime createdAt) {
+  public LiveCoupon(UUID liveUuid, UUID shopCouponUuid, int displayOrder,
+      LocalDateTime updatedAt) {
     if (displayOrder < 0) {
       throw new BusinessException(CommonErrorCode.INVALID_INPUT);
     }
     this.liveUuid = Objects.requireNonNull(liveUuid);
-    this.couponId = Objects.requireNonNull(couponId);
+    this.shopCouponUuid = Objects.requireNonNull(shopCouponUuid);
     this.displayOrder = displayOrder;
-    this.createdAt = Objects.requireNonNull(createdAt);
+    this.updatedAt = Objects.requireNonNull(updatedAt);
   }
 
-  public static LiveCoupon restore(Long id, UUID liveUuid, UUID couponId,
+  public static LiveCoupon restore(Long id, UUID liveUuid, UUID shopCouponUuid,
       Integer unlockViewerCount, LocalDateTime unlockedAt, int displayOrder,
-      LocalDateTime createdAt) {
+      LocalDateTime updatedAt) {
     if (unlockViewerCount != null && unlockViewerCount < 0) {
       throw new BusinessException(CommonErrorCode.INVALID_INPUT);
     }
-    LiveCoupon coupon = new LiveCoupon(liveUuid, couponId, displayOrder, createdAt);
+    LiveCoupon coupon = new LiveCoupon(liveUuid, shopCouponUuid, displayOrder, updatedAt);
     coupon.id = id;
     coupon.unlockViewerCount = unlockViewerCount;
     coupon.unlockedAt = unlockedAt;
