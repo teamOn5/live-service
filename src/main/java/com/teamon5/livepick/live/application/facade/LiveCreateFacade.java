@@ -8,7 +8,6 @@ import com.teamon5.livepick.live.application.service.ShopPermissionService;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.liveproduct.application.service.LiveProductService;
-import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import com.teamon5.livepick.media.application.service.MediaCommandService;
 import java.util.List;
@@ -45,9 +44,9 @@ public class LiveCreateFacade {
     Live live = liveCommandService.create(command, thumbnailMediaId, hostProfileMediaIds);
     liveProductService.register(live.getLiveUuid(), command.products(), live.getCreatedAt());
     liveCouponService.register(live.getLiveUuid(), command.couponIds(), live.getCreatedAt());
-    LiveStreamResult stream = liveStreamService.create(live.getLiveUuid());
+    liveStreamService.create(live.getLiveUuid());
     // common-event 배포 전이라 LiveCreated 이벤트 발행은 보류한다.
     // liveEventPublisher.publishLiveCreated(live.getLiveUuid());
-    return LiveCreateResult.of(live, stream);
+    return LiveCreateResult.from(live);
   }
 }

@@ -3,6 +3,7 @@ package com.teamon5.livepick.livestream.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,7 +17,6 @@ import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
-import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
 import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
 import com.teamon5.livepick.livestream.domain.model.LiveStream;
@@ -49,33 +49,32 @@ class LiveStreamServiceImplTest {
   void 송출_키를_발급하고_설정된_송출_주소와_함께_저장한다() {
     UUID liveUuid = UUID.randomUUID();
 
-    LiveStreamResult result = service.create(liveUuid);
+    service.create(liveUuid);
 
-    assertThat(result.streamKey()).startsWith("sk_").hasSize(35);
-    assertThat(result.ingestUrl()).isEqualTo("rtmps://ingest/live");
-    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
-    verify(repository).save(captor.capture());
-    assertThat(captor.getValue().getLiveUuid()).isEqualTo(liveUuid);
-    assertThat(captor.getValue().getStreamKey()).isEqualTo(result.streamKey());
+    LiveStream saved = savedStreams().get(0);
+    assertThat(saved.getLiveUuid()).isEqualTo(liveUuid);
+    assertThat(saved.getStreamKey()).startsWith("sk_").hasSize(35);
+    assertThat(saved.getIngestUrl()).isEqualTo("rtmps://ingest/live");
   }
 
   @Test
   void 재생_주소는_송출_키가_아닌_방송_ID로_만든다() {
     UUID liveUuid = UUID.randomUUID();
 
-    LiveStreamResult result = service.create(liveUuid);
+    service.create(liveUuid);
 
-    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
-    verify(repository).save(captor.capture());
-    assertThat(captor.getValue().getPlaybackUrl())
-        .isEqualTo("https://play/hls/" + liveUuid + ".m3u8")
-        .doesNotContain(result.streamKey());
+    LiveStream saved = savedStreams().get(0);
+    assertThat(saved.getPlaybackUrl()).isEqualTo("https://play/hls/" + liveUuid + ".m3u8")
+        .doesNotContain(saved.getStreamKey());
   }
 
   @Test
   void 방송마다_다른_송출_키를_발급한다() {
-    assertThat(service.create(UUID.randomUUID()).streamKey())
-        .isNotEqualTo(service.create(UUID.randomUUID()).streamKey());
+    service.create(UUID.randomUUID());
+    service.create(UUID.randomUUID());
+
+    List<LiveStream> saved = savedStreams();
+    assertThat(saved.get(0).getStreamKey()).isNotEqualTo(saved.get(1).getStreamKey());
   }
 
   @Test
@@ -321,6 +320,12 @@ class LiveStreamServiceImplTest {
     }
     verify(connections, never()).increaseDisconnectCount(any());
     verifyNoInteractions(liveCommandService);
+  }
+
+  private List<LiveStream> savedStreams() {
+    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
+    verify(repository, atLeastOnce()).save(captor.capture());
+    return captor.getAllValues();
   }
 
   private UUID givenStream(boolean connected) {

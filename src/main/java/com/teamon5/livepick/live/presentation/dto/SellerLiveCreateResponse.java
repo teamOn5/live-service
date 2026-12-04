@@ -11,16 +11,13 @@ public record SellerLiveCreateResponse(
     UUID liveId,
     LiveStatus status,
     OffsetDateTime scheduledStartAt,
-    OffsetDateTime autoCancelAt,
-    String streamKey,
-    String ingestUrl) {
+    OffsetDateTime autoCancelAt) {
 
   private static final ZoneId LIVE_ZONE = ZoneId.of("Asia/Seoul");
 
   public static SellerLiveCreateResponse from(LiveCreateResult result) {
     return new SellerLiveCreateResponse(result.liveId(), result.status(),
-        toOffset(result.scheduledStartAt()), toOffset(result.autoCancelAt()),
-        result.streamKey(), result.ingestUrl());
+        toOffset(result.scheduledStartAt()), toOffset(result.autoCancelAt()));
   }
 
   private static OffsetDateTime toOffset(LocalDateTime time) {

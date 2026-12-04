@@ -7,7 +7,6 @@ import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
-import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
 import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
 import com.teamon5.livepick.livestream.domain.model.LiveStream;
@@ -40,11 +39,9 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   private final LiveCommandService liveCommandService;
 
   @Override
-  public LiveStreamResult create(UUID liveUuid) {
-    LiveStream stream = LiveStream.create(liveUuid, generateStreamKey(),
-        liveStreamProperties.ingestUrl(), playbackUrl(liveUuid), null);
-    liveStreamRepository.save(stream);
-    return new LiveStreamResult(stream.getStreamKey(), stream.getIngestUrl());
+  public void create(UUID liveUuid) {
+    liveStreamRepository.save(LiveStream.create(liveUuid, generateStreamKey(),
+        liveStreamProperties.ingestUrl(), playbackUrl(liveUuid), null));
   }
 
   @Override

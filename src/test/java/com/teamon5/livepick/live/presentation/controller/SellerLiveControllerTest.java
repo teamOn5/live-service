@@ -66,19 +66,19 @@ class SellerLiveControllerTest {
       .standaloneSetup(new SellerLiveController(service, liveCreateFacade)).build();
 
   @Test
-  void 라이브를_생성하면_201과_송출_정보를_응답한다() throws Exception {
+  void 라이브를_생성하면_201과_방송_정보를_응답하고_송출_정보는_응답하지_않는다() throws Exception {
     UUID liveId = UUID.randomUUID();
     LocalDateTime start = LocalDateTime.of(2099, 12, 1, 20, 0);
     when(liveCreateFacade.create(any())).thenReturn(new LiveCreateResult(liveId,
-        LiveStatus.CREATED, start, start.plusMinutes(10), "sk_abc", "rtmps://ingest/live"));
+        LiveStatus.CREATED, start, start.plusMinutes(10)));
 
     mockMvc.perform(createRequest(CREATE_BODY).file(image("hostProfileImages"))
             .header("X-User-Id", USER_ID))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.data.liveId").value(liveId.toString()))
         .andExpect(jsonPath("$.data.status").value("CREATED"))
-        .andExpect(jsonPath("$.data.streamKey").value("sk_abc"))
-        .andExpect(jsonPath("$.data.ingestUrl").value("rtmps://ingest/live"));
+        .andExpect(jsonPath("$.data.streamKey").doesNotExist())
+        .andExpect(jsonPath("$.data.ingestUrl").doesNotExist());
 
     ArgumentCaptor<LiveCreateCommand> captor = ArgumentCaptor.forClass(LiveCreateCommand.class);
     verify(liveCreateFacade).create(captor.capture());
