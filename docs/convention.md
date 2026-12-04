@@ -119,5 +119,15 @@
 
 ## 영상 (Nginx-RTMP)
 
-- RTMPS 송출 수신과 HLS 재생은 Nginx-RTMP가 담당하며, 설정은 이 저장소에서 관리하지 않는다.
-- Spring Boot는 영상 스트림을 처리하지 않는다. Nginx-RTMP와 연동(송출 인증 콜백, HLS URL 구성 등)이 필요하면 개발자에게 방식을 확인한다.
+- RTMPS 송출 수신과 HLS 재생은 Nginx-RTMP가 담당한다. 로컬 개발용 설정만 이 저장소의 `nginx/`(Dockerfile, nginx.conf)와 `docker-compose-local.yml`에서 관리하며, 로컬은 RTMP(TLS 없음)로 받는다. 이미지는 `auth_request` 모듈을 넣기 위해 nginx + nginx-rtmp-module을 직접 빌드한다.
+- Spring Boot는 영상 스트림을 처리하지 않는다. 연동은 아래뿐이며, 그 밖의 연동이 필요하면 개발자에게 방식을 확인한다.
+  - 송출 콜백(LIVE-14): Nginx-RTMP `live` application의 `on_publish`·`on_publish_done`이 `POST /internal/v1/stream-callbacks?token={callback-token}`을 호출하고, form의 `call`(`publish`/`publish_done`)로 나눈다. 토큰이 다르면 403이다.
+  - 송출 시작(`call=publish`): 송출 키가 있고 라이브가 CREATED·RUNNING·PAUSED면 PAUSED는 RUNNING으로 되돌리고, `302 Location: {relay-url}/{liveUuid}`로 응답한다. Nginx-RTMP는 그 주소(`show` application)로 중계해 HLS를 만든다. Nginx-RTMP는 응답 본문을 읽지 않으므로 이 응답만 `ApiResponse` 대신 리다이렉트로 한다.
+  - 송출 종료(`call=publish_done`): RUNNING이면 Redis `live:stream:disconnect-count:{liveUuid}`를 `INCR`하고 PAUSED로 바꾸며, 누적 3번째 끊김이면 TERMINATED(`DISCONNECTED`)로 종료한다. 재접속해도 횟수는 초기화하지 않는다.
+  - 송출 유지(`call=update_publish`): `on_update`가 30초(`notify_update_timeout`)마다 호출한다. 송출 연결 기록의 TTL을 늘리고, 종료·취소된 라이브면 409로 응답해 Nginx-RTMP가 송출을 끊게 한다.
+  - 송출 연결 여부는 Redis `live:stream:ingest-connected:{liveUuid}`(TTL 90초)에 두고 송출 시작·유지에서 쓰고 송출 종료에서 지운다. `on_publish_done`이 빠져도 90초 뒤 미연결이 된다. 끊김 횟수 키는 TTL 24시간이다.
+  - 송출 점검 통과 기록은 `live_streams.ingest_checked_at`에 처음 송출된 시각으로 남긴다. 자동 취소(예정 시작 + 10분)에서 한 번도 송출하지 않은 라이브만 취소하고, 점검을 통과한 라이브는 대기시키는 기준이다.
+  - 사전 점검(`GET /api/v1/seller/lives/{liveId}/preflight`)은 종료·취소된 라이브면 409(`LIVE4098`)다. `ingestConnected`가 위 Redis 값이다.
+  - 상태 전이는 `LiveEntity`의 `@Version`으로 한쪽만 성공시키고, 버전 충돌은 `LIVE4091`(409)로 바꾼다.
+  - 판매자 미리보기 주소: `{preview-playback-url}/{liveUuid}.m3u8`. 사전 점검은 방송 시작 전(CREATED)이면 송출 연결과 관계없이 이 주소를 주고, 방송 시작 뒤에는 송출이 연결됐을 때만 준다. 시청자 재생 주소와 같은 HLS 파일을 Nginx HTTP 경로만 나눠 제공한다(`/preview/hls`, `/hls`). `/preview/hls`는 `.m3u8`·`.ts` 요청마다 `auth_request`로 `GET /internal/v1/lives/preview-auth`를 호출해 `X-User-Id`가 라이브 쇼핑몰 관리자인지 확인한다. `auth_request`는 401·403 외의 실패 응답을 500으로 바꾸므로 이 API는 거절을 401·403으로만 한다. 시청자 경로(`/hls`)의 RUNNING 확인은 아직 없다.
+  - 재생 주소: `{playback-url}/{liveUuid}.m3u8`. 송출 키가 재생 주소에 드러나지 않게 방송 ID를 쓴다. `on_publish`에 이름만 돌려주는 리다이렉트는 HLS 파일 이름에 반영되지 않아(nginx-rtmp 1.2.2 확인) `rtmp://` 중계를 쓴다.
