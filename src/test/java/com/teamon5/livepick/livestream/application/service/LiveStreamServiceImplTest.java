@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,7 +16,9 @@ import com.msa.common.core.error.CommonErrorCode;
 import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
+import com.teamon5.livepick.live.application.service.ShopPermissionService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
 import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
@@ -33,17 +36,19 @@ class LiveStreamServiceImplTest {
 
   private static final LocalDateTime FUTURE = LocalDateTime.of(2099, 12, 1, 20, 0);
   private static final LocalDateTime PAST = LocalDateTime.of(2000, 1, 1, 20, 0);
-  private static final UUID SHOP_ID = UUID.randomUUID();
   private static final String TOKEN = "callback-token";
+  private static final UUID SHOP_ID = UUID.randomUUID();
+  private static final UUID USER_ID = UUID.randomUUID();
 
   private final LiveStreamRepository repository = mock(LiveStreamRepository.class);
   private final IngestConnectionRepository connections = mock(IngestConnectionRepository.class);
   private final LiveQueryService liveQueryService = mock(LiveQueryService.class);
   private final LiveCommandService liveCommandService = mock(LiveCommandService.class);
+  private final ShopPermissionService shopPermissionService = mock(ShopPermissionService.class);
   private final LiveStreamService service = new LiveStreamServiceImpl(repository, connections,
       new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",
           "https://play/preview/hls", "rtmp://relay/show", TOKEN),
-      liveQueryService, liveCommandService);
+      liveQueryService, liveCommandService, shopPermissionService);
 
   @Test
   void 송출_키를_발급하고_설정된_송출_주소와_함께_저장한다() {
@@ -150,7 +155,9 @@ class LiveStreamServiceImplTest {
   void 방송_대기가_아닌_라이브는_시작할_수_없다() {
     UUID liveUuid = givenStream(true);
 
-    assertThat(service.preflight(live(liveUuid, LiveStatus.RUNNING, PAST)).canStart()).isFalse();
+    LivePreflightResult result = service.preflight(live(liveUuid, LiveStatus.RUNNING, PAST));
+
+    assertThat(result.canStart()).isFalse();
   }
 
   @Test
@@ -212,6 +219,26 @@ class LiveStreamServiceImplTest {
   }
 
   @Test
+  void 송출_중_주기_콜백이_오면_연결_기록을_다시_저장해_TTL을_늘린다() {
+    UUID liveUuid = givenKey(LiveStatus.RUNNING);
+
+    service.keepPublish(TOKEN, "sk_abc");
+
+    verify(connections).connect(liveUuid);
+    verifyNoInteractions(liveCommandService);
+  }
+
+  @Test
+  void 송출_중에_라이브가_종료되면_주기_콜백을_거절해_송출을_끊는다() {
+    givenKey(LiveStatus.TERMINATED);
+
+    assertThatThrownBy(() -> service.keepPublish(TOKEN, "sk_abc"))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveStreamErrorCode.LIVE_NOT_PUBLISHABLE);
+    verify(connections, never()).connect(any());
+  }
+
+  @Test
   void 일시_정지된_라이브에_다시_송출되면_방송_중으로_되돌린다() {
     UUID liveUuid = givenKey(LiveStatus.PAUSED);
 
@@ -250,38 +277,10 @@ class LiveStreamServiceImplTest {
       assertThatThrownBy(() -> service.authorizePublish(token, "sk_abc"))
           .isInstanceOf(BusinessException.class)
           .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+      assertThatThrownBy(() -> service.endPublish(token, "sk_abc"))
+          .isInstanceOf(BusinessException.class)
+          .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
     }
-    verifyNoInteractions(repository, connections);
-  }
-
-  @Test
-  void 송출_중_주기_콜백이_오면_연결_기록을_다시_저장해_TTL을_늘린다() {
-    UUID liveUuid = givenKey(LiveStatus.RUNNING);
-
-    service.keepPublish(TOKEN, "sk_abc");
-
-    verify(connections).connect(liveUuid);
-    verifyNoInteractions(liveCommandService);
-  }
-
-  @Test
-  void 송출_중에_라이브가_종료되면_주기_콜백을_거절해_송출을_끊는다() {
-    givenKey(LiveStatus.TERMINATED);
-
-    assertThatThrownBy(() -> service.keepPublish(TOKEN, "sk_abc"))
-        .isInstanceOf(BusinessException.class)
-        .extracting("errorCode").isEqualTo(LiveStreamErrorCode.LIVE_NOT_PUBLISHABLE);
-    verify(connections, never()).connect(any());
-  }
-
-  @Test
-  void 유지_종료_콜백도_토큰이_다르면_403() {
-    assertThatThrownBy(() -> service.keepPublish("wrong-token", "sk_abc"))
-        .isInstanceOf(BusinessException.class)
-        .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
-    assertThatThrownBy(() -> service.endPublish(null, "sk_abc"))
-        .isInstanceOf(BusinessException.class)
-        .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
     verifyNoInteractions(repository, connections);
   }
 
@@ -322,16 +321,66 @@ class LiveStreamServiceImplTest {
     verifyNoInteractions(liveCommandService);
   }
 
-  private List<LiveStream> savedStreams() {
-    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
-    verify(repository, atLeastOnce()).save(captor.capture());
-    return captor.getAllValues();
+  @Test
+  void 미리보기는_라이브_쇼핑몰의_관리자면_허용한다() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveQueryService.getShopLive(liveUuid))
+        .thenReturn(new ShopLiveResult(liveUuid, SHOP_ID, LiveStatus.CREATED, FUTURE, false));
+
+    service.authorizePreview("/preview/hls/" + liveUuid + "-3.ts", USER_ID);
+
+    verify(shopPermissionService).validateWritable(SHOP_ID, USER_ID);
+  }
+
+  @Test
+  void 미리보기는_쇼핑몰_관리자가_아니면_403() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveQueryService.getShopLive(liveUuid))
+        .thenReturn(new ShopLiveResult(liveUuid, SHOP_ID, LiveStatus.CREATED, FUTURE, false));
+    doThrow(new BusinessException(CommonErrorCode.FORBIDDEN))
+        .when(shopPermissionService).validateWritable(SHOP_ID, USER_ID);
+
+    assertThatThrownBy(() -> service.authorizePreview("/preview/hls/" + liveUuid + ".m3u8",
+        USER_ID))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+  }
+
+  @Test
+  void 미리보기는_사용자_ID가_없으면_401() {
+    assertThatThrownBy(() -> service.authorizePreview("/preview/hls/x.m3u8", null))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.UNAUTHORIZED);
+    verifyNoInteractions(liveQueryService, shopPermissionService);
+  }
+
+  @Test
+  void 미리보기_경로가_잘못됐거나_없는_라이브면_403() {
+    UUID missing = UUID.randomUUID();
+    when(liveQueryService.getShopLive(missing))
+        .thenThrow(new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+
+    for (String uri : new String[] {"/preview/hls/not-a-live.m3u8", "/hls/" + missing + ".m3u8",
+        "/preview/hls/" + missing + ".m3u8", null}) {
+      assertThatThrownBy(() -> service.authorizePreview(uri, USER_ID))
+          .as(String.valueOf(uri))
+          .isInstanceOf(BusinessException.class)
+          .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+    }
+    verifyNoInteractions(shopPermissionService);
   }
 
   private UUID givenStream(boolean connected) {
     UUID liveUuid = UUID.randomUUID();
-    when(repository.findByLiveUuid(liveUuid)).thenReturn(Optional.of(stream(liveUuid, null)));
+    when(repository.findByLiveUuid(liveUuid)).thenReturn(Optional.of(stream(liveUuid)));
     when(connections.isConnected(liveUuid)).thenReturn(connected);
+    return liveUuid;
+  }
+
+  private UUID givenKey(LiveStatus status) {
+    UUID liveUuid = UUID.randomUUID();
+    when(repository.findByStreamKey("sk_abc")).thenReturn(Optional.of(stream(liveUuid)));
+    when(liveQueryService.getStatus(liveUuid)).thenReturn(status);
     return liveUuid;
   }
 
@@ -339,11 +388,14 @@ class LiveStreamServiceImplTest {
     return new ShopLiveResult(liveUuid, SHOP_ID, status, scheduledStartAt, false);
   }
 
-  private UUID givenKey(LiveStatus status) {
-    UUID liveUuid = UUID.randomUUID();
-    when(repository.findByStreamKey("sk_abc")).thenReturn(Optional.of(stream(liveUuid, null)));
-    when(liveQueryService.getStatus(liveUuid)).thenReturn(status);
-    return liveUuid;
+  private List<LiveStream> savedStreams() {
+    ArgumentCaptor<LiveStream> captor = ArgumentCaptor.forClass(LiveStream.class);
+    verify(repository, atLeastOnce()).save(captor.capture());
+    return captor.getAllValues();
+  }
+
+  private LiveStream stream(UUID liveUuid) {
+    return stream(liveUuid, null);
   }
 
   private LiveStream stream(UUID liveUuid, LocalDateTime ingestCheckedAt) {
