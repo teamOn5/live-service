@@ -12,9 +12,9 @@ rtmp {
     application live {
       live on;
       record off;
-      on_publish http://host.docker.internal:8081/internal/v1/stream-callbacks?token=local-callback-token;
-      on_publish_done http://host.docker.internal:8081/internal/v1/stream-callbacks?token=local-callback-token;
-      on_update http://host.docker.internal:8081/internal/v1/stream-callbacks?token=local-callback-token;
+      on_publish http://__SPRING_UPSTREAM__/internal/v1/stream-callbacks?token=__CALLBACK_TOKEN__;
+      on_publish_done http://__SPRING_UPSTREAM__/internal/v1/stream-callbacks?token=__CALLBACK_TOKEN__;
+      on_update http://__SPRING_UPSTREAM__/internal/v1/stream-callbacks?token=__CALLBACK_TOKEN__;
       notify_update_timeout 30s;    }
 
     application show {
@@ -52,6 +52,13 @@ http {
     }
 
     location /preview/hls/ {
+      if ($request_method = OPTIONS) {
+        add_header Access-Control-Allow-Origin * always;
+        add_header Access-Control-Allow-Methods "GET, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "X-User-Id" always;
+        add_header Access-Control-Max-Age 600 always;
+        return 204;
+      }
       auth_request /_auth/preview;
       types {
         application/vnd.apple.mpegurl m3u8;
@@ -64,7 +71,7 @@ http {
 
     location = /_auth/preview {
       internal;
-      proxy_pass http://host.docker.internal:8081/internal/v1/lives/preview-auth;
+      proxy_pass http://__SPRING_UPSTREAM__/internal/v1/lives/preview-auth;
       proxy_pass_request_body off;
       proxy_set_header Content-Length "";
       proxy_set_header X-Original-URI $request_uri;
@@ -75,7 +82,7 @@ http {
     }
 
     location /api/ {
-      proxy_pass http://host.docker.internal:8081;
+      proxy_pass http://__SPRING_UPSTREAM__;
     }
   }
 }
