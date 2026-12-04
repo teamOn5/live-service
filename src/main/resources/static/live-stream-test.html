@@ -64,6 +64,8 @@
   <p class="muted">생성 응답에는 송출 정보가 없다. 사전 점검 API로 받아 온다.
     설정 &gt; 방송 &gt; 서비스 "사용자 지정"에 서버와 스트림 키를 넣고 방송을 시작한다.</p>
   <label><span>방송 ID</span><input id="liveId"></label>
+  <label><span>요청 사용자 ID</span><input id="preflightUserId" placeholder="X-User-Id 헤더로 전송할 UUID"></label>
+  <p class="muted">사전 점검 API 요청에 X-User-Id 헤더로 전송할 값이다. 위 라이브 생성의 사용자 ID와 별도로 변경할 수 있다.</p>
   <button id="preflight">사전 점검</button>
   <pre id="preflightLog" hidden></pre>
   <dl>
@@ -90,6 +92,10 @@
   let retryTimer;
 
   $('shopId').value = crypto.randomUUID();
+  $('preflightUserId').value = $('userId').value;
+  $('userId').addEventListener('input', () => {
+    $('preflightUserId').value = $('userId').value;
+  });
   $('scheduledStartAt').value = kstLocalAfter(5);
   $('scheduledEndAt').value = kstLocalAfter(65);
   showAutoCancel();
@@ -178,8 +184,15 @@
   }
 
   async function preflight() {
-    const url = `/api/v1/seller/lives/${$('liveId').value}/preflight`;
-    const body = await call(url, 'preflightLog', { headers: { 'X-User-Id': $('userId').value } });
+    const liveId = $('liveId').value.trim();
+    const userId = $('preflightUserId').value.trim();
+    if (!liveId) throw new Error('방송 ID를 입력해 주세요.');
+    if (!userId) throw new Error('요청 사용자 ID를 입력해 주세요.');
+
+    const url = `/api/v1/seller/lives/${liveId}/preflight`;
+    const body = await call(url, 'preflightLog', {
+      headers: { 'X-User-Id': userId }
+    });
     if (!body) return;
 
     const stream = body.data;
@@ -198,6 +211,9 @@
     const body = await res.json().catch(() => null);
     $(logId).hidden = false;
     $(logId).textContent = `${res.status}\n${JSON.stringify(body, null, 2)}`;
+    if (options.headers) {
+      $(logId).textContent += `\n\n보낸 headers:\n${JSON.stringify(options.headers, null, 2)}`;
+    }
     if (options.body instanceof FormData) {
       const request = await options.body.get('request').text();
       $(logId).textContent += `\n\n보낸 request:\n${JSON.stringify(JSON.parse(request), null, 2)}`;
