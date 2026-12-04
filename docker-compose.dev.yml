@@ -30,4 +30,26 @@ services:
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
       - EUREKA_INSTANCE_IP_ADDRESS=192.168.10.141
       - EUREKA_INSTANCE_NON_SECURE_PORT=8100
+      - LIVE_STREAM_INGEST_URL=${LIVE_STREAM_INGEST_URL}
+      - LIVE_STREAM_PLAYBACK_URL=${LIVE_STREAM_PLAYBACK_URL}
+      - LIVE_STREAM_PREVIEW_PLAYBACK_URL=${LIVE_STREAM_PREVIEW_PLAYBACK_URL}
+      - LIVE_STREAM_CALLBACK_TOKEN=${LIVE_STREAM_CALLBACK_TOKEN}
+    restart: always
+
+  nginx-rtmp:
+    container_name: app-nginx-rtmp-dev
+    build: ./nginx
+    depends_on:
+      - live-service
+    ports:
+      - "1935:1935"
+      - "8088:8080"
+    networks:
+      - spharos
+    environment:
+      SPRING_UPSTREAM: live-service:8080
+      LIVE_STREAM_CALLBACK_TOKEN: ${LIVE_STREAM_CALLBACK_TOKEN}
+    command: ["sh", "-c", "sed -e \"s|__SPRING_UPSTREAM__|$$SPRING_UPSTREAM|g\" -e \"s|__CALLBACK_TOKEN__|$$LIVE_STREAM_CALLBACK_TOKEN|g\" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
+    volumes:
+      - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
     restart: always

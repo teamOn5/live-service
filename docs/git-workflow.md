@@ -97,4 +97,4 @@ PR 하나는 아래 두 조건을 모두 지킨다.
 | `deploy-prod.yml` | `main` push | bootJar 빌드 → Docker 이미지 push → EC2 배포 |
 
 - `main`에 push되면 운영 배포가 실행된다. 배포하지 않을 커밋을 `main`에 올릴 때는 메시지에 `[skip ci]`를 붙인다.
-- 운영 배포용 compose는 이 저장소의 `docker-compose.prod.yml`로 관리한다. 개발 서버 배포용 compose는 인프라 저장소에서 통합 관리한다.
+- 운영 배포용 compose는 이 저장소의 `docker-compose.prod.yml`로 관리한다. 개발 서버 배포용 compose(`docker-compose.dev.yml`)도 이 저장소에서 관리한다.
