@@ -1,0 +1,37 @@
+package com.teamon5.livepick.livestream.presentation.controller.docs;
+
+import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.livestream.presentation.dto.SellerLivePreflightResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+
+@Tag(name = "판매자 라이브 송출", description = "판매자 라이브 송출 API")
+public interface SellerLiveStreamControllerDocs {
+
+  @Operation(summary = "송출 사전 점검",
+      description = "방송 시작 전에 OBS에 넣을 송출 주소(ingestUrl)와 송출 키(streamKey), "
+          + "송출 연결 여부, 방송 시작 가능 여부와 막는 사유(SHOP_SUSPENDED, "
+          + "BEFORE_SCHEDULED_START, INGEST_NOT_CONNECTED)를 조회한다. 판매자 미리보기 주소"
+          + "(previewPlaybackUrl)는 방송 시작 전(CREATED)이면 송출 연결과 관계없이 주고, 방송 시작 "
+          + "뒤에는 송출이 연결됐을 때만 준다. "
+          + "송출 키를 돌려주므로 라이브 쇼핑몰의 관리자만 조회할 수 있다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "조회 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "ID 형식 오류, X-User-Id 헤더 누락"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "라이브 쇼핑몰의 관리자가 아님"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "라이브 또는 송출 정보가 없음"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "종료·취소된 라이브")
+  })
+  ResponseEntity<ApiResponse<SellerLivePreflightResponse>> getPreflight(
+      @Parameter(description = "라이브 ID") UUID liveId,
+      @Parameter(description = "요청한 사용자 ID") UUID userId);
+}

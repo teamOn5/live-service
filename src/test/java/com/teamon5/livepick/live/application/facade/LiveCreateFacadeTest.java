@@ -26,7 +26,6 @@ import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
 import com.teamon5.livepick.liveproduct.application.service.LiveProductService;
 import com.teamon5.livepick.liveproduct.domain.exception.LiveProductErrorCode;
-import com.teamon5.livepick.livestream.application.dto.LiveStreamResult;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import com.teamon5.livepick.media.application.dto.ImageUpload;
 import com.teamon5.livepick.media.application.service.MediaCommandService;
@@ -78,15 +77,13 @@ class LiveCreateFacadeTest {
     when(mediaCommandService.createImages(List.of(THUMBNAIL))).thenReturn(List.of(1L));
     when(mediaCommandService.createImages(List.of(HOST_IMAGE))).thenReturn(List.of(2L));
     when(liveCommandService.create(command, 1L, List.of(2L))).thenReturn(live);
-    when(liveStreamService.create(live.getLiveUuid()))
-        .thenReturn(new LiveStreamResult("sk_abc", "rtmps://ingest/live"));
 
     LiveCreateResult result = facade.create(command);
 
     assertThat(result.liveId()).isEqualTo(live.getLiveUuid());
     assertThat(result.status()).isEqualTo(LiveStatus.CREATED);
     assertThat(result.autoCancelAt()).isEqualTo(live.getScheduledStartAt().plusMinutes(10));
-    assertThat(result.streamKey()).isEqualTo("sk_abc");
+    verify(liveStreamService).create(live.getLiveUuid());
     verify(liveProductService).register(live.getLiveUuid(), command.products(), NOW);
     verify(liveCouponService).register(live.getLiveUuid(), command.couponIds(), NOW);
   }
@@ -96,8 +93,6 @@ class LiveCreateFacadeTest {
     LiveCreateCommand command = command();
     when(mediaCommandService.createImages(any())).thenReturn(List.of(1L));
     when(liveCommandService.create(any(), any(), any())).thenReturn(live());
-    when(liveStreamService.create(any()))
-        .thenReturn(new LiveStreamResult("sk_abc", "rtmps://ingest/live"));
 
     facade.create(command);
 
@@ -125,8 +120,6 @@ class LiveCreateFacadeTest {
       assertThat(lock.locking).isTrue();
       return live();
     });
-    when(liveStreamService.create(any()))
-        .thenReturn(new LiveStreamResult("sk_abc", "rtmps://ingest/live"));
 
     facade.create(command());
 

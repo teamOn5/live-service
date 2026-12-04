@@ -24,7 +24,8 @@ public interface SellerLiveControllerDocs {
   @Operation(summary = "라이브 생성",
       description = "multipart/form-data로 방송 정보(request), 썸네일(thumbnail), 호스트 사진"
           + "(hostProfileImages)을 함께 받는다. 호스트의 profileImageIndex는 hostProfileImages의 "
-          + "순번이다. 방송 정보와 상품·쿠폰 ID를 저장하고 송출 키를 발급한다.")
+          + "순번이다. 방송 정보와 상품·쿠폰 ID를 저장하고 송출 키를 발급한다. "
+          + "송출 키와 송출·재생 주소는 응답하지 않고 송출 사전 점검 API로 조회한다.")
   @ApiResponses({
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201",
           description = "생성 성공"),
