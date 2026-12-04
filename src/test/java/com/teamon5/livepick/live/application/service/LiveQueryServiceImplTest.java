@@ -14,14 +14,17 @@ import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.LiveListResult;
 import com.teamon5.livepick.live.application.dto.LiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.LiveSummary;
+import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveScope;
 import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.LiveStatusFilter;
+import com.teamon5.livepick.live.domain.enums.ShopStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
+import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
@@ -184,16 +187,6 @@ class LiveQueryServiceImplTest {
   }
 
   @Test
-  void 방송_대기_확인은_라이브가_없거나_삭제됐으면_404() {
-    UUID liveUuid = UUID.randomUUID();
-    when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.empty());
-
-    assertThatThrownBy(() -> service.isWaiting(liveUuid))
-        .isInstanceOf(BusinessException.class)
-        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
-  }
-
-  @Test
   void 상태는_MySQL_라이브_상태로_돌려준다() {
     UUID liveUuid = UUID.randomUUID();
     when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.of(LiveStatus.PAUSED));
@@ -207,6 +200,62 @@ class LiveQueryServiceImplTest {
     when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.getStatus(liveUuid))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  @Test
+  void 라이브의_쇼핑몰과_상태와_예정_시작_시각을_돌려준다() {
+    UUID shopId = UUID.randomUUID();
+    Live live = shopLive(shopId);
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+    when(liveReadRepository.findById(live.getLiveUuid())).thenReturn(Optional.empty());
+
+    ShopLiveResult result = service.getShopLive(live.getLiveUuid());
+
+    assertThat(result.liveId()).isEqualTo(live.getLiveUuid());
+    assertThat(result.shopId()).isEqualTo(shopId);
+    assertThat(result.status()).isEqualTo(LiveStatus.CREATED);
+    assertThat(result.scheduledStartAt()).isEqualTo(LocalDateTime.of(2099, 12, 1, 20, 0));
+    assertThat(result.shopSuspended()).isFalse();
+  }
+
+  @Test
+  void 읽기_모델의_쇼핑몰이_INACTIVE면_정지된_쇼핑몰로_본다() {
+    Live live = shopLive(UUID.randomUUID());
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+    when(liveReadRepository.findById(live.getLiveUuid()))
+        .thenReturn(Optional.of(liveWithShop(ShopStatus.INACTIVE)));
+
+    assertThat(service.getShopLive(live.getLiveUuid()).shopSuspended()).isTrue();
+  }
+
+  @Test
+  void 읽기_모델의_쇼핑몰이_ACTIVE면_정지되지_않은_것으로_본다() {
+    Live live = shopLive(UUID.randomUUID());
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+    when(liveReadRepository.findById(live.getLiveUuid()))
+        .thenReturn(Optional.of(liveWithShop(ShopStatus.ACTIVE)));
+
+    assertThat(service.getShopLive(live.getLiveUuid()).shopSuspended()).isFalse();
+  }
+
+  @Test
+  void 쇼핑몰_라이브_조회는_라이브가_없으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getShopLive(liveUuid))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  @Test
+  void 방송_대기_확인은_라이브가_없거나_삭제됐으면_404() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveRepository.findStatusByLiveUuid(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.isWaiting(liveUuid))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
   }
@@ -256,6 +305,21 @@ class LiveQueryServiceImplTest {
     return Live.create(shopId, USER_ID, LiveCategory.FASHION, 1L, "겨울 니트", null,
         LocalDateTime.of(2026, 12, 2, 10, 0), LocalDateTime.of(2026, 12, 2, 11, 0),
         LocalDateTime.of(2026, 12, 1, 9, 0));
+  }
+
+  private Live shopLive(UUID shopId) {
+    LocalDateTime start = LocalDateTime.of(2099, 12, 1, 20, 0);
+    return Live.create(shopId, USER_ID, LiveCategory.FASHION, 1L, "겨울 니트", null, start,
+        start.plusHours(1), LocalDateTime.of(2099, 12, 1, 9, 0));
+  }
+
+  private LiveReadModel liveWithShop(ShopStatus shopStatus) {
+    Instant now = Instant.parse("2026-12-01T11:00:00Z");
+    return new LiveReadModel(UUID.randomUUID(), LiveStatus.CREATED, null, null, "겨울 니트", null,
+        null, LiveCategory.FASHION, List.of(), now, now.plusSeconds(3600), now.plusSeconds(600),
+        null, null, null, new Shop(UUID.randomUUID(), "니트샵", null, shopStatus), List.of(),
+        List.of(), List.of(), false, true, null, null, null, null, null, 0L, 0L, false, 0L, null,
+        now, now);
   }
 
   private LiveSearchCondition condition(UUID userId, LiveScope scope, LiveStatusFilter status,
