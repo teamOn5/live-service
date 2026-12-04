@@ -4,6 +4,7 @@ import com.teamon5.livepick.livestream.domain.model.LiveStream;
 import com.teamon5.livepick.livestream.domain.repository.LiveStreamRepository;
 import com.teamon5.livepick.livestream.infrastructure.mysql.mapper.LiveStreamEntityMapper;
 import com.teamon5.livepick.livestream.infrastructure.mysql.repository.LiveStreamJpaRepository;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -16,5 +17,11 @@ public class LiveStreamRepositoryImpl implements LiveStreamRepository {
   @Override
   public void save(LiveStream stream) {
     liveStreamJpaRepository.save(LiveStreamEntityMapper.toEntity(stream));
+  }
+
+  @Override
+  public Optional<LiveStream> findByStreamKey(String streamKey) {
+    return liveStreamJpaRepository.findByStreamKey(streamKey)
+        .map(LiveStreamEntityMapper::toDomain);
   }
 }
