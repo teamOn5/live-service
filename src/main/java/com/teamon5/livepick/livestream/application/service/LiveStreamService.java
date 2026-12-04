@@ -8,4 +8,8 @@ public interface LiveStreamService {
   LiveStreamResult create(UUID liveUuid);
 
   String authorizePublish(String callbackToken, String streamKey);
+
+  void keepPublish(String callbackToken, String streamKey);
+
+  void endPublish(String callbackToken, String streamKey);
 }

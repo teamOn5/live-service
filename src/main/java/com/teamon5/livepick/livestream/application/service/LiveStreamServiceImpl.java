@@ -28,6 +28,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   private static final ZoneId LIVE_ZONE = ZoneId.of("Asia/Seoul");
   private static final Set<LiveStatus> PUBLISHABLE_STATUSES =
       EnumSet.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
+  private static final int MAX_DISCONNECTS = 3;
 
   private final LiveStreamRepository liveStreamRepository;
   private final IngestConnectionRepository ingestConnectionRepository;
@@ -54,6 +55,26 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     recordIngestChecked(stream);
     ingestConnectionRepository.connect(liveUuid);
     return liveStreamProperties.relayUrl() + "/" + liveUuid;
+  }
+
+  // on_update 콜백. 송출 중이라는 신호로 연결 기록의 TTL을 늘린다.
+  // 4xx로 응답하면 Nginx-RTMP가 송출을 끊으므로, 그사이 종료·취소된 방송의 송출도 여기서 끊긴다.
+  @Override
+  public void keepPublish(String callbackToken, String streamKey) {
+    validateCallbackToken(callbackToken);
+    UUID liveUuid = findByStreamKey(streamKey).getLiveUuid();
+    validatePublishable(liveUuid);
+    ingestConnectionRepository.connect(liveUuid);
+  }
+
+  @Override
+  public void endPublish(String callbackToken, String streamKey) {
+    validateCallbackToken(callbackToken);
+    UUID liveUuid = findByStreamKey(streamKey).getLiveUuid();
+    ingestConnectionRepository.disconnect(liveUuid);
+    if (liveQueryService.getStatus(liveUuid) == LiveStatus.RUNNING) {
+      pauseOrEnd(liveUuid);
+    }
   }
 
   private void validateCallbackToken(String callbackToken) {
@@ -92,6 +113,15 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     if (status == LiveStatus.PAUSED) {
       liveCommandService.resume(liveUuid);
     }
+  }
+
+  // 재접속해도 끊김 횟수는 초기화하지 않는다. 방송 중 누적 3번째 끊김에서 종료한다.
+  private void pauseOrEnd(UUID liveUuid) {
+    if (ingestConnectionRepository.increaseDisconnectCount(liveUuid) >= MAX_DISCONNECTS) {
+      liveCommandService.endByDisconnect(liveUuid);
+      return;
+    }
+    liveCommandService.pause(liveUuid);
   }
 
   private String generateStreamKey() {

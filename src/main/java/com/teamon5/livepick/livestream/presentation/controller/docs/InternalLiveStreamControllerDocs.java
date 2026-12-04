@@ -1,5 +1,6 @@
 package com.teamon5.livepick.livestream.presentation.controller.docs;
 
+import com.msa.common.web.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -27,6 +28,39 @@ public interface InternalLiveStreamControllerDocs {
           description = "종료·취소된 라이브, 동시에 다른 상태 전이가 일어남")
   })
   ResponseEntity<Void> authorizePublish(
+      @Parameter(description = "내부 공유 토큰") String token,
+      @Parameter(description = "송출 키") String streamKey);
+
+  @Operation(summary = "송출 유지 콜백 (call=update_publish)",
+      description = "Nginx-RTMP on_update 콜백(30초마다). 송출 연결 기록의 TTL(90초)을 늘린다. "
+          + "종료·취소된 라이브면 409로 응답하고, Nginx-RTMP는 2xx가 아니면 송출을 끊는다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "송출 유지"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "내부 토큰 불일치"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "송출 키 또는 라이브가 없음"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "종료·취소된 라이브")
+  })
+  ResponseEntity<ApiResponse<Void>> keepPublish(
+      @Parameter(description = "내부 공유 토큰") String token,
+      @Parameter(description = "송출 키") String streamKey);
+
+  @Operation(summary = "송출 종료 콜백 (call=publish_done)",
+      description = "Nginx-RTMP on_publish_done 콜백. 송출 연결 기록을 지운다. 방송 중(RUNNING)이면 "
+          + "끊김 횟수를 늘리고 PAUSED로 바꾸며, 누적 3번째 끊김이면 TERMINATED(DISCONNECTED)로 "
+          + "종료한다. Nginx-RTMP는 이 응답 코드를 무시한다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "처리 완료"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "내부 토큰 불일치"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "송출 키가 없음")
+  })
+  ResponseEntity<ApiResponse<Void>> endPublish(
       @Parameter(description = "내부 공유 토큰") String token,
       @Parameter(description = "송출 키") String streamKey);
 }
