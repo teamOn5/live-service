@@ -1,0 +1,32 @@
+package com.teamon5.livepick.livestream.presentation.controller.docs;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+
+@Tag(name = "내부 - 라이브 송출", description = "Nginx-RTMP 콜백 API (Gateway 미노출)")
+public interface InternalLiveStreamControllerDocs {
+
+  @Operation(summary = "송출 시작 콜백 (call=publish)",
+      description = "Nginx-RTMP on_publish 콜백. form 본문의 name(송출 키)으로 방송을 찾는다. "
+          + "종료·취소된 라이브면 거절하고, PAUSED면 RUNNING으로 되돌린다. 송출 연결됨으로 기록하고 "
+          + "방송 ID 이름의 중계 주소를 Location으로 돌려준다. Nginx-RTMP는 2xx·3xx면 송출을 받고 "
+          + "4xx면 끊는다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "302",
+          description = "송출 허용, Location은 중계 주소"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "name 누락"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "내부 토큰 불일치"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "송출 키 또는 라이브가 없음"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "종료·취소된 라이브, 동시에 다른 상태 전이가 일어남")
+  })
+  ResponseEntity<Void> authorizePublish(
+      @Parameter(description = "내부 공유 토큰") String token,
+      @Parameter(description = "송출 키") String streamKey);
+}

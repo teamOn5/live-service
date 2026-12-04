@@ -6,4 +6,6 @@ import java.util.UUID;
 public interface LiveStreamService {
 
   LiveStreamResult create(UUID liveUuid);
+
+  String authorizePublish(String callbackToken, String streamKey);
 }
