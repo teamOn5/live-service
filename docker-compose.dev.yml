@@ -23,7 +23,7 @@ services:
       - SPRING_DATA_REDIS_PORT=6379
       - SPRING_DATA_REDIS_PASSWORD=redis1234
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
-      - SPRING_DATA_MONGODB_URI=${SPRING_DATA_MONGODB_URI:mongodb://mongo:27017/live_db}
+      - SPRING_DATA_MONGODB_URI=${SPRING_DATA_MONGODB_URI:-mongodb://mongo:27017/live_db}
       - AWS_S3_BUCKET=${AWS_S3_BUCKET:-livepick-dev-bucket}
       - AWS_S3_REGION=${AWS_S3_REGION:-ap-northeast-2}
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
