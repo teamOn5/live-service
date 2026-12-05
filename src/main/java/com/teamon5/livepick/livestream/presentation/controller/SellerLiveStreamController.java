@@ -3,6 +3,7 @@ package com.teamon5.livepick.livestream.presentation.controller;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livestream.application.facade.LivePreflightFacade;
+import com.teamon5.livepick.livestream.application.facade.LiveStartFacade;
 import com.teamon5.livepick.livestream.presentation.controller.docs.SellerLiveStreamControllerDocs;
 import com.teamon5.livepick.livestream.presentation.dto.SellerLivePreflightResponse;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SellerLiveStreamController implements SellerLiveStreamControllerDocs {
 
   private final LivePreflightFacade livePreflightFacade;
+  private final LiveStartFacade liveStartFacade;
 
   @Override
   @GetMapping("/preflight")
@@ -28,5 +31,14 @@ public class SellerLiveStreamController implements SellerLiveStreamControllerDoc
       @RequestHeader("X-User-Id") UUID userId) {
     return ApiResponses.ok(SellerLivePreflightResponse.from(
         livePreflightFacade.get(userId, liveId)));
+  }
+
+  @Override
+  @PostMapping("/start")
+  public ResponseEntity<ApiResponse<Void>> startLive(
+      @PathVariable UUID liveId,
+      @RequestHeader("X-User-Id") UUID userId) {
+    liveStartFacade.start(userId, liveId);
+    return ApiResponses.ok();
   }
 }
