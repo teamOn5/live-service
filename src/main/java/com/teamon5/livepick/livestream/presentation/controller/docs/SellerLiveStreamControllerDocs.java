@@ -34,4 +34,26 @@ public interface SellerLiveStreamControllerDocs {
   ResponseEntity<ApiResponse<SellerLivePreflightResponse>> getPreflight(
       @Parameter(description = "라이브 ID") UUID liveId,
       @Parameter(description = "요청한 사용자 ID") UUID userId);
+
+  @Operation(summary = "방송 시작",
+      description = "방송 대기(CREATED) 또는 준비됨(READY) 라이브를 방송 중(RUNNING)으로 바꾼다. "
+          + "시작 가능 조건은 사전 점검의 canStart와 같다: 쇼핑몰 정지가 아니고, 예정 시각이 지났고, "
+          + "송출이 연결돼 있어야 한다. 조건이 맞지 않거나 상태가 맞지 않으면 409다. "
+          + "쇼핑몰 관리자만 호출할 수 있다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "시작 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "ID 형식 오류, X-User-Id 헤더 누락"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "라이브 쇼핑몰의 관리자가 아님"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "라이브 또는 송출 정보가 없음"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "시작할 수 없는 상태이거나 시작 조건을 만족하지 않음 "
+              + "(예정 시각 전, 송출 미연결, 쇼핑몰 정지)")
+  })
+  ResponseEntity<ApiResponse<Void>> startLive(
+      @Parameter(description = "라이브 ID") UUID liveId,
+      @Parameter(description = "요청한 사용자 ID") UUID userId);
 }
