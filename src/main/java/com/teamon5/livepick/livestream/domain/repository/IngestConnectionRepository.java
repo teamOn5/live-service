@@ -11,4 +11,8 @@ public interface IngestConnectionRepository {
   boolean isConnected(UUID liveUuid);
 
   long increaseDisconnectCount(UUID liveUuid);
+
+  void markChecked(UUID liveUuid);
+
+  boolean isChecked(UUID liveUuid);
 }
