@@ -27,7 +27,7 @@ public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {
   boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
       LocalDateTime startAt, LocalDateTime endAt);
 
-  long countByShopIdAndStatusAndDeletedAtIsNull(UUID shopId, LiveStatus status);
+  long countByShopIdAndStatusInAndDeletedAtIsNull(UUID shopId, Collection<LiveStatus> statuses);
 
   @Query("""
       select count(l) from LiveEntity l

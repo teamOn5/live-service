@@ -59,9 +59,10 @@ class LiveRepositoryImplTest {
 
   @Test
   void 예정_라이브_개수는_삭제되지_않은_방송만_센다() {
-    when(liveJpaRepository.countByShopIdAndStatusAndDeletedAtIsNull(SHOP_ID,
-        LiveStatus.CREATED)).thenReturn(2L);
+    List<LiveStatus> waiting = List.of(LiveStatus.CREATED, LiveStatus.READY);
+    when(liveJpaRepository.countByShopIdAndStatusInAndDeletedAtIsNull(SHOP_ID, waiting))
+        .thenReturn(2L);
 
-    assertThat(repository.countByShopIdAndStatus(SHOP_ID, LiveStatus.CREATED)).isEqualTo(2L);
+    assertThat(repository.countByShopIdAndStatusIn(SHOP_ID, waiting)).isEqualTo(2L);
   }
 }

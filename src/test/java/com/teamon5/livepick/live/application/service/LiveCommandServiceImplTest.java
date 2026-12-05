@@ -69,7 +69,7 @@ class LiveCommandServiceImplTest {
     assertThatThrownBy(() -> service.validateCreatable(command))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.INVALID_LIVE_TITLE);
-    verify(liveRepository, never()).countByShopIdAndStatus(any(), any());
+    verify(liveRepository, never()).countByShopIdAndStatusIn(any(), any());
   }
 
   @Test
@@ -85,7 +85,8 @@ class LiveCommandServiceImplTest {
 
   @Test
   void 예정된_라이브가_이미_3개면_409() {
-    when(liveRepository.countByShopIdAndStatus(SHOP_ID, LiveStatus.CREATED)).thenReturn(3L);
+    when(liveRepository.countByShopIdAndStatusIn(SHOP_ID, List.of(LiveStatus.CREATED,
+        LiveStatus.READY))).thenReturn(3L);
 
     assertThatThrownBy(() -> service.validateCreatable(command()))
         .isInstanceOf(BusinessException.class)
@@ -103,6 +104,30 @@ class LiveCommandServiceImplTest {
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.DAILY_LIVE_LIMIT_EXCEEDED);
     verify(liveRepository, never()).save(any());
+  }
+
+  @Test
+  void 방송_대기_라이브를_준비됨으로_바꾼다() {
+    Live live = waitingLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.ready(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.READY);
+    verify(liveRepository).save(live);
+  }
+
+  @Test
+  void 준비됨_라이브를_방송_시작하면_방송_중이_된다() {
+    Live live = waitingLive();
+    live.ready(START.minusMinutes(1));
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.start(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.RUNNING);
+    assertThat(live.getStartedAt()).isNotNull();
+    verify(liveRepository).save(live);
   }
 
   @Test
@@ -171,6 +196,11 @@ class LiveCommandServiceImplTest {
     assertThatThrownBy(() -> service.pause(liveUuid))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+  }
+
+  private Live waitingLive() {
+    return Live.create(SHOP_ID, UUID.randomUUID(), LiveCategory.FASHION, 1L, "겨울 니트",
+        null, START, START.plusHours(1), START.minusHours(1));
   }
 
   private Live runningLive() {

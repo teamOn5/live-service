@@ -19,7 +19,8 @@ public record LiveListResponse(
     static StatusCountResponse from(Map<LiveStatus, Long> counts) {
       long live = counts.getOrDefault(LiveStatus.RUNNING, 0L)
           + counts.getOrDefault(LiveStatus.PAUSED, 0L);
-      long waiting = counts.getOrDefault(LiveStatus.CREATED, 0L);
+      long waiting = counts.getOrDefault(LiveStatus.CREATED, 0L)
+          + counts.getOrDefault(LiveStatus.READY, 0L);
       long ended = counts.getOrDefault(LiveStatus.TERMINATED, 0L);
       return new StatusCountResponse(live + waiting + ended, live, waiting, ended);
     }

@@ -76,8 +76,8 @@ class LiveQueryServiceImplTest {
     LiveReadModel other = live(LiveStatus.CREATED, 0L);
     when(liveReservationQueryService.findReservedLiveUuids(USER_ID))
         .thenReturn(Set.of(reserved.liveUuid()));
-    when(liveReadRepository.findViewerLives(List.of(LiveStatus.CREATED), LiveCategory.FASHION,
-        "니트", null, LiveSort.SCHEDULED, 0, 12))
+    when(liveReadRepository.findViewerLives(List.of(LiveStatus.CREATED, LiveStatus.READY),
+        LiveCategory.FASHION, "니트", null, LiveSort.SCHEDULED, 0, 12))
         .thenReturn(PageResult.of(List.of(reserved, other), 0, 12, 2));
 
     LiveListResult result = service.search(condition(USER_ID, LiveScope.ALL,
