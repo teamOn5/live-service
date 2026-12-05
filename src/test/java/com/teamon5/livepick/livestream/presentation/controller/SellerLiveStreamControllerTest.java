@@ -1,15 +1,18 @@
 package com.teamon5.livepick.livestream.presentation.controller;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
 import com.teamon5.livepick.livestream.application.facade.LivePreflightFacade;
+import com.teamon5.livepick.livestream.application.facade.LiveStartFacade;
 import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -22,10 +25,27 @@ class SellerLiveStreamControllerTest {
   private static final UUID USER_ID = UUID.randomUUID();
   private static final UUID LIVE_ID = UUID.randomUUID();
   private static final String PATH = "/api/v1/seller/lives/{liveId}/preflight";
+  private static final String START_PATH = "/api/v1/seller/lives/{liveId}/start";
 
   private final LivePreflightFacade facade = mock(LivePreflightFacade.class);
+  private final LiveStartFacade startFacade = mock(LiveStartFacade.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new SellerLiveStreamController(facade)).build();
+      MockMvcBuilders.standaloneSetup(new SellerLiveStreamController(facade, startFacade))
+          .build();
+
+  @Test
+  void 방송_시작은_200을_응답하고_시작_처리를_호출한다() throws Exception {
+    mockMvc.perform(post(START_PATH, LIVE_ID).header("X-User-Id", USER_ID))
+        .andExpect(status().isOk());
+    verify(startFacade).start(USER_ID, LIVE_ID);
+  }
+
+  @Test
+  void 방송_시작에서_X_User_Id_헤더가_없으면_400() throws Exception {
+    mockMvc.perform(post(START_PATH, LIVE_ID))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(startFacade);
+  }
 
   @Test
   void 송출_사전_점검은_200과_송출_정보를_한국_시간대로_응답한다() throws Exception {
