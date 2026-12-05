@@ -49,6 +49,12 @@ jobs:
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         env:
           SPRING_DATA_MONGODB_URI: ${{ secrets.SPRING_DATA_MONGODB_URI }}
+          LIVE_STREAM_INGEST_URL: ${{ secrets.LIVE_STREAM_INGEST_URL }}
+          LIVE_STREAM_PLAYBACK_URL: ${{ secrets.LIVE_STREAM_PLAYBACK_URL }}
+          LIVE_STREAM_PREVIEW_PLAYBACK_URL: ${{ secrets.LIVE_STREAM_PREVIEW_PLAYBACK_URL }}
+          LIVE_STREAM_CALLBACK_TOKEN: ${{ secrets.LIVE_STREAM_CALLBACK_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           docker rm -f app-live-service 2>$null
           docker compose -f docker-compose.dev.yml down --remove-orphans
