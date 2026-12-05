@@ -14,6 +14,7 @@ import com.teamon5.livepick.media.application.dto.ImageUpload;
 import com.teamon5.livepick.media.domain.enums.MediaType;
 import com.teamon5.livepick.media.domain.exception.MediaErrorCode;
 import com.teamon5.livepick.media.domain.model.Media;
+import com.teamon5.livepick.media.domain.model.MediaFile;
 import com.teamon5.livepick.media.domain.repository.MediaRepository;
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
@@ -145,8 +146,9 @@ class MediaCommandServiceImplTest {
     when(repository.save(any())).thenAnswer(invocation -> {
       Media media = invocation.getArgument(0);
       return Media.restore(ids.incrementAndGet(), media.getMediaUuid(), media.getMediaType(),
-          media.getFullPath(), media.getName(), media.getFileName(), media.getFileType(),
-          media.getFileSize(), media.getCreatedAt(), media.getUpdatedAt());
+          media.getPurpose(), media.getStatus(), media.getFullPath(), media.getName(),
+          new MediaFile(media.getFileName(), media.getFileType(), media.getFileSize()),
+          null, media.getCreatedAt(), media.getUpdatedAt());
     });
   }
 

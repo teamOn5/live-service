@@ -6,6 +6,8 @@ import com.teamon5.livepick.media.infrastructure.mysql.mapper.MediaEntityMapper;
 import com.teamon5.livepick.media.infrastructure.mysql.repository.MediaJpaRepository;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -25,5 +27,10 @@ public class MediaRepositoryImpl implements MediaRepository {
     return mediaJpaRepository.findAllById(ids).stream()
         .map(MediaEntityMapper::toDomain)
         .toList();
+  }
+
+  @Override
+  public Optional<Media> findByUploadId(UUID uploadId) {
+    return mediaJpaRepository.findByUploadId(uploadId).map(MediaEntityMapper::toDomain);
   }
 }
