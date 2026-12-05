@@ -127,11 +127,39 @@
       });
   }
 
-  function hosts(imageCount) {
+  function hosts(profileMediaIds) {
     return list('hosts').map((nickname, i) => ({
       nickname,
-      profileImageIndex: i < imageCount ? i : null
+      profileMediaId: profileMediaIds[i] ?? null
     }));
+  }
+
+  async function uploadImage(file) {
+    const issued = await call('/api/v1/media/upload-url', 'createLog', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value },
+      body: JSON.stringify({
+        originalFileName: file.name,
+        contentType: file.type,
+        fileSize: file.size,
+        purpose: 'LIVE_THUMBNAIL'
+      })
+    });
+    if (!issued) throw new Error('업로드 URL 발급 실패');
+
+    const put = await fetch(issued.data.uploadUrl, {
+      method: 'PUT',
+      headers: issued.data.requiredHeaders,
+      body: file
+    });
+    if (!put.ok) throw new Error(`S3 업로드 실패: ${put.status}`);
+
+    const done = await call(`/api/v1/media/${issued.data.uploadId}/complete`, 'createLog', {
+      method: 'POST',
+      headers: { 'X-User-Id': $('userId').value }
+    });
+    if (!done) throw new Error('업로드 완료 실패');
+    return done.data.mediaId;
   }
 
   function generatedThumbnail() {
@@ -145,32 +173,31 @@
   }
 
   async function createLive() {
-    const hostImages = [...$('hostImages').files];
+    const thumbnailFile = $('thumbnailFile').files[0]
+      ?? new File([await generatedThumbnail()], 'thumbnail.png', { type: 'image/png' });
+    const thumbnailMediaId = await uploadImage(thumbnailFile);
+    const hostMediaIds = [];
+    for (const file of [...$('hostImages').files]) {
+      hostMediaIds.push(await uploadImage(file));
+    }
+
     const request = {
       title: $('title').value,
       description: $('description').value || null,
       category: $('category').value,
       scheduledStartAt: toKst($('scheduledStartAt').value),
       scheduledEndAt: toKst($('scheduledEndAt').value),
-      hosts: hosts(hostImages.length),
+      thumbnailMediaId,
+      hosts: hosts(hostMediaIds),
       hashtags: list('hashtags'),
       products: products(),
       couponIds: list('couponIds')
     };
-    const form = new FormData();
-    form.append('request', new Blob([JSON.stringify(request)], { type: 'application/json' }));
-    const thumbnailFile = $('thumbnailFile').files[0];
-    if (thumbnailFile) {
-      form.append('thumbnail', thumbnailFile, thumbnailFile.name);
-    } else {
-      form.append('thumbnail', await generatedThumbnail(), 'thumbnail.png');
-    }
-    hostImages.forEach((file) => form.append('hostProfileImages', file, file.name));
 
     const body = await call(`/api/v1/seller/shops/${$('shopId').value}/lives`, 'createLog', {
       method: 'POST',
-      headers: { 'X-User-Id': $('userId').value },
-      body: form
+      headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value },
+      body: JSON.stringify(request)
     });
     if (!body) return;
     $('liveId').value = body.data.liveId;
@@ -198,10 +225,6 @@
     const body = await res.json().catch(() => null);
     $(logId).hidden = false;
     $(logId).textContent = `${res.status}\n${JSON.stringify(body, null, 2)}`;
-    if (options.body instanceof FormData) {
-      const request = await options.body.get('request').text();
-      $(logId).textContent += `\n\n보낸 request:\n${JSON.stringify(JSON.parse(request), null, 2)}`;
-    }
     return res.ok ? body : null;
   }
 

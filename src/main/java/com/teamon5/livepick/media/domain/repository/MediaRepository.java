@@ -12,5 +12,7 @@ public interface MediaRepository {
 
   List<Media> findAllById(Collection<Long> ids);
 
+  List<Media> findAllByMediaUuids(Collection<UUID> mediaUuids);
+
   Optional<Media> findByUploadId(UUID uploadId);
 }
