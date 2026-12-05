@@ -4,6 +4,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.infrastructure.mysql.entity.LiveEntity;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,6 +29,12 @@ public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {
       LocalDateTime startAt, LocalDateTime endAt);
 
   long countByShopIdAndStatusInAndDeletedAtIsNull(UUID shopId, Collection<LiveStatus> statuses);
+
+  @Query("""
+      select l.liveUuid from LiveEntity l
+      where l.status = :status and l.deletedAt is null and l.scheduledStartAt <= :at
+      """)
+  List<UUID> findLiveUuidsByStatusScheduledBefore(LiveStatus status, LocalDateTime at);
 
   @Query("""
       select count(l) from LiveEntity l

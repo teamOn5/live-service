@@ -18,6 +18,7 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -57,6 +58,11 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   @Override
   public boolean isWaiting(UUID liveUuid) {
     return findStatus(liveUuid).isWaiting();
+  }
+
+  @Override
+  public List<UUID> findCreatedLiveUuidsScheduledBefore(LocalDateTime at) {
+    return liveRepository.findCreatedLiveUuidsScheduledBefore(at);
   }
 
   @Override

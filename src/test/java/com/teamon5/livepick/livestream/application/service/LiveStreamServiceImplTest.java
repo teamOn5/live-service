@@ -221,6 +221,69 @@ class LiveStreamServiceImplTest {
   }
 
   @Test
+  void 송출이_허용되면_송출_점검_완료를_10분_동안_기록한다() {
+    UUID liveUuid = givenKey(LiveStatus.CREATED);
+
+    service.authorizePublish(TOKEN, "sk_abc");
+
+    verify(connections).markChecked(liveUuid);
+  }
+
+  @Test
+  void 송출이_이어지는_동안_점검_완료_기록을_갱신한다() {
+    UUID liveUuid = givenKey(LiveStatus.RUNNING);
+
+    service.keepPublish(TOKEN, "sk_abc");
+
+    verify(connections).markChecked(liveUuid);
+  }
+
+  @Test
+  void 쇼핑몰이_정지됐으면_송출_점검_완료를_기록하지_않는다() {
+    UUID liveUuid = givenKey(LiveStatus.CREATED);
+    when(liveQueryService.getShopLive(liveUuid))
+        .thenReturn(new ShopLiveResult(liveUuid, SHOP_ID, LiveStatus.CREATED, FUTURE, true));
+
+    service.authorizePublish(TOKEN, "sk_abc");
+
+    verify(connections).connect(liveUuid);
+    verify(connections, never()).markChecked(any());
+  }
+
+  @Test
+  void 점검이_살아_있는_예정_라이브만_예정_시각이_지나면_준비됨으로_바꾼다() {
+    LocalDateTime now = LocalDateTime.of(2026, 12, 5, 20, 0);
+    UUID checked = UUID.randomUUID();
+    UUID unchecked = UUID.randomUUID();
+    when(liveQueryService.findCreatedLiveUuidsScheduledBefore(now))
+        .thenReturn(List.of(checked, unchecked));
+    when(connections.isChecked(checked)).thenReturn(true);
+    when(connections.isChecked(unchecked)).thenReturn(false);
+
+    service.markReadyLives(now);
+
+    verify(liveCommandService).ready(checked);
+    verify(liveCommandService, never()).ready(unchecked);
+  }
+
+  @Test
+  void 준비됨_전환이_충돌하면_무시하고_다음_라이브를_처리한다() {
+    LocalDateTime now = LocalDateTime.of(2026, 12, 5, 20, 0);
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    when(liveQueryService.findCreatedLiveUuidsScheduledBefore(now))
+        .thenReturn(List.of(first, second));
+    when(connections.isChecked(first)).thenReturn(true);
+    when(connections.isChecked(second)).thenReturn(true);
+    doThrow(new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION))
+        .when(liveCommandService).ready(first);
+
+    service.markReadyLives(now);
+
+    verify(liveCommandService).ready(second);
+  }
+
+  @Test
   void 방송_준비_라이브도_송출이_연결되면_시작할_수_있다() {
     UUID liveUuid = givenStream(true);
 
