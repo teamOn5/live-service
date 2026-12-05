@@ -211,11 +211,23 @@ class LiveStreamServiceImplTest {
     when(repository.findByStreamKey("sk_abc"))
         .thenReturn(Optional.of(stream(liveUuid, PAST)));
     when(liveQueryService.getStatus(liveUuid)).thenReturn(LiveStatus.CREATED);
+    when(liveQueryService.getShopLive(liveUuid))
+        .thenReturn(new ShopLiveResult(liveUuid, SHOP_ID, LiveStatus.CREATED, FUTURE, false));
 
     service.authorizePublish(TOKEN, "sk_abc");
 
     verify(repository, never()).save(any());
     verify(connections).connect(liveUuid);
+  }
+
+  @Test
+  void 방송_준비_라이브도_송출이_연결되면_시작할_수_있다() {
+    UUID liveUuid = givenStream(true);
+
+    LivePreflightResult result = service.preflight(live(liveUuid, LiveStatus.READY, PAST));
+
+    assertThat(result.canStart()).isTrue();
+    assertThat(result.previewPlaybackUrl()).isNotNull();
   }
 
   @Test
@@ -381,6 +393,8 @@ class LiveStreamServiceImplTest {
     UUID liveUuid = UUID.randomUUID();
     when(repository.findByStreamKey("sk_abc")).thenReturn(Optional.of(stream(liveUuid)));
     when(liveQueryService.getStatus(liveUuid)).thenReturn(status);
+    when(liveQueryService.getShopLive(liveUuid))
+        .thenReturn(new ShopLiveResult(liveUuid, SHOP_ID, status, FUTURE, false));
     return liveUuid;
   }
 

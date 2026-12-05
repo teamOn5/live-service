@@ -4,7 +4,7 @@ import java.util.List;
 
 public enum LiveStatusFilter {
   LIVE(List.of(LiveStatus.RUNNING, LiveStatus.PAUSED)),
-  WAITING(List.of(LiveStatus.CREATED)),
+  WAITING(List.of(LiveStatus.CREATED, LiveStatus.READY)),
   ENDED(List.of(LiveStatus.TERMINATED));
 
   private final List<LiveStatus> statuses;

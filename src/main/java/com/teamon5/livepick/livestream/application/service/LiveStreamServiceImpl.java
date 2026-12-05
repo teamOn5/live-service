@@ -32,7 +32,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   private static final String STREAM_KEY_PREFIX = "sk_";
   private static final ZoneId LIVE_ZONE = ZoneId.of("Asia/Seoul");
   private static final Set<LiveStatus> PUBLISHABLE_STATUSES =
-      EnumSet.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
+      EnumSet.of(LiveStatus.CREATED, LiveStatus.READY, LiveStatus.RUNNING, LiveStatus.PAUSED);
   private static final int MAX_DISCONNECTS = 3;
   private static final Pattern PREVIEW_URI =
       Pattern.compile("^/preview/hls/([0-9a-fA-F-]{36})[-.]");
@@ -58,7 +58,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     boolean connected = ingestConnectionRepository.isConnected(live.liveId());
     PreflightBlockedReason blockedReason =
         blockedReason(live, connected, LocalDateTime.now(LIVE_ZONE));
-    boolean canStart = live.status() == LiveStatus.CREATED && blockedReason == null;
+    boolean canStart = live.status().isWaiting() && blockedReason == null;
     return new LivePreflightResult(live.liveId(), live.status(), live.scheduledStartAt(),
         stream.getStreamKey(), stream.getIngestUrl(), connected, canStart, blockedReason,
         previewPlaybackUrlFor(live, connected));
@@ -191,7 +191,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   // 방송 시작 전에는 판매자가 OBS를 켜기 전에도 미리보기 화면을 띄워 두고 기다릴 수 있게 항상 준다.
   // 방송 시작 뒤에는 송출이 연결됐을 때만 준다. 시작 가능 여부와는 따로 판단한다.
   private String previewPlaybackUrlFor(ShopLiveResult live, boolean connected) {
-    if (live.status() == LiveStatus.CREATED || connected) {
+    if (live.status().isWaiting() || connected) {
       return previewPlaybackUrl(live.liveId());
     }
     return null;

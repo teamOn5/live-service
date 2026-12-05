@@ -56,7 +56,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
 
   @Override
   public boolean isWaiting(UUID liveUuid) {
-    return findStatus(liveUuid) == LiveStatus.CREATED;
+    return findStatus(liveUuid).isWaiting();
   }
 
   @Override
@@ -94,7 +94,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   }
 
   private void requireCreated(Live live) {
-    if (live.getStatus() != LiveStatus.CREATED) {
+    if (!live.getStatus().isWaiting()) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
     }
   }

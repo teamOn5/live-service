@@ -53,6 +53,26 @@ class LiveTest {
   }
 
   @Test
+  void 준비됨_상태는_대기로_보고_준비된_라이브도_시작할_수_있다() {
+    Live live = createLive();
+
+    live.ready(NOW);
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.READY);
+    assertThat(live.getStatus().isWaiting()).isTrue();
+    live.start(NOW);
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.RUNNING);
+  }
+
+  @Test
+  void 방송_중인_라이브는_준비됨으로_바꿀_수_없다() {
+    Live live = createLive();
+    live.start(NOW);
+
+    assertThatThrownBy(() -> live.ready(NOW)).isInstanceOf(BusinessException.class);
+  }
+
+  @Test
   void 자동_취소_시각은_예정_시작_10분_후다() {
     Live live = createLive();
 
