@@ -33,7 +33,14 @@
 
 ### 파일 업로드
 
-- 파일은 그 파일을 쓰는 생성·수정 요청에 `multipart/form-data`로 함께 받는다. 파일만 먼저 올리고 ID를 보내는 방식은 쓰지 않는다. 생성이 실패하거나 사용자가 중간에 나가면 어디에도 연결되지 않은 파일이 남기 때문이다.
+- 백엔드는 파일 본문을 받지 않고 S3에 올리지도 않는다. 이미지는 프론트가 Presigned PUT으로 S3에 직접 올린다.
+- 흐름(`media` 모듈, 노션 "미디어 업로드" 문서 기준):
+  1. `POST /api/v1/media/upload-url`로 발급받는다. 서버가 `PENDING` 미디어(`live_media`)를 저장하고 5분짜리 Presigned URL을 반환한다.
+  2. 프론트가 응답의 `uploadUrl`과 `requiredHeaders`로 S3에 직접 PUT한다.
+  3. `POST /api/v1/media/{uploadId}/complete`로 완료한다. 서버는 발급자(`X-User-Id`), 만료 여부, S3 객체(크기·Content-Type)를 발급 당시 값과 비교한 뒤 `COMPLETED`로 바꾼다. 완료된 건을 다시 요청하면 같은 결과를 반환한다.
+  4. 생성·수정 API에는 파일 대신 `mediaId`를 보낸다.
+  - 완료하지 않은 `PENDING` 건과 S3 객체는 만료 후 정리한다. 이 정리 작업은 아직 구현하지 않았다.
+  - `local` 프로필은 Presigned 업로드를 지원하지 않는다. 이 흐름은 `dev`, `prod`(S3)에서만 동작한다.
   - 파트: JSON 본문은 `request`, 파일은 용도별 이름(예: `thumbnail`, `hostProfileImages`)으로 받는다.
   - 여러 파일 중 일부만 특정 항목에 연결해야 하면 JSON에 파일 순번(예: `profileImageIndex`)을 둔다. 순번이 범위를 벗어나거나, 중복되거나, 연결되지 않은 파일이 있으면 400으로 응답한다.
 - presentation은 `MultipartFile`을 application DTO(`ImageUpload`)로 바꿔서 넘긴다. application은 `MultipartFile`에 의존하지 않는다.
