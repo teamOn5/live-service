@@ -127,7 +127,9 @@
   - 송출 유지(`call=update_publish`): `on_update`가 30초(`notify_update_timeout`)마다 호출한다. 송출 연결 기록의 TTL을 늘리고, 종료·취소된 라이브면 409로 응답해 Nginx-RTMP가 송출을 끊게 한다.
   - 송출 연결 여부는 Redis `live:stream:ingest-connected:{liveUuid}`(TTL 90초)에 두고 송출 시작·유지에서 쓰고 송출 종료에서 지운다. `on_publish_done`이 빠져도 90초 뒤 미연결이 된다. 끊김 횟수 키는 TTL 24시간이다.
   - 송출 점검 통과 기록은 `live_streams.ingest_checked_at`에 처음 송출된 시각으로 남긴다. 자동 취소(예정 시작 + 10분)에서 한 번도 송출하지 않은 라이브만 취소하고, 점검을 통과한 라이브는 대기시키는 기준이다.
+  - 송출 점검 완료(Redis `live:stream:ingest-checked:{liveUuid}`, TTL 10분)는 송출이 허용되거나 이어질 때(`on_publish`·`on_update`) 쇼핑몰이 정지되지 않은 경우에만 갱신한다. 송출 연결 여부(`ingest-connected`)와 별개다.
   - 방송 시작(`POST /api/v1/seller/lives/{liveId}/start`): CREATED·READY 라이브를 RUNNING으로 바꾼다. 조건은 사전 점검의 `canStart`와 같고, 맞지 않으면 409(`LIVE4091`)다. 막힌 사유는 사전 점검의 `blockedReason`으로 확인한다.
+  - 준비됨 전환: 1분마다(`LiveReadyScheduler`) 예정 시각이 지난 CREATED 라이브 중 점검 완료 키가 살아 있는 것을 READY로 바꾼다. 상태 전이는 `@Version`으로 한쪽만 성공하게 하고, 충돌한 라이브는 건너뛴다. READY는 방송 대기(`LiveStatus.isWaiting()`)에 포함되며, 방송 시작 전이므로 시청자 재생 대상(RUNNING·PAUSED)은 아니다.
   - 사전 점검(`GET /api/v1/seller/lives/{liveId}/preflight`)은 종료·취소된 라이브면 409(`LIVE4098`)다. `ingestConnected`가 위 Redis 값이다.
   - 상태 전이는 `LiveEntity`의 `@Version`으로 한쪽만 성공시키고, 버전 충돌은 `LIVE4091`(409)로 바꾼다.
   - 판매자 미리보기 주소: `{preview-playback-url}/{liveUuid}.m3u8`. 사전 점검은 방송 시작 전(CREATED)이면 송출 연결과 관계없이 이 주소를 주고, 방송 시작 뒤에는 송출이 연결됐을 때만 준다. 시청자 재생 주소와 같은 HLS 파일을 Nginx HTTP 경로만 나눠 제공한다(`/preview/hls`, `/hls`). `/preview/hls`는 `.m3u8`·`.ts` 요청마다 `auth_request`로 `GET /internal/v1/lives/preview-auth`를 호출해 `X-User-Id`가 라이브 쇼핑몰 관리자인지 확인한다. `auth_request`는 401·403 외의 실패 응답을 500으로 바꾸므로 이 API는 거절을 401·403으로만 한다. 시청자 경로(`/hls`)의 RUNNING 확인은 아직 없다.

@@ -10,6 +10,7 @@ import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveJpaReposito
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveNoticeJpaRepository;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,11 @@ public class LiveRepositoryImpl implements LiveRepository {
   @Override
   public long countByShopIdAndStatusIn(UUID shopId, Collection<LiveStatus> statuses) {
     return liveJpaRepository.countByShopIdAndStatusInAndDeletedAtIsNull(shopId, statuses);
+  }
+
+  @Override
+  public List<UUID> findCreatedLiveUuidsScheduledBefore(LocalDateTime at) {
+    return liveJpaRepository.findLiveUuidsByStatusScheduledBefore(LiveStatus.CREATED, at);
   }
 
   @Override
