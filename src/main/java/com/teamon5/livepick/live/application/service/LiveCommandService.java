@@ -12,6 +12,10 @@ public interface LiveCommandService {
   Live create(LiveCreateCommand command, Long thumbnailMediaId,
       List<Long> hostProfileMediaIds);
 
+  void ready(UUID liveUuid);
+
+  void start(UUID liveUuid);
+
   void pause(UUID liveUuid);
 
   void resume(UUID liveUuid);

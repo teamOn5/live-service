@@ -23,7 +23,9 @@ public class LiveCommandServiceImpl implements LiveCommandService {
 
   private static final ZoneId LIVE_ZONE = ZoneId.of("Asia/Seoul");
   private static final List<LiveStatus> ACTIVE_STATUSES =
-      List.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
+      List.of(LiveStatus.CREATED, LiveStatus.READY, LiveStatus.RUNNING, LiveStatus.PAUSED);
+  private static final List<LiveStatus> WAITING_STATUSES =
+      List.of(LiveStatus.CREATED, LiveStatus.READY);
   private static final int MAX_SCHEDULED_LIVES = 3;
   private static final int MAX_DAILY_LIVES = 2;
 
@@ -46,6 +48,16 @@ public class LiveCommandServiceImpl implements LiveCommandService {
         LocalDateTime.now(LIVE_ZONE));
     liveRepository.save(live);
     return live;
+  }
+
+  @Override
+  public void ready(UUID liveUuid) {
+    changeStatus(liveUuid, live -> live.ready(LocalDateTime.now(LIVE_ZONE)));
+  }
+
+  @Override
+  public void start(UUID liveUuid) {
+    changeStatus(liveUuid, live -> live.start(LocalDateTime.now(LIVE_ZONE)));
   }
 
   @Override
@@ -100,7 +112,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
   }
 
   private void validateScheduledLimit(Live live) {
-    long scheduled = liveRepository.countByShopIdAndStatus(live.getShopId(), LiveStatus.CREATED);
+    long scheduled = liveRepository.countByShopIdAndStatusIn(live.getShopId(), WAITING_STATUSES);
     if (scheduled >= MAX_SCHEDULED_LIVES) {
       throw new BusinessException(LiveErrorCode.SCHEDULED_LIVE_LIMIT_EXCEEDED);
     }

@@ -21,6 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,6 +79,20 @@ class LiveStatusTransitionConcurrencyTest {
         .isIn(LiveStatus.PAUSED, LiveStatus.TERMINATED);
   }
 
+  @Test
+  void 방송_대기_라이브에_준비됨_전환이_동시에_오면_하나만_성공하고_나머지는_409() throws Exception {
+    UUID liveUuid = saveWaitingLive();
+
+    List<ErrorCode> results = runConcurrently(index -> service.ready(liveUuid));
+
+    assertThat(results).filteredOn(Objects::isNull).hasSize(1);
+    assertThat(results).filteredOn(Objects::nonNull)
+        .hasSize(REQUEST_COUNT - 1)
+        .containsOnly(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    assertThat(liveRepository.findStatusByLiveUuid(liveUuid)).get()
+        .isEqualTo(LiveStatus.READY);
+  }
+
   private UUID saveRunningLive() {
     LocalDateTime now = LocalDateTime.now();
     Live live = Live.create(UUID.randomUUID(), UUID.randomUUID(), LiveCategory.FASHION, 1L,
@@ -87,17 +102,35 @@ class LiveStatusTransitionConcurrencyTest {
     return live.getLiveUuid();
   }
 
+  private UUID saveWaitingLive() {
+    LocalDateTime now = LocalDateTime.now();
+    Live live = Live.create(UUID.randomUUID(), UUID.randomUUID(), LiveCategory.FASHION, 1L,
+        "겨울 니트", null, now.plusHours(1), now.plusHours(2), now);
+    liveRepository.save(live);
+    return live.getLiveUuid();
+  }
+
   private List<ErrorCode> transitConcurrently(UUID liveUuid) throws Exception {
+    return runConcurrently(index -> {
+      if (index % 2 == 0) {
+        service.pause(liveUuid);
+      } else {
+        service.endByDisconnect(liveUuid);
+      }
+    });
+  }
+
+  private List<ErrorCode> runConcurrently(IntConsumer action) throws Exception {
     ExecutorService executor = Executors.newFixedThreadPool(REQUEST_COUNT);
     CountDownLatch ready = new CountDownLatch(REQUEST_COUNT);
     CountDownLatch start = new CountDownLatch(1);
     List<Future<ErrorCode>> futures = new ArrayList<>();
     for (int i = 0; i < REQUEST_COUNT; i++) {
-      boolean pause = i % 2 == 0;
+      int index = i;
       futures.add(executor.submit(() -> {
         ready.countDown();
         start.await();
-        return transit(liveUuid, pause);
+        return attempt(action, index);
       }));
     }
     ready.await();
@@ -111,13 +144,9 @@ class LiveStatusTransitionConcurrencyTest {
     return results;
   }
 
-  private ErrorCode transit(UUID liveUuid, boolean pause) {
+  private ErrorCode attempt(IntConsumer action, int index) {
     try {
-      if (pause) {
-        service.pause(liveUuid);
-      } else {
-        service.endByDisconnect(liveUuid);
-      }
+      action.accept(index);
       return null;
     } catch (BusinessException e) {
       return e.getErrorCode();

@@ -52,8 +52,8 @@ public class LiveRepositoryImpl implements LiveRepository {
   }
 
   @Override
-  public long countByShopIdAndStatus(UUID shopId, LiveStatus status) {
-    return liveJpaRepository.countByShopIdAndStatusAndDeletedAtIsNull(shopId, status);
+  public long countByShopIdAndStatusIn(UUID shopId, Collection<LiveStatus> statuses) {
+    return liveJpaRepository.countByShopIdAndStatusInAndDeletedAtIsNull(shopId, statuses);
   }
 
   @Override

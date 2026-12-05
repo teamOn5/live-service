@@ -18,7 +18,7 @@ public interface LiveRepository {
   boolean existsOverlappingSchedule(UUID shopId, Collection<LiveStatus> statuses,
       LocalDateTime startAt, LocalDateTime endAt);
 
-  long countByShopIdAndStatus(UUID shopId, LiveStatus status);
+  long countByShopIdAndStatusIn(UUID shopId, Collection<LiveStatus> statuses);
 
   long countByScheduledStartBetween(UUID shopId, LiveStatus excludedStatus, LocalDateTime from,
       LocalDateTime to);

@@ -122,7 +122,7 @@
 - RTMPS 송출 수신과 HLS 재생은 Nginx-RTMP가 담당한다. 로컬 개발용 설정만 이 저장소의 `nginx/`(Dockerfile, nginx.conf)와 `docker-compose-local.yml`에서 관리하며, 로컬은 RTMP(TLS 없음)로 받는다. 이미지는 `auth_request` 모듈을 넣기 위해 nginx + nginx-rtmp-module을 직접 빌드한다.
 - Spring Boot는 영상 스트림을 처리하지 않는다. 연동은 아래뿐이며, 그 밖의 연동이 필요하면 개발자에게 방식을 확인한다.
   - 송출 콜백(LIVE-14): Nginx-RTMP `live` application의 `on_publish`·`on_publish_done`이 `POST /internal/v1/stream-callbacks?token={callback-token}`을 호출하고, form의 `call`(`publish`/`publish_done`)로 나눈다. 토큰이 다르면 403이다.
-  - 송출 시작(`call=publish`): 송출 키가 있고 라이브가 CREATED·RUNNING·PAUSED면 PAUSED는 RUNNING으로 되돌리고, `302 Location: {relay-url}/{liveUuid}`로 응답한다. Nginx-RTMP는 그 주소(`show` application)로 중계해 HLS를 만든다. Nginx-RTMP는 응답 본문을 읽지 않으므로 이 응답만 `ApiResponse` 대신 리다이렉트로 한다.
+  - 송출 시작(`call=publish`): 송출 키가 있고 라이브가 CREATED·READY·RUNNING·PAUSED면 PAUSED는 RUNNING으로 되돌리고, `302 Location: {relay-url}/{liveUuid}`로 응답한다. Nginx-RTMP는 그 주소(`show` application)로 중계해 HLS를 만든다. Nginx-RTMP는 응답 본문을 읽지 않으므로 이 응답만 `ApiResponse` 대신 리다이렉트로 한다.
   - 송출 종료(`call=publish_done`): RUNNING이면 Redis `live:stream:disconnect-count:{liveUuid}`를 `INCR`하고 PAUSED로 바꾸며, 누적 3번째 끊김이면 TERMINATED(`DISCONNECTED`)로 종료한다. 재접속해도 횟수는 초기화하지 않는다.
   - 송출 유지(`call=update_publish`): `on_update`가 30초(`notify_update_timeout`)마다 호출한다. 송출 연결 기록의 TTL을 늘리고, 종료·취소된 라이브면 409로 응답해 Nginx-RTMP가 송출을 끊게 한다.
   - 송출 연결 여부는 Redis `live:stream:ingest-connected:{liveUuid}`(TTL 90초)에 두고 송출 시작·유지에서 쓰고 송출 종료에서 지운다. `on_publish_done`이 빠져도 90초 뒤 미연결이 된다. 끊김 횟수 키는 TTL 24시간이다.
