@@ -30,6 +30,13 @@ public class MediaRepositoryImpl implements MediaRepository {
   }
 
   @Override
+  public List<Media> findAllByMediaUuids(Collection<UUID> mediaUuids) {
+    return mediaJpaRepository.findAllByMediaUuidIn(mediaUuids).stream()
+        .map(MediaEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public Optional<Media> findByUploadId(UUID uploadId) {
     return mediaJpaRepository.findByUploadId(uploadId).map(MediaEntityMapper::toDomain);
   }
