@@ -16,3 +16,18 @@ GET {{host}}/api/v1/seller/lives/{{liveId}}/preflight
 ### 400 - liveId 형식 오류
 GET {{host}}/api/v1/seller/lives/not-a-uuid/preflight
 X-User-Id: {{userId}}
+
+### 방송 시작 (송출 연결 + 예정 시각 경과 + 대기/준비됨 상태일 때만 200)
+POST {{host}}/api/v1/seller/lives/{{liveId}}/start
+X-User-Id: {{userId}}
+
+### 409 - 시작 조건 불충족 또는 상태 불일치 (예정 시각 전, 송출 미연결, 이미 방송 중)
+POST {{host}}/api/v1/seller/lives/{{liveId}}/start
+X-User-Id: {{userId}}
+
+### 404 - 없는 라이브
+POST {{host}}/api/v1/seller/lives/00000000-0000-4000-8000-000000000000/start
+X-User-Id: {{userId}}
+
+### 400 - X-User-Id 헤더 누락
+POST {{host}}/api/v1/seller/lives/{{liveId}}/start
