@@ -21,9 +21,8 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
-import com.teamon5.livepick.media.application.dto.ImageUpload;
-import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,7 +34,7 @@ class LiveCommandServiceImplTest {
   private static final UUID SHOP_ID = UUID.randomUUID();
   private static final LocalDateTime START = LocalDateTime.of(2099, 12, 1, 20, 0);
   private static final Long THUMBNAIL_MEDIA_ID = 1L;
-  private static final List<Long> HOST_MEDIA_IDS = List.of(2L);
+  private static final List<Long> HOST_MEDIA_IDS = Arrays.asList(2L, null);
 
   private final LiveRepository liveRepository = mock(LiveRepository.class);
   private final LiveCommandService service = new LiveCommandServiceImpl(liveRepository);
@@ -63,8 +62,8 @@ class LiveCommandServiceImplTest {
   @Test
   void 제목이_규칙에_맞지_않으면_일정을_조회하기_전에_400() {
     LiveCreateCommand command = new LiveCreateCommand(SHOP_ID, UUID.randomUUID(),
-        "스무 자를 넘는 아주 긴 라이브 제목입니다", null, LiveCategory.FASHION, image(),
-        List.of(new Host("유진", null)), List.of(), List.of(), START, START.plusHours(1),
+        "스무 자를 넘는 아주 긴 라이브 제목입니다", null, LiveCategory.FASHION, UUID.randomUUID(),
+        List.of(new Host("유진", null)), List.of(), START, START.plusHours(1),
         List.of(new LiveProductCommand(UUID.randomUUID(), UUID.randomUUID())), List.of());
 
     assertThatThrownBy(() -> service.validateCreatable(command))
@@ -183,14 +182,9 @@ class LiveCommandServiceImplTest {
 
   private LiveCreateCommand command() {
     return new LiveCreateCommand(SHOP_ID, UUID.randomUUID(), "겨울 니트", null,
-        LiveCategory.FASHION, image(),
-        List.of(new Host("유진", 0), new Host("민수", null)), List.of(image()),
+        LiveCategory.FASHION, UUID.randomUUID(),
+        List.of(new Host("유진", UUID.randomUUID()), new Host("민수", null)),
         List.of("니트", "겨울"), START, START.plusHours(1),
         List.of(new LiveProductCommand(UUID.randomUUID(), UUID.randomUUID())), List.of());
-  }
-
-  private ImageUpload image() {
-    return new ImageUpload("image.png", "image/png", 100L,
-        () -> new ByteArrayInputStream(new byte[0]));
   }
 }

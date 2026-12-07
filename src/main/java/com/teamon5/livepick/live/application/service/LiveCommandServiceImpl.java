@@ -29,7 +29,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
 
   private final LiveRepository liveRepository;
 
-  // 이미지를 올리기 전에 호출해서, 생성할 수 없는 요청이면 파일을 올리지 않게 한다.
+  // 미디어 ID를 확인하기 전에 호출해서, 생성할 수 없는 요청이면 미디어 조회를 하지 않게 한다.
   // 미디어 ID가 아직 없으므로 미디어 없이 만든 방송으로 도메인 규칙과 일정 규칙을 확인한다.
   @Override
   public void validateCreatable(LiveCreateCommand command) {
@@ -84,9 +84,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     command.hashtags().forEach(live::addHashtag);
     for (int i = 0; i < command.hosts().size(); i++) {
       Host host = command.hosts().get(i);
-      Long imageMediaId = hostProfileMediaIds == null || host.profileImageIndex() == null
-          ? null
-          : hostProfileMediaIds.get(host.profileImageIndex());
+      Long imageMediaId = hostProfileMediaIds == null ? null : hostProfileMediaIds.get(i);
       live.addHost(host.nickname(), imageMediaId, i);
     }
     return live;
