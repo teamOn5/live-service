@@ -10,4 +10,6 @@ public interface MediaQueryService {
   Map<Long, MediaResult> findAllById(Collection<Long> ids);
 
   Map<UUID, Long> findIdsByMediaIds(Collection<UUID> mediaIds);
+
+  String findDownloadUrl(UUID mediaId);
 }

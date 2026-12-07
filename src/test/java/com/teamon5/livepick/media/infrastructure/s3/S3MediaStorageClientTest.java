@@ -16,6 +16,8 @@ import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -24,7 +26,7 @@ class S3MediaStorageClientTest {
   private final S3Client s3Client = mock(S3Client.class);
   private final S3Presigner s3Presigner = mock(S3Presigner.class);
   private final S3MediaStorageClient client = new S3MediaStorageClient(s3Client, s3Presigner,
-      new S3MediaStorageProperties("livepick-media", "ap-northeast-2"));
+      new S3MediaStorageProperties("livepick-media", "ap-northeast-2", Duration.ofMinutes(10)));
 
   @Test
   void 키와_형식을_서명한_업로드_URL을_발급한다() throws Exception {
@@ -43,6 +45,23 @@ class S3MediaStorageClientTest {
     assertThat(captor.getValue().putObjectRequest().key()).isEqualTo("lives/thumbnails/a.png");
     assertThat(captor.getValue().putObjectRequest().contentType()).isEqualTo("image/png");
     assertThat(url).isEqualTo("https://presigned.example/key");
+  }
+
+  @Test
+  void 조회_URL은_설정된_만료_시간으로_서명한다() throws Exception {
+    PresignedGetObjectRequest presigned = mock(PresignedGetObjectRequest.class);
+    when(presigned.url()).thenReturn(URI.create("https://presigned.example/get").toURL());
+    when(s3Presigner.presignGetObject(any(GetObjectPresignRequest.class))).thenReturn(presigned);
+
+    String url = client.presignDownload("lives/thumbnails/a.png");
+
+    ArgumentCaptor<GetObjectPresignRequest> captor =
+        ArgumentCaptor.forClass(GetObjectPresignRequest.class);
+    verify(s3Presigner).presignGetObject(captor.capture());
+    assertThat(captor.getValue().signatureDuration()).isEqualTo(Duration.ofMinutes(10));
+    assertThat(captor.getValue().getObjectRequest().bucket()).isEqualTo("livepick-media");
+    assertThat(captor.getValue().getObjectRequest().key()).isEqualTo("lives/thumbnails/a.png");
+    assertThat(url).isEqualTo("https://presigned.example/get");
   }
 
   @Test

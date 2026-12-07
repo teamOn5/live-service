@@ -1,6 +1,7 @@
 @host = http://localhost:8081
 @userId = 3f2c1a7e-8b4d-4e6a-9c1f-2a7b5d9e0c11
 @uploadId = 00000000-0000-0000-0000-000000000000
+@mediaId = 00000000-0000-0000-0000-000000000000
 
 ### 업로드 URL 발급 (dev/prod: S3 Presigned URL 반환, local 프로필은 MEDIA5000)
 POST {{host}}/api/v1/media/upload-url
@@ -44,3 +45,9 @@ X-User-Id: {{userId}}
 ### 404 - 없는 uploadId
 POST {{host}}/api/v1/media/00000000-0000-0000-0000-00000000dead/complete
 X-User-Id: {{userId}}
+
+### 미디어 조회 (302 리다이렉트, 임시 조회 URL)
+GET {{host}}/api/v1/media/{{mediaId}}
+
+### 404 - 없는 mediaId
+GET {{host}}/api/v1/media/00000000-0000-0000-0000-00000000dead
