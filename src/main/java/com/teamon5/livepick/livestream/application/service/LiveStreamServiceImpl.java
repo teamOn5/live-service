@@ -74,6 +74,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     resumeIfPaused(liveUuid, validatePublishable(liveUuid));
     recordIngestChecked(stream);
     ingestConnectionRepository.connect(liveUuid);
+    markIngestCheckedIfShopActive(liveUuid);
     return liveStreamProperties.relayUrl() + "/" + liveUuid;
   }
 
@@ -85,6 +86,33 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     UUID liveUuid = findByStreamKey(streamKey).getLiveUuid();
     validatePublishable(liveUuid);
     ingestConnectionRepository.connect(liveUuid);
+    markIngestCheckedIfShopActive(liveUuid);
+  }
+
+  // 예정 시각이 지난 대기 라이브 중 송출 점검이 살아 있는 것만 준비됨으로 바꾼다.
+  // 점검 기록이 없으면 다음 주기에 다시 본다. 다른 요청이 먼저 상태를 바꾼 경우는 건너뛴다.
+  @Override
+  public void markReadyLives(LocalDateTime now) {
+    for (UUID liveUuid : liveQueryService.findCreatedLiveUuidsScheduledBefore(now)) {
+      if (ingestConnectionRepository.isChecked(liveUuid)) {
+        markReady(liveUuid);
+      }
+    }
+  }
+
+  private void markReady(UUID liveUuid) {
+    try {
+      liveCommandService.ready(liveUuid);
+    } catch (BusinessException e) {
+      // 상태 전이 충돌(LIVE4091)은 다른 요청이 이미 처리했다는 뜻이므로 무시한다.
+    }
+  }
+
+  // 쇼핑몰이 정지되면 사전 점검이 막는 것과 같은 기준으로 점검 기록을 남기지 않는다.
+  private void markIngestCheckedIfShopActive(UUID liveUuid) {
+    if (!liveQueryService.getShopLive(liveUuid).shopSuspended()) {
+      ingestConnectionRepository.markChecked(liveUuid);
+    }
   }
 
   @Override

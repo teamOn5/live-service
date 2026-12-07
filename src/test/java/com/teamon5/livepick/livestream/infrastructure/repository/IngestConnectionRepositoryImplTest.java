@@ -57,6 +57,23 @@ class IngestConnectionRepositoryImplTest {
   }
 
   @Test
+  void 송출_점검을_통과하면_방송_ID_키를_10분_TTL로_저장한다() {
+    ValueOperations<String, String> values = mock(ValueOperations.class);
+    when(redisTemplate.opsForValue()).thenReturn(values);
+
+    repository.markChecked(LIVE_ID);
+
+    verify(values).set("live:stream:ingest-checked:" + LIVE_ID, "1", Duration.ofMinutes(10));
+  }
+
+  @Test
+  void 점검_키가_있으면_점검_완료로_본다() {
+    when(redisTemplate.hasKey("live:stream:ingest-checked:" + LIVE_ID)).thenReturn(true);
+
+    assertThat(repository.isChecked(LIVE_ID)).isTrue();
+  }
+
+  @Test
   void 키가_없거나_조회_결과가_없으면_연결되지_않은_것으로_본다() {
     when(redisTemplate.hasKey(KEY)).thenReturn(false);
     assertThat(repository.isConnected(LIVE_ID)).isFalse();

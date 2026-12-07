@@ -2,6 +2,7 @@ package com.teamon5.livepick.livestream.application.service;
 
 import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public interface LiveStreamService {
@@ -17,4 +18,6 @@ public interface LiveStreamService {
   void endPublish(String callbackToken, String streamKey);
 
   void authorizePreview(String originalUri, UUID userId);
+
+  void markReadyLives(LocalDateTime now);
 }
