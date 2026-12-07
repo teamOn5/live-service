@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.teamon5.livepick.media.domain.enums.MediaPurpose;
+import com.teamon5.livepick.media.domain.enums.MediaStatus;
 import com.teamon5.livepick.media.domain.enums.MediaType;
 import com.teamon5.livepick.media.domain.model.Media;
 import com.teamon5.livepick.media.domain.repository.MediaRepository;
@@ -25,8 +27,9 @@ class MediaRepositoryImplTest {
     Media media = Media.create(MediaType.IMAGE, null, "thumb.png", "thumb.png", "image/png",
         100L, NOW);
     when(mediaJpaRepository.save(any(MediaEntity.class))).thenReturn(
-        new MediaEntity(7L, media.getMediaUuid(), MediaType.IMAGE, null, "thumb.png",
-            "thumb.png", "image/png", 100L, NOW, NOW));
+        new MediaEntity(7L, media.getMediaUuid(), MediaType.IMAGE, MediaPurpose.LIVE_THUMBNAIL,
+            MediaStatus.COMPLETED, null, "thumb.png", "thumb.png", "image/png", 100L, null, null,
+            null, NOW, NOW));
 
     Media saved = repository.save(media);
 
