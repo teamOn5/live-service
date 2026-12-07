@@ -25,10 +25,10 @@ services:
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - SPRING_DATA_MONGODB_URI=${SPRING_DATA_MONGODB_URI:-mongodb://mongo:27017/live_db}
       - SPRING_MONGODB_URI=${SPRING_DATA_MONGODB_URI:-mongodb://mongo:27017/live_db}
-      - AWS_S3_BUCKET=${AWS_S3_BUCKET:-livepick-dev-bucket}
-      - AWS_S3_REGION=${AWS_S3_REGION:-ap-northeast-2}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_REGION=${AWS_S3_REGION}
+      - MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION=${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:-10m}
+      - AWS_PROFILE=${AWS_PROFILE:-livepick-dev}
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
       - EUREKA_INSTANCE_IP_ADDRESS=192.168.10.141
       - EUREKA_INSTANCE_NON_SECURE_PORT=8100
@@ -36,6 +36,9 @@ services:
       - LIVE_STREAM_PLAYBACK_URL=${LIVE_STREAM_PLAYBACK_URL}
       - LIVE_STREAM_PREVIEW_PLAYBACK_URL=${LIVE_STREAM_PREVIEW_PLAYBACK_URL}
       - LIVE_STREAM_CALLBACK_TOKEN=${LIVE_STREAM_CALLBACK_TOKEN}
+    volumes:
+      - ${USERPROFILE}/.aws/config:/root/.aws/config:ro
+      - ${USERPROFILE}/.aws/credentials:/root/.aws/credentials:ro
     restart: always
 
   nginx-rtmp:
