@@ -136,6 +136,7 @@
   - 송출 점검 통과 기록은 `live_streams.ingest_checked_at`에 처음 송출된 시각으로 남긴다. 자동 취소(예정 시작 + 10분)에서 한 번도 송출하지 않은 라이브만 취소하고, 점검을 통과한 라이브는 대기시키는 기준이다.
   - 송출 점검 완료(Redis `live:stream:ingest-checked:{liveUuid}`, TTL 10분)는 송출이 허용되거나 이어질 때(`on_publish`·`on_update`) 쇼핑몰이 정지되지 않은 경우에만 갱신한다. 송출 연결 여부(`ingest-connected`)와 별개다.
   - 방송 시작(`POST /api/v1/seller/lives/{liveId}/start`): CREATED·READY 라이브를 RUNNING으로 바꾼다. 조건은 사전 점검의 `canStart`와 같고, 맞지 않으면 409(`LIVE4091`)다. 막힌 사유는 사전 점검의 `blockedReason`으로 확인한다.
+  - 방송 종료(`POST /api/v1/seller/lives/{liveId}/broadcast-terminations`): RUNNING·PAUSED 라이브를 `TERMINATED`(`SELLER_ENDED`)로 바꾸고 종료 정보를 응답한다. 쇼핑몰 관리자만 호출할 수 있고, 방송 중이 아니면 409(`LIVE4091`)다. 종료 후 송출자는 다음 `on_update` 콜백에서 409를 받아 끊긴다(최대 30초). nginx control 모듈로 즉시 끊는 방식은 쓰지 않는다.
   - 준비됨 전환: 1분마다(`LiveReadyScheduler`) 예정 시각이 지난 CREATED 라이브 중 점검 완료 키가 살아 있는 것을 READY로 바꾼다. 상태 전이는 `@Version`으로 한쪽만 성공하게 하고, 충돌한 라이브는 건너뛴다. READY는 방송 대기(`LiveStatus.isWaiting()`)에 포함되며, 방송 시작 전이므로 시청자 재생 대상(RUNNING·PAUSED)은 아니다.
   - 사전 점검(`GET /api/v1/seller/lives/{liveId}/preflight`)은 종료·취소된 라이브면 409(`LIVE4098`)다. `ingestConnected`가 위 Redis 값이다.
   - 상태 전이는 `LiveEntity`의 `@Version`으로 한쪽만 성공시키고, 버전 충돌은 `LIVE4091`(409)로 바꾼다.

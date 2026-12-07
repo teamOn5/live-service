@@ -86,6 +86,20 @@
   <video id="video" controls muted autoplay playsinline></video>
 </section>
 
+<section>
+  <h2>4. 방송 시작</h2>
+  <p class="muted">OBS 송출이 연결돼 있고 예정 시각이 지났을 때만 시작된다. 막히면 409이고, 사유는 사전 점검 응답의 blockedReason으로 확인한다.</p>
+  <button id="start">방송 시작</button>
+  <pre id="startLog" hidden></pre>
+</section>
+
+<section>
+  <h2>5. 방송 종료</h2>
+  <p class="muted">방송 중(또는 일시 중단) 라이브를 판매자 종료한다. 종료 후에는 다시 시작할 수 없고, OBS 송출은 최대 30초 안에 끊긴다.</p>
+  <button id="end">방송 종료</button>
+  <pre id="endLog" hidden></pre>
+</section>
+
 <script>
   const $ = (id) => document.getElementById(id);
   let hls;
@@ -277,6 +291,37 @@
   $('preflight').onclick = () => preflight().catch((e) => {
     $('preflightLog').hidden = false;
     $('preflightLog').textContent = String(e);
+  });
+  function requireLiveId() {
+    const liveId = $('liveId').value.trim();
+    if (!liveId) throw new Error('방송 ID를 입력해 주세요.');
+    return liveId;
+  }
+
+  async function startLive() {
+    const liveId = requireLiveId();
+    await call(`/api/v1/seller/lives/${liveId}/start`, 'startLog', {
+      method: 'POST',
+      headers: { 'X-User-Id': $('preflightUserId').value.trim() }
+    });
+  }
+
+  async function endLive() {
+    const liveId = requireLiveId();
+    if (!confirm('방송을 종료할까요? 종료 후에는 다시 시작할 수 없습니다.')) return;
+    await call(`/api/v1/seller/lives/${liveId}/broadcast-terminations`, 'endLog', {
+      method: 'POST',
+      headers: { 'X-User-Id': $('preflightUserId').value.trim() }
+    });
+  }
+
+  $('start').onclick = () => startLive().catch((e) => {
+    $('startLog').hidden = false;
+    $('startLog').textContent = String(e);
+  });
+  $('end').onclick = () => endLive().catch((e) => {
+    $('endLog').hidden = false;
+    $('endLog').textContent = String(e);
   });
   $('play').onclick = play;
   document.querySelectorAll('[data-copy]').forEach((button) => {

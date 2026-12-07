@@ -76,8 +76,14 @@ public class LiveCommandServiceImpl implements LiveCommandService {
         live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.DISCONNECTED, null));
   }
 
+  @Override
+  public Live endBySeller(UUID liveUuid, UUID userId) {
+    return changeStatus(liveUuid,
+        live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.SELLER_ENDED, userId));
+  }
+
   // 같은 방송의 전이가 동시에 들어오면 버전(@Version) 충돌로 한쪽만 저장되고, 나머지는 잘못된 전이로 본다.
-  private void changeStatus(UUID liveUuid, Consumer<Live> transition) {
+  private Live changeStatus(UUID liveUuid, Consumer<Live> transition) {
     Live live = liveRepository.findByLiveUuid(liveUuid)
         .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
     transition.accept(live);
@@ -86,6 +92,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     } catch (OptimisticLockingFailureException e) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
     }
+    return live;
   }
 
   private Live newLive(LiveCreateCommand command, Long thumbnailMediaId,

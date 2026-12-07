@@ -9,12 +9,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
+import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
+import com.teamon5.livepick.livestream.application.facade.LiveEndFacade;
 import com.teamon5.livepick.livestream.application.facade.LivePreflightFacade;
 import com.teamon5.livepick.livestream.application.facade.LiveStartFacade;
 import com.teamon5.livepick.livestream.domain.enums.PreflightBlockedReason;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,12 +31,35 @@ class SellerLiveStreamControllerTest {
   private static final UUID LIVE_ID = UUID.randomUUID();
   private static final String PATH = "/api/v1/seller/lives/{liveId}/preflight";
   private static final String START_PATH = "/api/v1/seller/lives/{liveId}/start";
+  private static final String END_PATH = "/api/v1/seller/lives/{liveId}/broadcast-terminations";
 
   private final LivePreflightFacade facade = mock(LivePreflightFacade.class);
   private final LiveStartFacade startFacade = mock(LiveStartFacade.class);
+  private final LiveEndFacade endFacade = mock(LiveEndFacade.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new SellerLiveStreamController(facade, startFacade))
+      MockMvcBuilders.standaloneSetup(new SellerLiveStreamController(facade, startFacade,
+              endFacade))
           .build();
+
+  @Test
+  void 방송_종료는_200과_종료_정보를_한국_시간대로_응답한다() throws Exception {
+    when(endFacade.end(USER_ID, LIVE_ID)).thenReturn(endedLive());
+
+    mockMvc.perform(post(END_PATH, LIVE_ID).header("X-User-Id", USER_ID))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.liveId").value(LIVE_ID.toString()))
+        .andExpect(jsonPath("$.data.status").value("TERMINATED"))
+        .andExpect(jsonPath("$.data.endReason").value("SELLER_ENDED"))
+        .andExpect(jsonPath("$.data.endedAt").value("2099-12-01T21:05:00+09:00"));
+    verify(endFacade).end(USER_ID, LIVE_ID);
+  }
+
+  @Test
+  void 방송_종료에서_X_User_Id_헤더가_없으면_400() throws Exception {
+    mockMvc.perform(post(END_PATH, LIVE_ID))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(endFacade);
+  }
 
   @Test
   void 방송_시작은_200을_응답하고_시작_처리를_호출한다() throws Exception {
@@ -80,5 +108,15 @@ class SellerLiveStreamControllerTest {
     mockMvc.perform(get(PATH, "not-uuid").header("X-User-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(facade);
+  }
+
+  private Live endedLive() {
+    LocalDateTime start = LocalDateTime.of(2099, 12, 1, 20, 0);
+    Live live = Live.restore(1L, LIVE_ID, UUID.randomUUID(), USER_ID, "겨울 니트", null, null,
+        LiveCategory.FASHION, start, start.plusHours(1), LiveStatus.TERMINATED,
+        LiveEndReason.SELLER_ENDED, null, true, start.plusMinutes(1),
+        LocalDateTime.of(2099, 12, 1, 21, 5), null, USER_ID, null, start, start, null, 1L,
+        List.of(), List.of(), List.of());
+    return live;
   }
 }
