@@ -146,8 +146,12 @@ public class Live {
     return schedule.scheduledStartAt().plusMinutes(AUTO_CANCEL_MINUTES);
   }
 
+  public void ready(LocalDateTime now) {
+    changeStatus(LiveStatus.READY, now, LiveStatus.CREATED);
+  }
+
   public void start(LocalDateTime now) {
-    changeStatus(LiveStatus.RUNNING, now, LiveStatus.CREATED);
+    changeStatus(LiveStatus.RUNNING, now, LiveStatus.CREATED, LiveStatus.READY);
     this.startedAt = now;
   }
 
@@ -167,7 +171,7 @@ public class Live {
   }
 
   public void cancel(LocalDateTime now, LiveCancelReason reason, UUID canceledBy) {
-    changeStatus(LiveStatus.CANCELED, now, LiveStatus.CREATED);
+    changeStatus(LiveStatus.CANCELED, now, LiveStatus.CREATED, LiveStatus.READY);
     this.canceledAt = now;
     this.cancelReason = reason;
     this.canceledBy = canceledBy;
