@@ -16,9 +16,12 @@ import com.teamon5.livepick.media.domain.exception.MediaErrorCode;
 import com.teamon5.livepick.media.domain.model.Media;
 import com.teamon5.livepick.media.domain.model.MediaFile;
 import com.teamon5.livepick.media.domain.repository.MediaRepository;
+import com.teamon5.livepick.media.application.dto.StoredObject;
 import java.io.ByteArrayInputStream;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,7 +151,7 @@ class MediaCommandServiceImplTest {
       return Media.restore(ids.incrementAndGet(), media.getMediaUuid(), media.getMediaType(),
           media.getPurpose(), media.getStatus(), media.getFullPath(), media.getName(),
           new MediaFile(media.getFileName(), media.getFileType(), media.getFileSize()),
-          null, media.getCreatedAt(), media.getUpdatedAt());
+          media.getTicket(), media.getCreatedAt(), media.getUpdatedAt());
     });
   }
 
@@ -175,6 +178,21 @@ class MediaCommandServiceImplTest {
         throw new BusinessException(MediaErrorCode.MEDIA_STORAGE_FAILED);
       }
       uploaded.add(key);
+      return "url:" + key;
+    }
+
+    @Override
+    public String presignUpload(String key, String contentType, Duration validity) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public Optional<StoredObject> findObject(String key) {
+      throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public String urlOf(String key) {
       return "url:" + key;
     }
 
