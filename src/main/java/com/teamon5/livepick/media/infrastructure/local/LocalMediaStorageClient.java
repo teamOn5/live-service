@@ -20,6 +20,12 @@ public class LocalMediaStorageClient implements MediaStorageClient {
   }
 
   @Override
+  public String presignDownload(String key) {
+    throw new BusinessException(MediaErrorCode.MEDIA_STORAGE_FAILED,
+        "local 프로필은 Presigned 조회를 지원하지 않습니다.");
+  }
+
+  @Override
   public Optional<StoredObject> findObject(String key) {
     throw new BusinessException(MediaErrorCode.MEDIA_STORAGE_FAILED,
         "local 프로필은 저장 객체 조회를 지원하지 않습니다.");

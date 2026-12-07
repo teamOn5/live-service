@@ -55,6 +55,7 @@ media:
     s3:
       bucket: ${AWS_S3_BUCKET}
       region: ${AWS_S3_REGION}
+      download-expiration: ${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:10m}
 
 eureka:
   instance:
