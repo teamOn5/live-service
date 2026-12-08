@@ -76,7 +76,10 @@
 - LIVE 전용 에러는 `LiveErrorCode` enum(`ErrorCode` 구현)에 정의한다. 처음 필요할 때 `domain` 패키지에 만든다.
   - 상수명: 대문자 SNAKE_CASE
   - 코드: `LIVE` + HTTP 상태 3자리 + 순번 1자리. 예: `LIVE4040`(NOT_FOUND), `LIVE4090`(CONFLICT)
+  - 같은 상태의 1자리 순번(0~9)이 다 차면 2자리 순번(10~99)을 쓴다. 예: `LIVE40910`. 공통 모듈 `ErrorCodeValidator`는 순번 0~2자리를 허용한다.
+  - 새 코드를 만들기 전에 뜻이 같은 기존 코드(예: `DUPLICATE_LIVE_ITEM`, `INVALID_LIVE_STATUS_TRANSITION`)를 재사용할 수 있는지 먼저 확인한다.
   - 코드의 상태값 3자리는 `status()`와 같아야 한다. status는 400~599 범위, 코드는 중복 불가
+  - 코드는 도메인별 enum(`LiveErrorCode`, `LiveProductErrorCode` 등)을 모두 합쳐 중복되면 안 된다. `ErrorCodeValidator`는 enum 하나 안에서만 중복을 검사하므로 새 코드를 넣을 때 `"LIVE{코드}"`로 전체 검색한다.
   - 테스트에서 `ErrorCodeValidator.validate(LiveErrorCode.values())`로 검증한다.
 - `detail`은 로그용이다. 사용자 응답에는 `errorCode.message()`가 쓰인다.
 - 잘못된 입력, 권한, 외부 서비스 오류 같은 공통 상황에는 `CommonErrorCode`를 쓴다.
