@@ -73,13 +73,15 @@ services:
     environment:
       SPRING_UPSTREAM: host.docker.internal:8081
       LIVE_STREAM_CALLBACK_TOKEN: ${LIVE_STREAM_CALLBACK_TOKEN:-local-callback-token}
-    command: ["sh", "-c", "sed -e \"s|__SPRING_UPSTREAM__|$$SPRING_UPSTREAM|g\" -e \"s|__CALLBACK_TOKEN__|$$LIVE_STREAM_CALLBACK_TOKEN|g\" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
+    command: ["sh", "-c", "mkdir -p /var/rec && chown nobody:nogroup /var/rec && sed -e \"s|__SPRING_UPSTREAM__|$$SPRING_UPSTREAM|g\" -e \"s|__CALLBACK_TOKEN__|$$LIVE_STREAM_CALLBACK_TOKEN|g\" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
     volumes:
       - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
       - ./http/live-stream-test.html:/usr/share/nginx/test/live-stream-test.html:ro
+      - recordings:/var/rec
 
 volumes:
   mysql-data:
   redis-data:
   mongo-data:
   kafka-data:
+  recordings:
