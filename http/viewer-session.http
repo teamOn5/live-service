@@ -1,0 +1,27 @@
+@host = http://localhost:8081
+@userId = 22222222-2222-4222-8222-222222222222
+@liveId = aaaaaaa1-0000-4000-8000-000000000001
+@deviceId = device-0001
+
+### [입장] 정상 - 방송 중인 라이브
+POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
+X-User-Id: {{userId}}
+X-Device-Id: {{deviceId}}
+
+### [입장] 같은 기기로 다시 호출 - 기존 세션 반환
+POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
+X-User-Id: {{userId}}
+X-Device-Id: {{deviceId}}
+
+### [입장] 401 - 로그인하지 않음
+POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
+X-Device-Id: {{deviceId}}
+
+### [입장] 400 - X-Device-Id 헤더 없음
+POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
+X-User-Id: {{userId}}
+
+### [입장] 409 - 방송 중이 아닌 라이브(대기 중)
+POST {{host}}/api/v1/lives/bbbbbbb1-0000-4000-8000-000000000002/viewer-sessions
+X-User-Id: {{userId}}
+X-Device-Id: {{deviceId}}
