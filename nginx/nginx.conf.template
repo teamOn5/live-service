@@ -11,7 +11,10 @@ rtmp {
 
     application live {
       live on;
-      record off;
+      record all;
+      record_path /var/rec;
+      record_unique on;
+      on_record_done http://__SPRING_UPSTREAM__/internal/v1/recording-callbacks?token=__CALLBACK_TOKEN__;
       on_publish http://__SPRING_UPSTREAM__/internal/v1/stream-callbacks?token=__CALLBACK_TOKEN__;
       on_publish_done http://__SPRING_UPSTREAM__/internal/v1/stream-callbacks?token=__CALLBACK_TOKEN__;
       on_update http://__SPRING_UPSTREAM__/internal/v1/stream-callbacks?token=__CALLBACK_TOKEN__;

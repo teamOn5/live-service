@@ -54,7 +54,49 @@ services:
     environment:
       SPRING_UPSTREAM: live-service:8080
       LIVE_STREAM_CALLBACK_TOKEN: ${LIVE_STREAM_CALLBACK_TOKEN}
-    command: ["sh", "-c", "sed -e \"s|__SPRING_UPSTREAM__|$$SPRING_UPSTREAM|g\" -e \"s|__CALLBACK_TOKEN__|$$LIVE_STREAM_CALLBACK_TOKEN|g\" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
+    command: ["sh", "-c", "mkdir -p /var/rec && chown nobody:nogroup /var/rec && sed -e \"s|__SPRING_UPSTREAM__|$$SPRING_UPSTREAM|g\" -e \"s|__CALLBACK_TOKEN__|$$LIVE_STREAM_CALLBACK_TOKEN|g\" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
     volumes:
       - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
+      - recordings:/var/rec
     restart: always
+
+  live-worker:
+    container_name: app-live-worker-dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks:
+      - spharos
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m -XX:+UseG1GC
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:mysql://notification-mysql:3306/live_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_DATA_REDIS_PASSWORD=redis1234
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - SPRING_DATA_MONGODB_URI=${SPRING_DATA_MONGODB_URI:-mongodb://mongo:27017/live_db}
+      - SPRING_MONGODB_URI=${SPRING_DATA_MONGODB_URI:-mongodb://mongo:27017/live_db}
+      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      - AWS_S3_REGION=${AWS_S3_REGION}
+      - MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION=${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:-10m}
+      - AWS_PROFILE=${AWS_PROFILE:-livepick-dev}
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka:8761/eureka/
+      - EUREKA_CLIENT_REGISTER_WITH_EUREKA=false
+      - EUREKA_CLIENT_FETCH_REGISTRY=false
+      - LIVESTREAM_READY_ENABLED=false
+      - LIVE_STREAM_INGEST_URL=${LIVE_STREAM_INGEST_URL}
+      - LIVE_STREAM_PLAYBACK_URL=${LIVE_STREAM_PLAYBACK_URL}
+      - LIVE_STREAM_PREVIEW_PLAYBACK_URL=${LIVE_STREAM_PREVIEW_PLAYBACK_URL}
+      - LIVE_STREAM_CALLBACK_TOKEN=${LIVE_STREAM_CALLBACK_TOKEN}
+    volumes:
+      - ${USERPROFILE}/.aws/config:/root/.aws/config:ro
+      - ${USERPROFILE}/.aws/credentials:/root/.aws/credentials:ro
+      - recordings:/var/rec:ro
+    restart: always
+
+volumes:
+  recordings:
