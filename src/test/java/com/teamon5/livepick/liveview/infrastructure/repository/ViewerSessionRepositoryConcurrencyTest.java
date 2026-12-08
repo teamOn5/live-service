@@ -30,6 +30,7 @@ class ViewerSessionRepositoryConcurrencyTest {
       new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
 
   private final UUID liveId = UUID.randomUUID();
+  private final UUID userId = UUID.randomUUID();
   private LettuceConnectionFactory connectionFactory;
   private ViewerSessionRepositoryImpl repository;
 
@@ -49,7 +50,7 @@ class ViewerSessionRepositoryConcurrencyTest {
   void 같은_기기가_동시에_입장해도_세션은_하나이고_시청자는_한_명이다() throws InterruptedException {
     Set<UUID> sessionIds = ConcurrentHashMap.newKeySet();
 
-    runConcurrently(i -> sessionIds.add(repository.registerOrGet(liveId, "same-device",
+    runConcurrently(i -> sessionIds.add(repository.registerOrGet(liveId, userId, "same-device",
         UUID.randomUUID())));
 
     assertThat(sessionIds).hasSize(1);
@@ -57,19 +58,18 @@ class ViewerSessionRepositoryConcurrencyTest {
   }
 
   @Test
-  void 같은_회원이_여러_기기로_동시에_입장해도_누적_입장자는_한_명이다() throws InterruptedException {
-    UUID userId = UUID.randomUUID();
+  void 서로_다른_기기가_동시에_입장하면_기기_수만큼_시청자가_집계된다() throws InterruptedException {
+    runConcurrently(i -> repository.registerOrGet(liveId, userId, "device-" + i,
+        UUID.randomUUID()));
 
-    runConcurrently(i -> repository.addVisitor(liveId, userId));
-
-    assertThat(repository.countVisitors(liveId)).isEqualTo(1L);
+    assertThat(repository.countViewers(liveId)).isEqualTo((long) REQUESTS);
   }
 
   @Test
-  void 서로_다른_기기가_동시에_입장하면_기기_수만큼_시청자가_집계된다() throws InterruptedException {
-    runConcurrently(i -> repository.registerOrGet(liveId, "device-" + i, UUID.randomUUID()));
+  void 같은_회원이_여러_기기로_동시에_입장해도_누적_입장자는_한_명이다() throws InterruptedException {
+    runConcurrently(i -> repository.addVisitor(liveId, userId));
 
-    assertThat(repository.countViewers(liveId)).isEqualTo((long) REQUESTS);
+    assertThat(repository.countVisitors(liveId)).isEqualTo(1L);
   }
 
   private void runConcurrently(IntConsumer action) throws InterruptedException {

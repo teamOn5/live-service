@@ -6,4 +6,8 @@ import java.util.UUID;
 public interface LiveViewerSessionService {
 
   ViewerEnterResult enter(UUID liveUuid, UUID userId, String deviceId);
+
+  long heartbeat(UUID liveUuid, UUID userId, String deviceId);
+
+  void expireStaleViewers(long nowMillis);
 }

@@ -25,3 +25,17 @@ X-User-Id: {{userId}}
 POST {{host}}/api/v1/lives/bbbbbbb1-0000-4000-8000-000000000002/viewer-sessions
 X-User-Id: {{userId}}
 X-Device-Id: {{deviceId}}
+
+### [하트비트] 정상 - 입장한 기기가 살아 있음을 알림
+PUT {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me/heartbeat
+X-User-Id: {{userId}}
+X-Device-Id: {{deviceId}}
+
+### [하트비트] 401 - 로그인하지 않음
+PUT {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me/heartbeat
+X-Device-Id: {{deviceId}}
+
+### [하트비트] 409 - 세션이 없음(자동 퇴장 뒤). 다시 입장해야 함
+PUT {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me/heartbeat
+X-User-Id: 33333333-3333-4333-8333-333333333333
+X-Device-Id: never-entered-device

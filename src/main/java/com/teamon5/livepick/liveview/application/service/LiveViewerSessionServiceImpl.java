@@ -22,6 +22,7 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
 
   private static final Set<LiveStatus> VIEWABLE_STATUSES =
       EnumSet.of(LiveStatus.RUNNING, LiveStatus.PAUSED);
+  private static final long HEARTBEAT_TIMEOUT_MILLIS = 60_000;
 
   private final LiveQueryService liveQueryService;
   private final ViewerSessionRepository viewerSessionRepository;
@@ -35,11 +36,32 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
     requireViewable(liveUuid);
     LiveViewerOutbox outbox = liveViewerOutboxRepository.save(
         LiveViewerOutbox.pending(liveUuid, userId, deviceId, Instant.now()));
-    UUID sessionId = viewerSessionRepository.registerOrGet(liveUuid, deviceId, UUID.randomUUID());
+    UUID sessionId =
+        viewerSessionRepository.registerOrGet(liveUuid, userId, deviceId, UUID.randomUUID());
     viewerSessionRepository.addVisitor(liveUuid, userId);
     outbox.markReady(sessionId);
     liveViewerOutboxRepository.save(outbox);
     return new ViewerEnterResult(sessionId, viewerSessionRepository.countViewers(liveUuid));
+  }
+
+  // 세션이 없으면(이미 자동 퇴장됐거나 입장한 적이 없으면) 409로 응답해 재입장을 유도한다.
+  @Override
+  public long heartbeat(UUID liveUuid, UUID userId, String deviceId) {
+    requireLogin(userId);
+    requireViewable(liveUuid);
+    if (!viewerSessionRepository.refreshHeartbeat(liveUuid, userId, deviceId,
+        System.currentTimeMillis())) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    }
+    return viewerSessionRepository.countViewers(liveUuid);
+  }
+
+  @Override
+  public void expireStaleViewers(long nowMillis) {
+    for (UUID liveUuid : viewerSessionRepository.findActiveLiveUuids()) {
+      viewerSessionRepository.removeStaleViewers(liveUuid,
+          nowMillis - HEARTBEAT_TIMEOUT_MILLIS);
+    }
   }
 
   private void requireLogin(UUID userId) {
