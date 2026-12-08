@@ -31,3 +31,18 @@ X-User-Id: {{userId}}
 
 ### 400 - X-User-Id 헤더 누락
 POST {{host}}/api/v1/seller/lives/{{liveId}}/start
+
+### 방송 종료 (방송 중·일시 중단 라이브를 판매자 종료로 바꾸고 200)
+POST {{host}}/api/v1/seller/lives/{{liveId}}/broadcast-terminations
+X-User-Id: {{userId}}
+
+### 409 - 방송 중이 아닌 라이브 (이미 종료되었거나 방송 대기 중)
+POST {{host}}/api/v1/seller/lives/{{liveId}}/broadcast-terminations
+X-User-Id: {{userId}}
+
+### 404 - 없는 라이브
+POST {{host}}/api/v1/seller/lives/00000000-0000-4000-8000-000000000000/broadcast-terminations
+X-User-Id: {{userId}}
+
+### 400 - X-User-Id 헤더 누락
+POST {{host}}/api/v1/seller/lives/{{liveId}}/broadcast-terminations

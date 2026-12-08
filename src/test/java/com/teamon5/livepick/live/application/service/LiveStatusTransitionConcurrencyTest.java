@@ -80,6 +80,21 @@ class LiveStatusTransitionConcurrencyTest {
   }
 
   @Test
+  void 방송_중인_라이브에_판매자_종료가_동시에_오면_하나만_성공하고_나머지는_409() throws Exception {
+    UUID liveUuid = saveRunningLive();
+
+    List<ErrorCode> results = runConcurrently(
+        index -> service.endBySeller(liveUuid, UUID.randomUUID()));
+
+    assertThat(results).filteredOn(Objects::isNull).hasSize(1);
+    assertThat(results).filteredOn(Objects::nonNull)
+        .hasSize(REQUEST_COUNT - 1)
+        .containsOnly(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    assertThat(liveRepository.findStatusByLiveUuid(liveUuid)).get()
+        .isEqualTo(LiveStatus.TERMINATED);
+  }
+
+  @Test
   void 방송_대기_라이브에_준비됨_전환이_동시에_오면_하나만_성공하고_나머지는_409() throws Exception {
     UUID liveUuid = saveWaitingLive();
 

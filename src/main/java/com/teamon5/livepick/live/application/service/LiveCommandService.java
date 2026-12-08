@@ -21,4 +21,6 @@ public interface LiveCommandService {
   void resume(UUID liveUuid);
 
   void endByDisconnect(UUID liveUuid);
+
+  Live endBySeller(UUID liveUuid, UUID userId);
 }
