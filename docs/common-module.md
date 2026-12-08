@@ -38,8 +38,9 @@ EnvironmentPostProcessor가 가장 낮은 우선순위로 아래 기본값을 �
 - `eureka.instance.metadata-map[prometheus.scrape|prometheus.path]`
 - `eureka.instance.prefer-ip-address=true`
 
-## common-event: 아직 개발 전
+## common-event 1.5.0 (`com.msa.common.event`)
 
-- Kafka 공통 이벤트 직렬화·역직렬화를 담당할 예정이지만 아직 개발·배포되지 않았다.
-- **클래스나 메서드를 참조하지 않고, 공통 이벤트 클래스를 임의로 만들지 않는다.**
-- Kafka 이벤트 작업이 필요하면 먼저 개발자에게 문의한다.
+- 의존성: `com.teamon5:common-event:1.5.0` (`build.gradle`)
+- 라이브 이벤트 record를 제공한다. 예: `live.LiveCreatedEvent`, `live.LiveEndedEvent`, `live.LiveStartedEvent`, `live.LiveCanceledEvent`, `live.LiveUpdatedEvent`, `live.LiveProduct`
+- 이벤트 클래스를 프로젝트 안에 복제하거나 임의로 만들지 않는다. 필요한 이벤트는 common-event의 클래스를 그대로 쓴다.
+- 현재는 의존성만 추가되어 있다. 발행(Producer)과 소비(Consumer) 구현은 해당 기능 작업에서 추가한다.

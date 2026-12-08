@@ -108,7 +108,7 @@ com.teamon5.livepick
 
 - 응답은 `ApiResponses`로 만든 `ResponseEntity<ApiResponse<T>>`, 예외는 `BusinessException` + `LiveErrorCode`(`LIVE4040` 형식)를 쓴다.
 - 공통 모듈이 제공하는 기능(응답 객체, 전역 예외 처리, 모니터링 설정)은 다시 구현하지 않는다.
-- `common-event`는 아직 없다. Kafka 이벤트 클래스를 임의로 만들지 않는다.
+- `common-event`(1.5.0)의 이벤트 클래스를 쓴다. 프로젝트 안에 이벤트 클래스를 임의로 만들지 않는다. 발행·소비 구현은 해당 기능 작업에서 추가한다.
 - 판매자 생성·수정·삭제는 shop-service로 쇼핑몰 관리자 권한을 확인한다. 로컬 프로필은 항상 `OWNER`로 본다. ([convention.md](docs/convention.md#판매자-api-권한-확인))
 - 백엔드는 파일을 받지 않는다. 이미지는 Presigned PUT으로 프론트가 S3에 직접 올리고, 생성·수정 요청에는 `mediaId`만 보낸다. ([convention.md](docs/convention.md#파일-업로드))
 - 조회한 값으로 판단한 뒤 저장하는 규칙(개수 제한, 중복, 일정 겹침, 상태 전이)은 락이나 유니크 제약으로 보호하고, 락은 커밋 뒤에 푼다. ([convention.md](docs/convention.md#동시성))
