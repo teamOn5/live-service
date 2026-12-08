@@ -19,6 +19,9 @@ import lombok.Getter;
 @Getter
 public class Live {
 
+  public record HostInput(String name, Long imageMediaId) {
+  }
+
   private static final int MAX_TITLE_LENGTH = 20;
   private static final int MAX_DESCRIPTION_LENGTH = 100;
   private static final int MAX_HASHTAGS = 5;
@@ -29,8 +32,8 @@ public class Live {
   private final UUID liveUuid;
   private final UUID shopId;
   private final UUID createdBy;
-  private final String title;
-  private final String description;
+  private String title;
+  private String description;
   private Long thumbnailMediaId;
   private LiveCategory category;
 
@@ -56,12 +59,8 @@ public class Live {
   private Live(UUID liveUuid, UUID shopId, UUID createdBy, LiveCategory category,
       Long thumbnailMediaId, String title, String description, LiveSchedule schedule,
       LocalDateTime now) {
-    if (title == null || title.isBlank() || title.length() > MAX_TITLE_LENGTH) {
-      throw new BusinessException(LiveErrorCode.INVALID_LIVE_TITLE);
-    }
-    if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
-      throw new BusinessException(LiveErrorCode.INVALID_LIVE_DESCRIPTION);
-    }
+    validateTitle(title);
+    validateDescription(description);
     if (!schedule.scheduledStartAt().isAfter(Objects.requireNonNull(now))) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_SCHEDULE);
     }
@@ -146,6 +145,46 @@ public class Live {
     return schedule.scheduledStartAt().plusMinutes(AUTO_CANCEL_MINUTES);
   }
 
+  public void checkEditable(Long expectedVersion) {
+    if (status != LiveStatus.CREATED) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    }
+    if (!Objects.equals(version, expectedVersion)) {
+      throw new BusinessException(LiveErrorCode.LIVE_VERSION_CONFLICT);
+    }
+  }
+
+  // null인 값은 바꾸지 않는다. 해시태그와 호스트는 보내면 전체를 교체한다.
+  public void update(String title, String description, LiveCategory category,
+      Long thumbnailMediaId, List<String> hashtags, List<HostInput> hosts, LocalDateTime now) {
+    if (title != null) {
+      validateTitle(title);
+      this.title = title;
+    }
+    if (description != null) {
+      validateDescription(description);
+      this.description = description;
+    }
+    if (category != null) {
+      this.category = category;
+    }
+    if (thumbnailMediaId != null) {
+      this.thumbnailMediaId = thumbnailMediaId;
+    }
+    if (hashtags != null) {
+      this.hashtags.clear();
+      hashtags.forEach(this::addHashtag);
+    }
+    if (hosts != null) {
+      this.hosts.clear();
+      for (int i = 0; i < hosts.size(); i++) {
+        HostInput host = hosts.get(i);
+        addHost(host.name(), host.imageMediaId(), i);
+      }
+    }
+    this.updatedAt = Objects.requireNonNull(now);
+  }
+
   public void ready(LocalDateTime now) {
     changeStatus(LiveStatus.READY, now, LiveStatus.CREATED);
   }
@@ -209,6 +248,18 @@ public class Live {
 
   public List<LiveNotice> getNotices() {
     return Collections.unmodifiableList(notices);
+  }
+
+  private static void validateTitle(String title) {
+    if (title == null || title.isBlank() || title.length() > MAX_TITLE_LENGTH) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_TITLE);
+    }
+  }
+
+  private static void validateDescription(String description) {
+    if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_DESCRIPTION);
+    }
   }
 
   private void changeStatus(LiveStatus to, LocalDateTime now, LiveStatus... allowedFrom) {

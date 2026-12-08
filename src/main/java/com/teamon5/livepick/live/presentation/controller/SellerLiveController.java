@@ -4,6 +4,7 @@ import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.live.application.facade.LiveCreateFacade;
+import com.teamon5.livepick.live.application.facade.LiveUpdateFacade;
 import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
 import com.teamon5.livepick.live.presentation.controller.docs.SellerLiveControllerDocs;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateRequest;
@@ -12,12 +13,15 @@ import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveUpdateRequest;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveUpdateResponse;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,6 +36,7 @@ public class SellerLiveController implements SellerLiveControllerDocs {
 
   private final SellerLiveQueryService sellerLiveQueryService;
   private final LiveCreateFacade liveCreateFacade;
+  private final LiveUpdateFacade liveUpdateFacade;
 
   @Override
   @PostMapping
@@ -41,6 +46,17 @@ public class SellerLiveController implements SellerLiveControllerDocs {
       @Valid @RequestBody SellerLiveCreateRequest request) {
     return ApiResponses.created(SellerLiveCreateResponse.from(liveCreateFacade.create(
         request.toCommand(shopId, userId))));
+  }
+
+  @Override
+  @PatchMapping("/{liveId}")
+  public ResponseEntity<ApiResponse<SellerLiveUpdateResponse>> updateLive(
+      @PathVariable UUID shopId,
+      @PathVariable UUID liveId,
+      @RequestHeader("X-User-Id") UUID userId,
+      @Valid @RequestBody SellerLiveUpdateRequest request) {
+    return ApiResponses.ok(SellerLiveUpdateResponse.from(liveUpdateFacade.update(
+        request.toCommand(shopId, liveId, userId))));
   }
 
   @Override

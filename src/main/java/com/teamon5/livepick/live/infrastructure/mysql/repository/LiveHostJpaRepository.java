@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface LiveHostJpaRepository extends JpaRepository<LiveHostEntity, Long> {
 
   List<LiveHostEntity> findAllByLiveUuidOrderByDisplayOrder(UUID liveUuid);
+
+  void deleteAllByLiveUuid(UUID liveUuid);
 }

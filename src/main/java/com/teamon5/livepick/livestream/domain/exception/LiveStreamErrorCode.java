@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 public enum LiveStreamErrorCode implements ErrorCode {
 
   STREAM_KEY_NOT_FOUND("LIVE4042", HttpStatus.NOT_FOUND, "송출 키를 찾을 수 없습니다."),
-  LIVE_NOT_PUBLISHABLE("LIVE4098", HttpStatus.CONFLICT,
+  LIVE_NOT_PUBLISHABLE("LIVE40913", HttpStatus.CONFLICT,
       "방송 대기 중이거나 방송 중인 라이브만 송출할 수 있습니다.");
 
   private final String code;

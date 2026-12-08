@@ -3,6 +3,7 @@ package com.teamon5.livepick.live.application.service;
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
+import com.teamon5.livepick.live.application.dto.LiveUpdateCommand;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
@@ -13,6 +14,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -48,6 +50,26 @@ public class LiveCommandServiceImpl implements LiveCommandService {
         LocalDateTime.now(LIVE_ZONE));
     liveRepository.save(live);
     return live;
+  }
+
+  // 버전이 다르면 같은 방송을 먼저 수정한 요청이 있었던 것이므로 충돌로 응답한다.
+  @Override
+  public Live update(LiveUpdateCommand command, Long thumbnailMediaId,
+      List<Long> hostProfileMediaIds) {
+    Live live = liveRepository.findByLiveUuid(command.liveUuid())
+        .filter(found -> found.getShopId().equals(command.shopId()))
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    live.checkEditable(command.version());
+    live.update(command.title(), command.description(), command.category(), thumbnailMediaId,
+        command.hashtags(), toHostInputs(command.hosts(), hostProfileMediaIds),
+        LocalDateTime.now(LIVE_ZONE));
+    try {
+      liveRepository.save(live);
+    } catch (OptimisticLockingFailureException e) {
+      throw new BusinessException(LiveErrorCode.LIVE_VERSION_CONFLICT);
+    }
+    return liveRepository.findByLiveUuid(command.liveUuid())
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
   }
 
   @Override
@@ -107,6 +129,16 @@ public class LiveCommandServiceImpl implements LiveCommandService {
       live.addHost(host.nickname(), imageMediaId, i);
     }
     return live;
+  }
+
+  private static List<Live.HostInput> toHostInputs(List<LiveUpdateCommand.Host> hosts,
+      List<Long> hostProfileMediaIds) {
+    if (hosts == null) {
+      return null;
+    }
+    return IntStream.range(0, hosts.size())
+        .mapToObj(i -> new Live.HostInput(hosts.get(i).nickname(), hostProfileMediaIds.get(i)))
+        .toList();
   }
 
   private void validateNoOverlap(Live live) {

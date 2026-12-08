@@ -17,6 +17,7 @@ import com.teamon5.livepick.live.application.dto.LiveCreateResult;
 import com.teamon5.livepick.live.application.dto.SellerLiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.SellerLiveStatusCountCondition;
 import com.teamon5.livepick.live.application.facade.LiveCreateFacade;
+import com.teamon5.livepick.live.application.facade.LiveUpdateFacade;
 import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
@@ -66,7 +67,8 @@ class SellerLiveControllerTest {
   private final SellerLiveQueryService service = mock(SellerLiveQueryService.class);
   private final LiveCreateFacade liveCreateFacade = mock(LiveCreateFacade.class);
   private final MockMvc mockMvc = MockMvcBuilders
-      .standaloneSetup(new SellerLiveController(service, liveCreateFacade)).build();
+      .standaloneSetup(new SellerLiveController(service, liveCreateFacade,
+          mock(LiveUpdateFacade.class))).build();
 
   @Test
   void 라이브를_생성하면_201과_방송_정보를_응답하고_송출_정보는_응답하지_않는다() throws Exception {
