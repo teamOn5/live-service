@@ -57,6 +57,15 @@ class ViewerSessionRepositoryConcurrencyTest {
   }
 
   @Test
+  void 같은_회원이_여러_기기로_동시에_입장해도_누적_입장자는_한_명이다() throws InterruptedException {
+    UUID userId = UUID.randomUUID();
+
+    runConcurrently(i -> repository.addVisitor(liveId, userId));
+
+    assertThat(repository.countVisitors(liveId)).isEqualTo(1L);
+  }
+
+  @Test
   void 서로_다른_기기가_동시에_입장하면_기기_수만큼_시청자가_집계된다() throws InterruptedException {
     runConcurrently(i -> repository.registerOrGet(liveId, "device-" + i, UUID.randomUUID()));
 
