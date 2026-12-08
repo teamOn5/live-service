@@ -112,7 +112,7 @@
   - key와 value 모두 String 직렬화
 - 발행: 공통 이벤트 객체를 String으로 직렬화해서 보낸다. 소비: String을 받아 공통 이벤트 객체로 역직렬화한다.
 - Producer와 Consumer는 각 도메인의 `infrastructure/messaging`에 둔다.
-- `common-event`가 나오기 전에는 이벤트 클래스를 구현하지 않는다. 작업이 필요하면 먼저 개발자에게 확인한다.
+- 이벤트 클래스는 `common-event`(1.5.0)의 것을 쓰고 프로젝트 안에 복제하지 않는다. 발행·소비 구현은 해당 기능 작업에서 추가하고, 그 전에는 의존성만 둔다. (자세한 내용은 [common-module.md](common-module.md))
 
 ## 저장소 역할 (기본안)
 
