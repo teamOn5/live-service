@@ -17,6 +17,8 @@ public interface LiveStreamService {
 
   void endPublish(String callbackToken, String streamKey);
 
+  UUID findLiveUuidByStreamKey(String callbackToken, String streamKey);
+
   void authorizePreview(String originalUri, UUID userId);
 
   void markReadyLives(LocalDateTime now);
