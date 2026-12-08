@@ -2,10 +2,13 @@ package com.teamon5.livepick.livecoupon.infrastructure.mysql.repository;
 
 import com.teamon5.livepick.livecoupon.infrastructure.mysql.entity.LiveCouponEntity;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LiveCouponJpaRepository extends JpaRepository<LiveCouponEntity, Long> {
 
   List<LiveCouponEntity> findAllByLiveUuid(UUID liveUuid);
+
+  Optional<LiveCouponEntity> findByLiveUuidAndShopCouponUuid(UUID liveUuid, UUID shopCouponUuid);
 }

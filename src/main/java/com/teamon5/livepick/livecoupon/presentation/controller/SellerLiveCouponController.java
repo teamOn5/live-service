@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,5 +34,16 @@ public class SellerLiveCouponController implements SellerLiveCouponControllerDoc
       @Valid @RequestBody LiveCouponAddRequest request) {
     return ApiResponses.created(LiveCouponAddResponse.from(
         liveCouponFacade.add(shopId, userId, liveId, request.shopCouponUuids())));
+  }
+
+  @Override
+  @DeleteMapping("/{couponId}")
+  public ResponseEntity<ApiResponse<Void>> removeCoupon(
+      @PathVariable UUID shopId,
+      @RequestHeader("X-User-Id") UUID userId,
+      @PathVariable UUID liveId,
+      @PathVariable UUID couponId) {
+    liveCouponFacade.remove(shopId, userId, liveId, couponId);
+    return ApiResponses.ok();
   }
 }

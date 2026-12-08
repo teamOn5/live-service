@@ -1,8 +1,10 @@
 package com.teamon5.livepick.livecoupon.presentation.controller;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -73,5 +75,15 @@ class SellerLiveCouponControllerTest {
             .content("{\"shopCouponUuids\": [\"" + UUID.randomUUID() + "\"]}"))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(facade);
+  }
+
+  @Test
+  void 쿠폰을_삭제하면_200을_응답한다() throws Exception {
+    UUID coupon = UUID.randomUUID();
+
+    mockMvc.perform(delete(URL + "/{couponId}", SHOP_ID, LIVE_ID, coupon)
+            .header("X-User-Id", USER_ID))
+        .andExpect(status().isOk());
+    verify(facade).remove(SHOP_ID, USER_ID, LIVE_ID, coupon);
   }
 }

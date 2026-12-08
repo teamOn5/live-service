@@ -10,4 +10,6 @@ public interface LiveCouponService {
   void register(UUID liveUuid, List<UUID> couponIds, LocalDateTime createdAt);
 
   List<LiveCoupon> add(UUID liveUuid, List<UUID> shopCouponUuids);
+
+  void remove(UUID liveUuid, UUID shopCouponUuid);
 }

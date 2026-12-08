@@ -10,12 +10,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
+import com.msa.common.core.error.CommonErrorCode;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
 import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
 import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -127,6 +129,30 @@ class LiveCouponServiceImplTest {
         .toList());
 
     assertThat(service.add(LIVE_UUID, randomCoupons(1))).hasSize(1);
+  }
+
+  @Test
+  void 삭제하면_라이브에_연결된_쿠폰을_저장소에서_지운다() {
+    UUID coupon = UUID.randomUUID();
+    LiveCoupon linked = linked(coupon, 0);
+    when(repository.findByLiveUuidAndShopCouponUuid(LIVE_UUID, coupon))
+        .thenReturn(Optional.of(linked));
+
+    service.remove(LIVE_UUID, coupon);
+
+    verify(repository).delete(linked);
+  }
+
+  @Test
+  void 삭제할_때_라이브에_연결되지_않은_쿠폰이면_404() {
+    UUID coupon = UUID.randomUUID();
+    when(repository.findByLiveUuidAndShopCouponUuid(LIVE_UUID, coupon))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.remove(LIVE_UUID, coupon))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.NOT_FOUND);
+    verify(repository, never()).delete(any());
   }
 
   private LiveCoupon linked(UUID shopCouponUuid, int displayOrder) {
