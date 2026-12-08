@@ -25,7 +25,9 @@ public enum LiveErrorCode implements ErrorCode {
   DAILY_LIVE_LIMIT_EXCEEDED("LIVE4094", HttpStatus.CONFLICT,
       "같은 날 라이브는 최대 2개까지 만들 수 있습니다."),
   LIVE_CREATE_IN_PROGRESS("LIVE4095", HttpStatus.CONFLICT,
-      "같은 쇼핑몰의 라이브 생성이 처리 중입니다. 잠시 후 다시 시도해 주세요.");
+      "같은 쇼핑몰의 라이브 생성이 처리 중입니다. 잠시 후 다시 시도해 주세요."),
+  LIVE_VERSION_CONFLICT("LIVE40914", HttpStatus.CONFLICT,
+      "라이브 정보가 다른 요청에서 먼저 수정되었습니다. 다시 조회한 뒤 시도해 주세요.");
 
   private final String code;
   private final HttpStatus httpStatus;

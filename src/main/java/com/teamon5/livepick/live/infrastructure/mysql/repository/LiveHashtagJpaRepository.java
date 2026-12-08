@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface LiveHashtagJpaRepository extends JpaRepository<LiveHashtagEntity, Long> {
 
   List<LiveHashtagEntity> findAllByLiveUuid(UUID liveUuid);
+
+  void deleteAllByLiveUuid(UUID liveUuid);
 }

@@ -25,15 +25,16 @@ public final class LiveEntityMapper {
         live.getVersion());
   }
 
+  // 해시태그와 호스트는 저장할 때 기존 행을 지우고 새 행으로 다시 넣으므로 식별자를 쓰지 않는다.
   public static List<LiveHashtagEntity> toHashtagEntities(Live live) {
     return live.getHashtags().stream()
-        .map(h -> new LiveHashtagEntity(h.getId(), live.getLiveUuid(), h.getTag()))
+        .map(h -> new LiveHashtagEntity(null, live.getLiveUuid(), h.getTag()))
         .toList();
   }
 
   public static List<LiveHostEntity> toHostEntities(Live live) {
     return live.getHosts().stream()
-        .map(h -> new LiveHostEntity(h.getId(), live.getLiveUuid(), h.getName(),
+        .map(h -> new LiveHostEntity(null, live.getLiveUuid(), h.getName(),
             h.getImageMediaId(), h.getDisplayOrder()))
         .toList();
   }

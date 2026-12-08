@@ -3,6 +3,7 @@
 @userId = 22222222-2222-4222-8222-222222222222
 @thumbnailMediaId = 33333333-3333-4333-8333-333333333333
 @hostMediaId = 44444444-4444-4444-8444-444444444444
+@liveId = 88888888-8888-4888-8888-888888888888
 
 ### 라이브 생성 (미디어 ID 참조)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
@@ -81,6 +82,48 @@ Content-Type: application/json
   "thumbnailMediaId": "{{thumbnailMediaId}}",
   "hosts": [{ "nickname": "유진" }],
   "products": [{ "productId": "55555555-5555-4555-8555-555555555555", "productOptionId": "66666666-6666-4666-8666-666666666661" }]
+}
+
+### 라이브 정보 수정 (version은 마지막으로 조회한 값)
+PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "version": 0,
+  "title": "겨울 니트 마감 특가",
+  "description": "신상 니트 마감 할인",
+  "hashtags": ["니트", "마감"],
+  "hosts": [{ "nickname": "유진", "profileMediaId": "{{hostMediaId}}" }]
+}
+
+### 409 - 버전 불일치 (이미 수정된 라이브)
+PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "version": 0,
+  "title": "겨울 니트 마감 특가"
+}
+
+### 400 - 제목 20자 초과
+PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "version": 0,
+  "title": "겨울 니트 마감 특가 라이브 입니다 길이 초과"
+}
+
+### 400 - version 누락
+PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
+Content-Type: application/json
+X-User-Id: {{userId}}
+
+{
+  "title": "겨울 니트 마감 특가"
 }
 
 ### 판매자 라이브 목록 - 전체

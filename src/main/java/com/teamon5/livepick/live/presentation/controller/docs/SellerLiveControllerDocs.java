@@ -8,6 +8,8 @@ import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveUpdateRequest;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveUpdateResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -40,6 +42,28 @@ public interface SellerLiveControllerDocs {
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @Parameter(description = "요청한 사용자 ID") UUID userId,
       @Parameter(description = "방송 정보(JSON)") SellerLiveCreateRequest request);
+
+  @Operation(summary = "라이브 정보 수정",
+      description = "방송 대기(CREATED) 라이브의 정보를 수정한다. 보낸 값만 바뀌고, 해시태그와 호스트는 "
+          + "보내면 전체를 교체한다. 썸네일과 호스트 사진은 업로드 완료 API가 준 mediaId를 보낸다. "
+          + "마지막으로 조회한 version을 보내 동시 수정을 막는다. 예정 시각 변경은 별도 처리한다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "수정 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "글자 수, 개수 등 검증 실패"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "쇼핑몰 관리자가 아님"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "라이브가 없거나 이 쇼핑몰의 라이브가 아님, 존재하지 않는 mediaId"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "방송 대기 중이 아님(LIVE4091), 버전 불일치(LIVE40914)")
+  })
+  ResponseEntity<ApiResponse<SellerLiveUpdateResponse>> updateLive(
+      @Parameter(description = "쇼핑몰 ID") UUID shopId,
+      @Parameter(description = "라이브 ID") UUID liveId,
+      @Parameter(description = "요청한 사용자 ID") UUID userId,
+      @Parameter(description = "수정할 라이브 정보(JSON)") SellerLiveUpdateRequest request);
 
   @Operation(summary = "판매자 라이브 관리 목록 조회",
       description = "쇼핑몰의 라이브 목록을 상태·카테고리·검색어로 조회한다.")
