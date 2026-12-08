@@ -125,6 +125,12 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     }
   }
 
+  @Override
+  public UUID findLiveUuidByStreamKey(String callbackToken, String streamKey) {
+    validateCallbackToken(callbackToken);
+    return findByStreamKey(streamKey).getLiveUuid();
+  }
+
   // Nginx auth_request는 2xx만 통과시키고 401·403 외의 응답은 500으로 바꾸므로, 거절은 모두 403으로 한다.
   @Override
   public void authorizePreview(String originalUri, UUID userId) {
