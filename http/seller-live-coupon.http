@@ -5,6 +5,7 @@
 @shopCouponUuid1 = cccccccc-0000-4000-8000-000000000001
 @shopCouponUuid2 = cccccccc-0000-4000-8000-000000000002
 @shopCouponUuid3 = cccccccc-0000-4000-8000-000000000003
+@unlinkedShopCouponUuid = cccccccc-0000-4000-8000-000000000009
 
 ### [쿠폰 추가] 라이브 쿠폰 추가
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
@@ -50,3 +51,19 @@ X-User-Id: {{userId}}
 {
   "shopCouponUuids": ["{{shopCouponUuid1}}"]
 }
+
+### [쿠폰 삭제] 200 - 연결된 쿠폰 삭제 (위 추가 요청 뒤에 실행한다)
+DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons/{{shopCouponUuid1}}
+X-User-Id: {{userId}}
+
+### [쿠폰 삭제] 404 - 이미 삭제된 쿠폰 (위 요청을 한 번 더 보낸다)
+DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons/{{shopCouponUuid1}}
+X-User-Id: {{userId}}
+
+### [쿠폰 삭제] 404 - 라이브에 연결되지 않은 쿠폰
+DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons/{{unlinkedShopCouponUuid}}
+X-User-Id: {{userId}}
+
+### [쿠폰 삭제] 404 - 없는 라이브
+DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/99999999-9999-4999-8999-999999999999/coupons/{{shopCouponUuid1}}
+X-User-Id: {{userId}}

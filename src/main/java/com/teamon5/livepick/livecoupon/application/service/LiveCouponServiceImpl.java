@@ -42,6 +42,14 @@ public class LiveCouponServiceImpl implements LiveCouponService {
     return coupons;
   }
 
+  @Override
+  public void remove(UUID liveUuid, UUID shopCouponUuid) {
+    LiveCoupon coupon = liveCouponRepository.findByLiveUuidAndShopCouponUuid(liveUuid,
+            shopCouponUuid)
+        .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+    liveCouponRepository.delete(coupon);
+  }
+
   private void validateCount(List<UUID> couponIds) {
     if (couponIds.size() > MAX_COUPONS) {
       throw new BusinessException(CommonErrorCode.INVALID_INPUT);

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.msa.common.core.error.BusinessException;
+import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.error.ErrorCode;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.application.service.ShopPermissionService;
@@ -133,6 +134,23 @@ class LiveCouponConcurrencyTest {
             LiveCouponErrorCode.LIVE_COUPON_UPDATE_IN_PROGRESS);
   }
 
+  @Test
+  void 같은_쿠폰을_동시에_삭제하면_1건만_지워지고_나머지는_404_또는_409() throws Exception {
+    UUID liveUuid = UUID.randomUUID();
+    UUID coupon = UUID.randomUUID();
+    jpaRepository.save(new LiveCouponEntity(null, liveUuid, coupon, null, null, 0,
+        LocalDateTime.of(2026, 12, 1, 9, 0)));
+
+    List<ErrorCode> results = addConcurrently(i -> () -> remove(liveUuid, coupon));
+
+    assertThat(jpaRepository.findAllByLiveUuid(liveUuid)).isEmpty();
+    assertThat(results).filteredOn(Objects::isNull).hasSize(1);
+    assertThat(results).filteredOn(Objects::nonNull)
+        .hasSize(REQUEST_COUNT - 1)
+        .isSubsetOf(CommonErrorCode.NOT_FOUND,
+            LiveCouponErrorCode.LIVE_COUPON_UPDATE_IN_PROGRESS);
+  }
+
   private List<ErrorCode> addConcurrently(IntFunction<Callable<ErrorCode>> request)
       throws Exception {
     ExecutorService executor = Executors.newFixedThreadPool(REQUEST_COUNT);
@@ -161,6 +179,15 @@ class LiveCouponConcurrencyTest {
   private ErrorCode add(UUID liveUuid, UUID coupon) {
     try {
       facade.add(SHOP_ID, USER_ID, liveUuid, List.of(coupon));
+      return null;
+    } catch (BusinessException e) {
+      return e.getErrorCode();
+    }
+  }
+
+  private ErrorCode remove(UUID liveUuid, UUID coupon) {
+    try {
+      facade.remove(SHOP_ID, USER_ID, liveUuid, coupon);
       return null;
     } catch (BusinessException e) {
       return e.getErrorCode();

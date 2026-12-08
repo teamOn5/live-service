@@ -79,4 +79,28 @@ class LiveCouponFacadeTest {
         .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
     verifyNoInteractions(liveCouponLock, liveQueryService, liveCouponService);
   }
+
+  @Test
+  void 삭제는_권한_확인_뒤_락과_트랜잭션_안에서_라이브를_확인하고_쿠폰을_지운다() {
+    facade.remove(SHOP_ID, USER_ID, LIVE_UUID, COUPONS.get(0));
+
+    InOrder order = inOrder(shopPermissionService, liveCouponLock, transactionTemplate,
+        liveQueryService, liveCouponService);
+    order.verify(shopPermissionService).validateWritable(SHOP_ID, USER_ID);
+    order.verify(liveCouponLock).execute(eq(LIVE_UUID), any(Supplier.class));
+    order.verify(transactionTemplate).execute(any(TransactionCallback.class));
+    order.verify(liveQueryService).requireEditable(LIVE_UUID, SHOP_ID);
+    order.verify(liveCouponService).remove(LIVE_UUID, COUPONS.get(0));
+  }
+
+  @Test
+  void 삭제할_때_쇼핑몰_관리자가_아니면_락을_잡지_않고_403() {
+    doThrow(new BusinessException(CommonErrorCode.FORBIDDEN))
+        .when(shopPermissionService).validateWritable(SHOP_ID, USER_ID);
+
+    assertThatThrownBy(() -> facade.remove(SHOP_ID, USER_ID, LIVE_UUID, COUPONS.get(0)))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.FORBIDDEN);
+    verifyNoInteractions(liveCouponLock, liveQueryService, liveCouponService);
+  }
 }

@@ -34,4 +34,17 @@ public class LiveCouponFacade {
     liveQueryService.requireEditable(liveUuid, shopId);
     return liveCouponService.add(liveUuid, shopCouponUuids);
   }
+
+  public void remove(UUID shopId, UUID userId, UUID liveUuid, UUID shopCouponUuid) {
+    shopPermissionService.validateWritable(shopId, userId);
+    liveCouponLock.execute(liveUuid, () -> transactionTemplate.execute(status -> {
+      removeCoupon(shopId, liveUuid, shopCouponUuid);
+      return null;
+    }));
+  }
+
+  private void removeCoupon(UUID shopId, UUID liveUuid, UUID shopCouponUuid) {
+    liveQueryService.requireEditable(liveUuid, shopId);
+    liveCouponService.remove(liveUuid, shopCouponUuid);
+  }
 }
