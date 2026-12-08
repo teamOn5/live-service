@@ -11,13 +11,16 @@ import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
-import com.msa.common.event.live.LiveEnteredEvent;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
-import com.teamon5.livepick.liveview.application.client.LiveViewerEventPublisher;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
+import com.teamon5.livepick.liveview.domain.enums.OutboxStatus;
+import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
+import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -30,15 +33,15 @@ class LiveViewerSessionServiceImplTest {
   private final LiveQueryService liveQueryService = mock(LiveQueryService.class);
   private final ViewerSessionRepository viewerSessionRepository =
       mock(ViewerSessionRepository.class);
-  private final LiveViewerEventPublisher liveViewerEventPublisher =
-      mock(LiveViewerEventPublisher.class);
+  private final LiveViewerOutboxRepository liveViewerOutboxRepository =
+      mock(LiveViewerOutboxRepository.class);
   private final LiveViewerSessionServiceImpl service = new LiveViewerSessionServiceImpl(
-      liveQueryService, viewerSessionRepository, liveViewerEventPublisher);
+      liveQueryService, viewerSessionRepository, liveViewerOutboxRepository);
 
   @Test
   void 방송_중인_라이브에_입장하면_세션과_시청자_수를_돌려준다() {
     UUID sessionId = UUID.randomUUID();
-    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.RUNNING);
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING);
     when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
         .thenReturn(sessionId);
     when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(3L);
@@ -49,23 +52,34 @@ class LiveViewerSessionServiceImplTest {
   }
 
   @Test
-  void 입장할_때마다_누적_입장자에_더하고_입장_이벤트를_발행한다() {
+  void 입장하면_PENDING으로_먼저_저장하고_세션이_정해지면_READY로_바꾼다() {
     UUID sessionId = UUID.randomUUID();
-    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.RUNNING);
+    List<OutboxStatus> savedStatuses = new ArrayList<>();
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING, savedStatuses);
     when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
         .thenReturn(sessionId);
 
     service.enter(LIVE_ID, USER_ID, DEVICE_ID);
 
-    verify(viewerSessionRepository).addVisitor(LIVE_ID, USER_ID);
-    verify(liveViewerEventPublisher)
-        .publishEntered(new LiveEnteredEvent(LIVE_ID, sessionId, USER_ID, DEVICE_ID));
+    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.READY);
   }
 
   @Test
-  void 같은_기기가_다시_입장해도_이벤트를_발행한다() {
+  void 입장할_때마다_누적_입장자에_더한다() {
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING);
+    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
+        .thenReturn(UUID.randomUUID());
+
+    service.enter(LIVE_ID, USER_ID, DEVICE_ID);
+
+    verify(viewerSessionRepository).addVisitor(LIVE_ID, USER_ID);
+  }
+
+  @Test
+  void 같은_기기가_다시_입장해도_기존_세션으로_READY_행을_남긴다() {
     UUID existingSessionId = UUID.randomUUID();
-    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.PAUSED);
+    List<OutboxStatus> savedStatuses = new ArrayList<>();
+    givenViewableAndOutboxSaved(LiveStatus.PAUSED, savedStatuses);
     when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
         .thenReturn(existingSessionId);
     when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(1L);
@@ -74,29 +88,28 @@ class LiveViewerSessionServiceImplTest {
 
     assertThat(result.sessionId()).isEqualTo(existingSessionId);
     assertThat(result.viewerCount()).isEqualTo(1L);
-    verify(liveViewerEventPublisher)
-        .publishEntered(new LiveEnteredEvent(LIVE_ID, existingSessionId, USER_ID, DEVICE_ID));
+    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.READY);
   }
 
   @Test
-  void 로그인하지_않으면_401이고_세션을_만들지_않는다() {
+  void 로그인하지_않으면_401이고_기록과_세션을_만들지_않는다() {
     assertThatThrownBy(() -> service.enter(LIVE_ID, null, DEVICE_ID))
         .isInstanceOf(BusinessException.class);
 
+    verify(liveViewerOutboxRepository, never()).save(any());
     verify(viewerSessionRepository, never()).registerOrGet(any(), any(), any());
-    verify(liveViewerEventPublisher, never()).publishEntered(any());
   }
 
   @Test
-  void 방송_중이_아니면_409이고_세션을_만들지_않는다() {
+  void 방송_중이_아니면_409이고_기록과_세션을_만들지_않는다() {
     when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.READY);
 
     assertThatThrownBy(() -> service.enter(LIVE_ID, USER_ID, DEVICE_ID))
         .isInstanceOf(BusinessException.class)
         .hasMessageContaining(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION.message());
 
+    verify(liveViewerOutboxRepository, never()).save(any());
     verify(viewerSessionRepository, never()).registerOrGet(any(), any(), any());
-    verify(liveViewerEventPublisher, never()).publishEntered(any());
   }
 
   @Test
@@ -106,5 +119,18 @@ class LiveViewerSessionServiceImplTest {
         .hasMessageContaining(CommonErrorCode.UNAUTHORIZED.message());
 
     verify(liveQueryService, never()).getStatus(any());
+  }
+
+  private void givenViewableAndOutboxSaved(LiveStatus status) {
+    givenViewableAndOutboxSaved(status, new ArrayList<>());
+  }
+
+  private void givenViewableAndOutboxSaved(LiveStatus status, List<OutboxStatus> savedStatuses) {
+    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(status);
+    when(liveViewerOutboxRepository.save(any())).thenAnswer(invocation -> {
+      LiveViewerOutbox outbox = invocation.getArgument(0);
+      savedStatuses.add(outbox.getStatus());
+      return outbox;
+    });
   }
 }
