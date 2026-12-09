@@ -6,4 +6,6 @@ import java.util.UUID;
 public interface LiveReservationCommandService {
 
   LiveReservation reserve(UUID liveUuid, UUID userId);
+
+  void cancel(UUID liveUuid, UUID userId);
 }

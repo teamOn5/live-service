@@ -32,6 +32,16 @@ public class LiveReservationCommandServiceImpl implements LiveReservationCommand
         LiveReservation.create(liveUuid, userId, LocalDateTime.now(LIVE_ZONE)));
   }
 
+  @Override
+  @Transactional
+  public void cancel(UUID liveUuid, UUID userId) {
+    requireLogin(userId);
+    requireWaiting(liveUuid);
+    if (!liveReservationRepository.deleteByLiveUuidAndUserId(liveUuid, userId)) {
+      throw new BusinessException(LiveReservationErrorCode.RESERVATION_NOT_FOUND);
+    }
+  }
+
   private void requireLogin(UUID userId) {
     if (userId == null) {
       throw new BusinessException(CommonErrorCode.UNAUTHORIZED);

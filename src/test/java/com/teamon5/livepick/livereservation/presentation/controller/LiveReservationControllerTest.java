@@ -4,6 +4,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,6 +53,22 @@ class LiveReservationControllerTest {
   @Test
   void 라이브_ID가_UUID가_아니면_400() throws Exception {
     mockMvc.perform(post("/api/v1/lives/{liveId}/reservations", "not-uuid")
+            .header("X-User-Id", USER_ID))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void 예약을_취소하면_204를_응답한다() throws Exception {
+    mockMvc.perform(delete("/api/v1/lives/{liveId}/reservations/me", LIVE_ID)
+            .header("X-User-Id", USER_ID))
+        .andExpect(status().isNoContent());
+    verify(service).cancel(LIVE_ID, USER_ID);
+  }
+
+  @Test
+  void 라이브_ID가_UUID가_아니면_취소도_400() throws Exception {
+    mockMvc.perform(delete("/api/v1/lives/{liveId}/reservations/me", "not-uuid")
             .header("X-User-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);

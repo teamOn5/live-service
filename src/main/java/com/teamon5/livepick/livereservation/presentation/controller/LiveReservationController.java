@@ -8,6 +8,7 @@ import com.teamon5.livepick.livereservation.presentation.dto.LiveReservationResp
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -28,5 +29,14 @@ public class LiveReservationController implements LiveReservationControllerDocs 
       @PathVariable UUID liveId) {
     return ApiResponses.created(
         LiveReservationResponse.from(liveReservationCommandService.reserve(liveId, userId)));
+  }
+
+  @Override
+  @DeleteMapping("/me")
+  public ResponseEntity<Void> cancel(
+      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @PathVariable UUID liveId) {
+    liveReservationCommandService.cancel(liveId, userId);
+    return ResponseEntity.noContent().build();
   }
 }
