@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
+import com.msa.common.event.live.LiveEventType;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
@@ -19,8 +20,10 @@ import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
 import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import com.teamon5.livepick.liveview.domain.enums.OutboxStatus;
 import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
+import com.teamon5.livepick.liveview.domain.model.StaleViewer;
 import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -75,6 +78,43 @@ class LiveViewerSessionServiceImplTest {
     service.enter(LIVE_ID, USER_ID, DEVICE_ID);
 
     verify(viewerSessionRepository).addVisitor(LIVE_ID, USER_ID);
+  }
+
+  @Test
+  void 같은_기기가_다른_라이브에_들어오면_이전_라이브에서_SWITCHED_LIVE로_퇴장시킨다() {
+    UUID previousLiveId = UUID.randomUUID();
+    UUID sessionId = UUID.randomUUID();
+    List<LiveViewerOutbox> saved = new ArrayList<>();
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING, new ArrayList<>(), saved);
+    when(viewerSessionRepository.switchCurrentLive(USER_ID, DEVICE_ID, LIVE_ID))
+        .thenReturn(Optional.of(previousLiveId));
+    when(viewerSessionRepository.removeViewer(previousLiveId, USER_ID, DEVICE_ID))
+        .thenReturn(Optional.of(sessionId));
+    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID), any()))
+        .thenReturn(UUID.randomUUID());
+
+    service.enter(LIVE_ID, USER_ID, DEVICE_ID);
+
+    LiveViewerOutbox switched = saved.stream()
+        .filter(outbox -> LiveEventType.LEFT.equals(outbox.getEventType()))
+        .findFirst()
+        .orElseThrow();
+    assertThat(switched.getLiveUuid()).isEqualTo(previousLiveId);
+    assertThat(switched.getLeaveReason()).isEqualTo(LiveLeftReason.SWITCHED_LIVE);
+    assertThat(switched.getStatus()).isEqualTo(OutboxStatus.READY);
+  }
+
+  @Test
+  void 같은_라이브에_다시_들어와도_퇴장시키지_않는다() {
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING, new ArrayList<>());
+    when(viewerSessionRepository.switchCurrentLive(USER_ID, DEVICE_ID, LIVE_ID))
+        .thenReturn(Optional.of(LIVE_ID));
+    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID), any()))
+        .thenReturn(UUID.randomUUID());
+
+    service.enter(LIVE_ID, USER_ID, DEVICE_ID);
+
+    verify(viewerSessionRepository, never()).removeViewer(any(), any(), any());
   }
 
   @Test
@@ -139,17 +179,16 @@ class LiveViewerSessionServiceImplTest {
   @Test
   void 퇴장하면_지운_세션으로_사용자_퇴장_행을_READY로_남긴다() {
     UUID sessionId = UUID.randomUUID();
-    List<OutboxStatus> savedStatuses = new ArrayList<>();
     List<LiveViewerOutbox> saved = new ArrayList<>();
-    givenLeaveOutboxSaved(savedStatuses, saved);
+    givenLeaveOutboxSaved(new ArrayList<>(), saved);
     when(viewerSessionRepository.removeViewer(LIVE_ID, USER_ID, DEVICE_ID))
         .thenReturn(Optional.of(sessionId));
 
     service.leave(LIVE_ID, USER_ID, DEVICE_ID);
 
-    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.READY);
-    assertThat(saved.get(0).getSessionId()).isEqualTo(sessionId);
-    assertThat(saved.get(0).getLeaveReason()).isEqualTo(LiveLeftReason.USER_EXIT);
+    assertThat(saved.get(saved.size() - 1).getSessionId()).isEqualTo(sessionId);
+    assertThat(saved.get(saved.size() - 1).getLeaveReason())
+        .isEqualTo(LiveLeftReason.USER_EXIT);
   }
 
   @Test
@@ -175,19 +214,52 @@ class LiveViewerSessionServiceImplTest {
   }
 
   @Test
-  void 자동_퇴장_정리는_활성_라이브마다_60초_이전_시청자를_지운다() {
+  void 하트비트가_끊긴_시청자는_마지막_하트비트_시각으로_자동_퇴장_READY_행을_남긴다() {
+    UUID sessionId = UUID.randomUUID();
+    List<LiveViewerOutbox> saved = new ArrayList<>();
+    givenLeaveOutboxSaved(new ArrayList<>(), saved);
     when(viewerSessionRepository.findActiveLiveUuids()).thenReturn(List.of(LIVE_ID));
+    when(viewerSessionRepository.findStaleViewers(LIVE_ID, 40_000L))
+        .thenReturn(List.of(new StaleViewer(USER_ID, DEVICE_ID, 30_000L)));
+    when(viewerSessionRepository.removeIfStale(LIVE_ID, USER_ID, DEVICE_ID, 40_000L))
+        .thenReturn(Optional.of(sessionId));
 
     service.expireStaleViewers(100_000L);
 
-    verify(viewerSessionRepository).removeStaleViewers(LIVE_ID, 40_000L);
+    LiveViewerOutbox expired = saved.get(saved.size() - 1);
+    assertThat(expired.getLeaveReason()).isEqualTo(LiveLeftReason.HEARTBEAT_TIMEOUT);
+    assertThat(expired.getOccurredAt()).isEqualTo(Instant.ofEpochMilli(30_000L));
+    assertThat(expired.getSessionId()).isEqualTo(sessionId);
+    assertThat(expired.getStatus()).isEqualTo(OutboxStatus.READY);
+    verify(viewerSessionRepository).deactivateIfEmpty(LIVE_ID);
+  }
+
+  @Test
+  void 자동_퇴장_중_하트비트가_들어와_지우지_못했으면_SKIPPED로_남긴다() {
+    List<OutboxStatus> savedStatuses = new ArrayList<>();
+    givenLeaveOutboxSaved(savedStatuses, new ArrayList<>());
+    when(viewerSessionRepository.findActiveLiveUuids()).thenReturn(List.of(LIVE_ID));
+    when(viewerSessionRepository.findStaleViewers(LIVE_ID, 40_000L))
+        .thenReturn(List.of(new StaleViewer(USER_ID, DEVICE_ID, 30_000L)));
+    when(viewerSessionRepository.removeIfStale(LIVE_ID, USER_ID, DEVICE_ID, 40_000L))
+        .thenReturn(Optional.empty());
+
+    service.expireStaleViewers(100_000L);
+
+    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.SKIPPED);
   }
 
   private void givenViewableAndOutboxSaved(LiveStatus status, List<OutboxStatus> savedStatuses) {
+    givenViewableAndOutboxSaved(status, savedStatuses, new ArrayList<>());
+  }
+
+  private void givenViewableAndOutboxSaved(LiveStatus status, List<OutboxStatus> savedStatuses,
+      List<LiveViewerOutbox> saved) {
     when(liveQueryService.getStatus(LIVE_ID)).thenReturn(status);
     when(liveViewerOutboxRepository.save(any())).thenAnswer(invocation -> {
       LiveViewerOutbox outbox = invocation.getArgument(0);
       savedStatuses.add(outbox.getStatus());
+      saved.add(outbox);
       return outbox;
     });
   }
