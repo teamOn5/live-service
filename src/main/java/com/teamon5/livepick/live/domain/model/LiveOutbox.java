@@ -19,7 +19,7 @@ public class LiveOutbox {
   private final LocalDateTime scheduledStartAt;
   private final String reason;
   private final LocalDateTime occurredAt;
-  private final LiveOutboxStatus status;
+  private LiveOutboxStatus status;
 
   private LiveOutbox(Long id, UUID eventId, String eventType, UUID liveUuid, UUID shopUuid,
       String title, LocalDateTime scheduledStartAt, String reason, LocalDateTime occurredAt,
@@ -40,6 +40,10 @@ public class LiveOutbox {
       LocalDateTime scheduledStartAt, String reason, LocalDateTime occurredAt) {
     return new LiveOutbox(null, UUID.randomUUID(), LiveEventType.CANCELED, liveUuid, shopUuid,
         title, scheduledStartAt, reason, occurredAt, LiveOutboxStatus.READY);
+  }
+
+  public void markPublished() {
+    this.status = LiveOutboxStatus.PUBLISHED;
   }
 
   public static LiveOutbox restore(Long id, UUID eventId, String eventType, UUID liveUuid,

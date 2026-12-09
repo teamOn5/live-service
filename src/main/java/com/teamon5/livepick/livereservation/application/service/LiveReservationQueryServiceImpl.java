@@ -1,6 +1,7 @@
 package com.teamon5.livepick.livereservation.application.service;
 
 import com.teamon5.livepick.livereservation.domain.repository.LiveReservationRepository;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,5 +23,10 @@ public class LiveReservationQueryServiceImpl implements LiveReservationQueryServ
   @Override
   public boolean isReserved(UUID liveUuid, UUID userId) {
     return liveReservationRepository.existsByLiveUuidAndUserId(liveUuid, userId);
+  }
+
+  @Override
+  public List<UUID> findReservedUserIds(UUID liveUuid) {
+    return liveReservationRepository.findUserIdsByLiveUuid(liveUuid);
   }
 }

@@ -13,4 +13,6 @@ public interface LiveReservationRepository {
   boolean existsByLiveUuidAndUserId(UUID liveUuid, UUID userId);
 
   boolean deleteByLiveUuidAndUserId(UUID liveUuid, UUID userId);
+
+  List<UUID> findUserIdsByLiveUuid(UUID liveUuid);
 }

@@ -44,4 +44,9 @@ public class LiveReservationRepositoryImpl implements LiveReservationRepository 
   public boolean deleteByLiveUuidAndUserId(UUID liveUuid, UUID userId) {
     return liveReservationJpaRepository.deleteByLiveUuidAndUserId(liveUuid, userId) > 0;
   }
+
+  @Override
+  public List<UUID> findUserIdsByLiveUuid(UUID liveUuid) {
+    return liveReservationJpaRepository.findUserIdsByLiveUuid(liveUuid);
+  }
 }

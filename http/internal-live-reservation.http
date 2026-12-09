@@ -1,0 +1,8 @@
+@host = http://localhost:8081
+@liveId = 88888888-8888-4888-8888-888888888888
+
+### 라이브 예약자 목록 조회 - 성공
+GET {{host}}/internal/v1/lives/{{liveId}}/reservations
+
+### 라이브 ID 형식 오류 - 400
+GET {{host}}/internal/v1/lives/not-a-uuid/reservations
