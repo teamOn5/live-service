@@ -80,4 +80,42 @@ class LiveReservationCommandServiceImplTest {
         .extracting("errorCode").isEqualTo(LiveReservationErrorCode.ALREADY_RESERVED);
     verify(repository, never()).save(any());
   }
+
+  @Test
+  void 방송_대기_중이고_예약이_있으면_예약을_삭제한다() {
+    when(liveQueryService.isWaiting(LIVE_UUID)).thenReturn(true);
+    when(repository.deleteByLiveUuidAndUserId(LIVE_UUID, USER_ID)).thenReturn(true);
+
+    service.cancel(LIVE_UUID, USER_ID);
+
+    verify(repository).deleteByLiveUuidAndUserId(LIVE_UUID, USER_ID);
+  }
+
+  @Test
+  void 비로그인이면_취소하지_않고_401() {
+    assertThatThrownBy(() -> service.cancel(LIVE_UUID, null))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(CommonErrorCode.UNAUTHORIZED);
+    verifyNoInteractions(liveQueryService, repository);
+  }
+
+  @Test
+  void 방송_대기_중이_아니면_삭제하지_않고_409() {
+    when(liveQueryService.isWaiting(LIVE_UUID)).thenReturn(false);
+
+    assertThatThrownBy(() -> service.cancel(LIVE_UUID, USER_ID))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveReservationErrorCode.RESERVATION_NOT_ALLOWED);
+    verifyNoInteractions(repository);
+  }
+
+  @Test
+  void 예약한_적이_없으면_404() {
+    when(liveQueryService.isWaiting(LIVE_UUID)).thenReturn(true);
+    when(repository.deleteByLiveUuidAndUserId(LIVE_UUID, USER_ID)).thenReturn(false);
+
+    assertThatThrownBy(() -> service.cancel(LIVE_UUID, USER_ID))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveReservationErrorCode.RESERVATION_NOT_FOUND);
+  }
 }
