@@ -2,13 +2,14 @@ package com.teamon5.livepick.liveview.application.service;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
-import com.msa.common.event.live.LiveEnteredEvent;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
-import com.teamon5.livepick.liveview.application.client.LiveViewerEventPublisher;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
+import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
+import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
@@ -24,17 +25,20 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
 
   private final LiveQueryService liveQueryService;
   private final ViewerSessionRepository viewerSessionRepository;
-  private final LiveViewerEventPublisher liveViewerEventPublisher;
+  private final LiveViewerOutboxRepository liveViewerOutboxRepository;
 
-  // 입장할 때마다 누적 입장자에 더하고 입장 이벤트를 발행한다. 재입장도 기록을 남긴다.
+  // 입장할 때마다 Outbox를 PENDING으로 먼저 남기고, Redis 입장이 끝나면 READY로 바꾼다.
+  // READY 행만 릴레이가 발행하므로, 입장 처리가 실패하면 이벤트는 나가지 않는다.
   @Override
   public ViewerEnterResult enter(UUID liveUuid, UUID userId, String deviceId) {
     requireLogin(userId);
     requireViewable(liveUuid);
+    LiveViewerOutbox outbox = liveViewerOutboxRepository.save(
+        LiveViewerOutbox.pending(liveUuid, userId, deviceId, Instant.now()));
     UUID sessionId = viewerSessionRepository.registerOrGet(liveUuid, deviceId, UUID.randomUUID());
     viewerSessionRepository.addVisitor(liveUuid, userId);
-    liveViewerEventPublisher.publishEntered(
-        new LiveEnteredEvent(liveUuid, sessionId, userId, deviceId));
+    outbox.markReady(sessionId);
+    liveViewerOutboxRepository.save(outbox);
     return new ViewerEnterResult(sessionId, viewerSessionRepository.countViewers(liveUuid));
   }
 
