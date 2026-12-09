@@ -1,0 +1,33 @@
+package com.teamon5.livepick.liveview.presentation.controller;
+
+import com.msa.common.web.response.ApiResponse;
+import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.liveview.application.service.LiveViewerSessionService;
+import com.teamon5.livepick.liveview.presentation.controller.docs.LiveViewerSessionControllerDocs;
+import com.teamon5.livepick.liveview.presentation.dto.ViewerEnterResponse;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/lives/{liveId}/viewer-sessions")
+@RequiredArgsConstructor
+public class LiveViewerSessionController implements LiveViewerSessionControllerDocs {
+
+  private final LiveViewerSessionService liveViewerSessionService;
+
+  @Override
+  @PostMapping
+  public ResponseEntity<ApiResponse<ViewerEnterResponse>> enter(
+      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @RequestHeader("X-Device-Id") String deviceId,
+      @PathVariable UUID liveId) {
+    return ApiResponses.ok(ViewerEnterResponse.from(
+        liveViewerSessionService.enter(liveId, userId, deviceId)));
+  }
+}

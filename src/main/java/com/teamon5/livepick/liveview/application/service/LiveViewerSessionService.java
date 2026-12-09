@@ -1,0 +1,9 @@
+package com.teamon5.livepick.liveview.application.service;
+
+import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
+import java.util.UUID;
+
+public interface LiveViewerSessionService {
+
+  ViewerEnterResult enter(UUID liveUuid, UUID userId, String deviceId);
+}
