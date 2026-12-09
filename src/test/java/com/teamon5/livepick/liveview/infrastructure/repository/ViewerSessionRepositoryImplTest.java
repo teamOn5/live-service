@@ -105,6 +105,28 @@ class ViewerSessionRepositoryImplTest {
   }
 
   @Test
+  void 시청자를_지우면_지운_세션_ID를_돌려주고_세션_키도_지운다() {
+    stubOperations();
+    UUID sessionId = UUID.randomUUID();
+    when(values.get(SESSION_KEY)).thenReturn(sessionId.toString());
+    when(zSet.remove(VIEWERS_KEY, MEMBER)).thenReturn(1L);
+
+    java.util.Optional<UUID> result = repository.removeViewer(LIVE_ID, USER_ID, DEVICE_ID);
+
+    assertThat(result).contains(sessionId);
+    verify(redisTemplate).delete(SESSION_KEY);
+  }
+
+  @Test
+  void 이미_없는_시청자면_빈_값을_돌려준다() {
+    stubOperations();
+    when(values.get(SESSION_KEY)).thenReturn(null);
+    when(zSet.remove(VIEWERS_KEY, MEMBER)).thenReturn(0L);
+
+    assertThat(repository.removeViewer(LIVE_ID, USER_ID, DEVICE_ID)).isEmpty();
+  }
+
+  @Test
   void 시청자가_모두_빠지면_활성_라이브에서도_뺀다() {
     stubOperations();
     when(zSet.rangeByScore(VIEWERS_KEY, 0, 4000L)).thenReturn(Set.of(MEMBER));

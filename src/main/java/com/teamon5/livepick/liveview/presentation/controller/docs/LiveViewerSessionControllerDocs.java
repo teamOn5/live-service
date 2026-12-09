@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "라이브 시청", description = "시청자 입장·하트비트 API")
+@Tag(name = "라이브 시청", description = "시청자 입장·하트비트·퇴장 API")
 public interface LiveViewerSessionControllerDocs {
 
   @Operation(summary = "라이브 입장",
@@ -43,6 +43,20 @@ public interface LiveViewerSessionControllerDocs {
           description = "세션이 없거나 방송 중인 라이브가 아님(LIVE4091)")
   })
   ResponseEntity<ApiResponse<ViewerHeartbeatResponse>> heartbeat(
+      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(description = "기기 ID (세션 구분)") String deviceId,
+      @Parameter(description = "라이브 ID") UUID liveId);
+
+  @Operation(summary = "라이브 퇴장",
+      description = "입장한 기기를 시청자 목록에서 뺀다. 이미 퇴장했거나 입장한 적이 없어도 204다. "
+          + "로그인이 필요하다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204",
+          description = "퇴장 성공(이미 퇴장한 경우 포함)"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+          description = "로그인 필요")
+  })
+  ResponseEntity<Void> leave(
       @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
       @Parameter(description = "기기 ID (세션 구분)") String deviceId,
       @Parameter(description = "라이브 ID") UUID liveId);

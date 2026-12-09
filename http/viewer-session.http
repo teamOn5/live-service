@@ -39,3 +39,17 @@ X-Device-Id: {{deviceId}}
 PUT {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me/heartbeat
 X-User-Id: 33333333-3333-4333-8333-333333333333
 X-Device-Id: never-entered-device
+
+### [퇴장] 204 - 입장한 기기를 시청자 목록에서 뺌
+DELETE {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me
+X-User-Id: {{userId}}
+X-Device-Id: {{deviceId}}
+
+### [퇴장] 204 - 이미 퇴장한 기기(멱등)
+DELETE {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me
+X-User-Id: {{userId}}
+X-Device-Id: {{deviceId}}
+
+### [퇴장] 401 - 로그인하지 않음
+DELETE {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me
+X-Device-Id: {{deviceId}}

@@ -9,6 +9,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntConsumer;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
@@ -70,6 +71,21 @@ class ViewerSessionRepositoryConcurrencyTest {
     runConcurrently(i -> repository.addVisitor(liveId, userId));
 
     assertThat(repository.countVisitors(liveId)).isEqualTo(1L);
+  }
+
+  @Test
+  void 같은_시청자가_동시에_퇴장해도_한_번만_지워진다() throws InterruptedException {
+    repository.registerOrGet(liveId, userId, "same-device", UUID.randomUUID());
+    AtomicInteger removedCount = new AtomicInteger();
+
+    runConcurrently(i -> {
+      if (repository.removeViewer(liveId, userId, "same-device").isPresent()) {
+        removedCount.incrementAndGet();
+      }
+    });
+
+    assertThat(removedCount.get()).isEqualTo(1);
+    assertThat(repository.countViewers(liveId)).isZero();
   }
 
   private void runConcurrently(IntConsumer action) throws InterruptedException {

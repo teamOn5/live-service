@@ -11,6 +11,7 @@ import com.msa.common.event.EventJson;
 import com.msa.common.event.live.LiveEnteredEvent;
 import com.msa.common.event.live.LiveLeftEvent;
 import com.teamon5.livepick.liveview.application.service.LiveAccessLogService;
+import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -33,12 +34,14 @@ class LiveViewerEventConsumerTest {
   }
 
   @Test
-  void 입장이_아닌_이벤트는_무시한다() {
+  void 퇴장_이벤트를_받으면_퇴장_접속_로그를_기록한다() {
     LiveLeftEvent event = new LiveLeftEvent(UUID.randomUUID(), UUID.randomUUID(),
-        UUID.randomUUID(), "device-1", "USER_EXIT");
+        UUID.randomUUID(), "device-1", LiveLeftReason.USER_EXIT);
+    String message = EventJson.toJson(EventEnvelope.of(event));
 
-    consumer.consume(EventJson.toJson(EventEnvelope.of(event)));
+    consumer.consume(message);
 
+    verify(liveAccessLogService).recordLeft(eq(EventJson.readEventId(message)), eq(event), any());
     verify(liveAccessLogService, never()).recordEntered(any(), any(), any());
   }
 }

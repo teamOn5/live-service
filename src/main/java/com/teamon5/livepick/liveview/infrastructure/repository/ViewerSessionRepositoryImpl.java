@@ -2,6 +2,7 @@ package com.teamon5.livepick.liveview.infrastructure.repository;
 
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,20 @@ public class ViewerSessionRepositoryImpl implements ViewerSessionRepository {
     }
     redisTemplate.opsForZSet().add(viewersKey(liveUuid), member, nowMillis);
     return true;
+  }
+
+  // ZREM의 결과로 지운 쪽을 정하므로, 같은 시청자의 동시 퇴장도 한 번만 성공한다.
+  @Override
+  public Optional<UUID> removeViewer(UUID liveUuid, UUID userId, String deviceId) {
+    String member = member(userId, deviceId);
+    String sessionKey = sessionKey(liveUuid, member);
+    String sessionValue = redisTemplate.opsForValue().get(sessionKey);
+    Long removed = redisTemplate.opsForZSet().remove(viewersKey(liveUuid), member);
+    redisTemplate.delete(sessionKey);
+    if (removed == null || removed == 0 || sessionValue == null) {
+      return Optional.empty();
+    }
+    return Optional.of(UUID.fromString(sessionValue));
   }
 
   @Override

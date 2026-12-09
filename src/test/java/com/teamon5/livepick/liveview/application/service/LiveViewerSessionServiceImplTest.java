@@ -3,9 +3,8 @@ package com.teamon5.livepick.liveview.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,12 +16,14 @@ import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
+import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import com.teamon5.livepick.liveview.domain.enums.OutboxStatus;
 import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
 import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -104,9 +105,7 @@ class LiveViewerSessionServiceImplTest {
         anyLong())).thenReturn(true);
     when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(7L);
 
-    long viewerCount = service.heartbeat(LIVE_ID, USER_ID, DEVICE_ID);
-
-    assertThat(viewerCount).isEqualTo(7L);
+    assertThat(service.heartbeat(LIVE_ID, USER_ID, DEVICE_ID)).isEqualTo(7L);
   }
 
   @Test
@@ -138,6 +137,44 @@ class LiveViewerSessionServiceImplTest {
   }
 
   @Test
+  void 퇴장하면_지운_세션으로_사용자_퇴장_행을_READY로_남긴다() {
+    UUID sessionId = UUID.randomUUID();
+    List<OutboxStatus> savedStatuses = new ArrayList<>();
+    List<LiveViewerOutbox> saved = new ArrayList<>();
+    givenLeaveOutboxSaved(savedStatuses, saved);
+    when(viewerSessionRepository.removeViewer(LIVE_ID, USER_ID, DEVICE_ID))
+        .thenReturn(Optional.of(sessionId));
+
+    service.leave(LIVE_ID, USER_ID, DEVICE_ID);
+
+    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.READY);
+    assertThat(saved.get(0).getSessionId()).isEqualTo(sessionId);
+    assertThat(saved.get(0).getLeaveReason()).isEqualTo(LiveLeftReason.USER_EXIT);
+  }
+
+  @Test
+  void 이미_퇴장한_기기면_행을_SKIPPED로_남기고_예외_없이_끝난다() {
+    List<OutboxStatus> savedStatuses = new ArrayList<>();
+    givenLeaveOutboxSaved(savedStatuses, new ArrayList<>());
+    when(viewerSessionRepository.removeViewer(LIVE_ID, USER_ID, DEVICE_ID))
+        .thenReturn(Optional.empty());
+
+    service.leave(LIVE_ID, USER_ID, DEVICE_ID);
+
+    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.SKIPPED);
+  }
+
+  @Test
+  void 로그인하지_않으면_퇴장은_401이고_아무것도_지우지_않는다() {
+    assertThatThrownBy(() -> service.leave(LIVE_ID, null, DEVICE_ID))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining(CommonErrorCode.UNAUTHORIZED.message());
+
+    verify(viewerSessionRepository, never()).removeViewer(any(), any(), any());
+    verify(liveViewerOutboxRepository, never()).save(any());
+  }
+
+  @Test
   void 자동_퇴장_정리는_활성_라이브마다_60초_이전_시청자를_지운다() {
     when(viewerSessionRepository.findActiveLiveUuids()).thenReturn(List.of(LIVE_ID));
 
@@ -151,6 +188,16 @@ class LiveViewerSessionServiceImplTest {
     when(liveViewerOutboxRepository.save(any())).thenAnswer(invocation -> {
       LiveViewerOutbox outbox = invocation.getArgument(0);
       savedStatuses.add(outbox.getStatus());
+      return outbox;
+    });
+  }
+
+  private void givenLeaveOutboxSaved(List<OutboxStatus> savedStatuses,
+      List<LiveViewerOutbox> saved) {
+    when(liveViewerOutboxRepository.save(any())).thenAnswer(invocation -> {
+      LiveViewerOutbox outbox = invocation.getArgument(0);
+      savedStatuses.add(outbox.getStatus());
+      saved.add(outbox);
       return outbox;
     });
   }

@@ -9,5 +9,7 @@ public interface LiveViewerSessionService {
 
   long heartbeat(UUID liveUuid, UUID userId, String deviceId);
 
+  void leave(UUID liveUuid, UUID userId, String deviceId);
+
   void expireStaleViewers(long nowMillis);
 }
