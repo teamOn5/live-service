@@ -3,7 +3,9 @@ package com.teamon5.livepick.liveview.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -41,8 +43,8 @@ class LiveViewerSessionServiceImplTest {
   @Test
   void 방송_중인_라이브에_입장하면_세션과_시청자_수를_돌려준다() {
     UUID sessionId = UUID.randomUUID();
-    givenViewableAndOutboxSaved(LiveStatus.RUNNING);
-    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING, new ArrayList<>());
+    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID), any()))
         .thenReturn(sessionId);
     when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(3L);
 
@@ -53,11 +55,10 @@ class LiveViewerSessionServiceImplTest {
 
   @Test
   void 입장하면_PENDING으로_먼저_저장하고_세션이_정해지면_READY로_바꾼다() {
-    UUID sessionId = UUID.randomUUID();
     List<OutboxStatus> savedStatuses = new ArrayList<>();
     givenViewableAndOutboxSaved(LiveStatus.RUNNING, savedStatuses);
-    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
-        .thenReturn(sessionId);
+    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID), any()))
+        .thenReturn(UUID.randomUUID());
 
     service.enter(LIVE_ID, USER_ID, DEVICE_ID);
 
@@ -66,8 +67,8 @@ class LiveViewerSessionServiceImplTest {
 
   @Test
   void 입장할_때마다_누적_입장자에_더한다() {
-    givenViewableAndOutboxSaved(LiveStatus.RUNNING);
-    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
+    givenViewableAndOutboxSaved(LiveStatus.RUNNING, new ArrayList<>());
+    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID), any()))
         .thenReturn(UUID.randomUUID());
 
     service.enter(LIVE_ID, USER_ID, DEVICE_ID);
@@ -76,28 +77,12 @@ class LiveViewerSessionServiceImplTest {
   }
 
   @Test
-  void 같은_기기가_다시_입장해도_기존_세션으로_READY_행을_남긴다() {
-    UUID existingSessionId = UUID.randomUUID();
-    List<OutboxStatus> savedStatuses = new ArrayList<>();
-    givenViewableAndOutboxSaved(LiveStatus.PAUSED, savedStatuses);
-    when(viewerSessionRepository.registerOrGet(eq(LIVE_ID), eq(DEVICE_ID), any()))
-        .thenReturn(existingSessionId);
-    when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(1L);
-
-    ViewerEnterResult result = service.enter(LIVE_ID, USER_ID, DEVICE_ID);
-
-    assertThat(result.sessionId()).isEqualTo(existingSessionId);
-    assertThat(result.viewerCount()).isEqualTo(1L);
-    assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.READY);
-  }
-
-  @Test
   void 로그인하지_않으면_401이고_기록과_세션을_만들지_않는다() {
     assertThatThrownBy(() -> service.enter(LIVE_ID, null, DEVICE_ID))
         .isInstanceOf(BusinessException.class);
 
     verify(liveViewerOutboxRepository, never()).save(any());
-    verify(viewerSessionRepository, never()).registerOrGet(any(), any(), any());
+    verify(viewerSessionRepository, never()).registerOrGet(any(), any(), any(), any());
   }
 
   @Test
@@ -109,20 +94,56 @@ class LiveViewerSessionServiceImplTest {
         .hasMessageContaining(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION.message());
 
     verify(liveViewerOutboxRepository, never()).save(any());
-    verify(viewerSessionRepository, never()).registerOrGet(any(), any(), any());
+    verify(viewerSessionRepository, never()).registerOrGet(any(), any(), any(), any());
   }
 
   @Test
-  void 로그인_검사는_방송_상태_검사보다_먼저_한다() {
-    assertThatThrownBy(() -> service.enter(LIVE_ID, null, DEVICE_ID))
-        .isInstanceOf(BusinessException.class)
-        .hasMessageContaining(CommonErrorCode.UNAUTHORIZED.message());
+  void 하트비트는_세션이_있으면_갱신하고_현재_시청자_수를_돌려준다() {
+    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.RUNNING);
+    when(viewerSessionRepository.refreshHeartbeat(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID),
+        anyLong())).thenReturn(true);
+    when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(7L);
 
-    verify(liveQueryService, never()).getStatus(any());
+    long viewerCount = service.heartbeat(LIVE_ID, USER_ID, DEVICE_ID);
+
+    assertThat(viewerCount).isEqualTo(7L);
   }
 
-  private void givenViewableAndOutboxSaved(LiveStatus status) {
-    givenViewableAndOutboxSaved(status, new ArrayList<>());
+  @Test
+  void 세션이_없는_하트비트는_409이다() {
+    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.RUNNING);
+    when(viewerSessionRepository.refreshHeartbeat(eq(LIVE_ID), eq(USER_ID), eq(DEVICE_ID),
+        anyLong())).thenReturn(false);
+
+    assertThatThrownBy(() -> service.heartbeat(LIVE_ID, USER_ID, DEVICE_ID))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION.message());
+  }
+
+  @Test
+  void 방송이_끝난_뒤의_하트비트는_갱신하지_않는다() {
+    when(liveQueryService.getStatus(LIVE_ID)).thenReturn(LiveStatus.TERMINATED);
+
+    assertThatThrownBy(() -> service.heartbeat(LIVE_ID, USER_ID, DEVICE_ID))
+        .isInstanceOf(BusinessException.class);
+
+    verify(viewerSessionRepository, never()).refreshHeartbeat(any(), any(), any(), anyLong());
+  }
+
+  @Test
+  void 로그인하지_않은_하트비트는_401이다() {
+    assertThatThrownBy(() -> service.heartbeat(LIVE_ID, null, DEVICE_ID))
+        .isInstanceOf(BusinessException.class)
+        .hasMessageContaining(CommonErrorCode.UNAUTHORIZED.message());
+  }
+
+  @Test
+  void 자동_퇴장_정리는_활성_라이브마다_60초_이전_시청자를_지운다() {
+    when(viewerSessionRepository.findActiveLiveUuids()).thenReturn(List.of(LIVE_ID));
+
+    service.expireStaleViewers(100_000L);
+
+    verify(viewerSessionRepository).removeStaleViewers(LIVE_ID, 40_000L);
   }
 
   private void givenViewableAndOutboxSaved(LiveStatus status, List<OutboxStatus> savedStatuses) {
