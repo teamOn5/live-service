@@ -11,5 +11,7 @@ public interface LiveCouponService {
 
   List<LiveCoupon> add(UUID liveUuid, List<UUID> shopCouponUuids);
 
+  List<LiveCoupon> findAll(UUID liveUuid);
+
   void remove(UUID liveUuid, UUID shopCouponUuid);
 }

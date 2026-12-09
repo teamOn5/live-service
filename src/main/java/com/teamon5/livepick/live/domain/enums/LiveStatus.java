@@ -15,4 +15,8 @@ public enum LiveStatus {
   public boolean isWaiting() {
     return this == CREATED || this == READY;
   }
+
+  public boolean isOnAir() {
+    return this == RUNNING || this == PAUSED;
+  }
 }

@@ -43,6 +43,11 @@ public class LiveCouponServiceImpl implements LiveCouponService {
   }
 
   @Override
+  public List<LiveCoupon> findAll(UUID liveUuid) {
+    return liveCouponRepository.findAllByLiveUuid(liveUuid);
+  }
+
+  @Override
   public void remove(UUID liveUuid, UUID shopCouponUuid) {
     LiveCoupon coupon = liveCouponRepository.findByLiveUuidAndShopCouponUuid(liveUuid,
             shopCouponUuid)
