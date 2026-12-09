@@ -30,6 +30,9 @@ public class LiveViewerOutboxEntity {
   @Column(name = "event_id", nullable = false, length = 36, updatable = false)
   private UUID eventId;
 
+  @Column(name = "event_type", nullable = false, length = 20, updatable = false)
+  private String eventType;
+
   @Column(name = "live_uuid", nullable = false, length = 36, updatable = false)
   private UUID liveUuid;
 
@@ -45,19 +48,25 @@ public class LiveViewerOutboxEntity {
   @Column(name = "session_uuid", length = 36)
   private UUID sessionId;
 
+  @Column(name = "leave_reason", length = 30, updatable = false)
+  private String leaveReason;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "status", nullable = false, length = 20)
   private OutboxStatus status;
 
-  public LiveViewerOutboxEntity(Long id, UUID eventId, UUID liveUuid, UUID userId,
-      String deviceId, Instant occurredAt, UUID sessionId, OutboxStatus status) {
+  public LiveViewerOutboxEntity(Long id, UUID eventId, String eventType, UUID liveUuid,
+      UUID userId, String deviceId, Instant occurredAt, UUID sessionId, String leaveReason,
+      OutboxStatus status) {
     this.id = id;
     this.eventId = eventId;
+    this.eventType = eventType;
     this.liveUuid = liveUuid;
     this.userId = userId;
     this.deviceId = deviceId;
     this.occurredAt = occurredAt;
     this.sessionId = sessionId;
+    this.leaveReason = leaveReason;
     this.status = status;
   }
 }
