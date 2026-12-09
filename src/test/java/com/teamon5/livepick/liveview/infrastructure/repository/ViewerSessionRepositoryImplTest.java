@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.ZSetOperations;
@@ -19,13 +20,16 @@ import org.springframework.data.redis.core.ZSetOperations;
 class ViewerSessionRepositoryImplTest {
 
   private static final UUID LIVE_ID = UUID.randomUUID();
+  private static final UUID USER_ID = UUID.randomUUID();
   private static final String DEVICE_ID = "device-1";
   private static final String SESSION_KEY = "live:viewer:session:" + LIVE_ID + ":" + DEVICE_ID;
   private static final String VIEWERS_KEY = "live:viewers:" + LIVE_ID;
+  private static final String VISITORS_KEY = "live:visitors:" + LIVE_ID;
 
   private final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
   private final ValueOperations<String, String> values = mock(ValueOperations.class);
   private final ZSetOperations<String, String> zSet = mock(ZSetOperations.class);
+  private final SetOperations<String, String> set = mock(SetOperations.class);
   private final ViewerSessionRepositoryImpl repository =
       new ViewerSessionRepositoryImpl(redisTemplate);
 
@@ -53,6 +57,23 @@ class ViewerSessionRepositoryImplTest {
 
     assertThat(result).isEqualTo(existing);
     verify(redisTemplate, never()).opsForZSet();
+  }
+
+  @Test
+  void 누적_입장자는_회원_ID를_Set에_넣는다() {
+    when(redisTemplate.opsForSet()).thenReturn(set);
+
+    repository.addVisitor(LIVE_ID, USER_ID);
+
+    verify(set).add(VISITORS_KEY, USER_ID.toString());
+  }
+
+  @Test
+  void 누적_입장자_수는_Set_크기다() {
+    when(redisTemplate.opsForSet()).thenReturn(set);
+    when(set.size(VISITORS_KEY)).thenReturn(4L);
+
+    assertThat(repository.countVisitors(LIVE_ID)).isEqualTo(4L);
   }
 
   @Test
