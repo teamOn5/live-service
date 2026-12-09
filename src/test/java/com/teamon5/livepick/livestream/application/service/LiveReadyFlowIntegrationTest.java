@@ -13,6 +13,7 @@ import com.teamon5.livepick.live.application.service.ShopPermissionService;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.repository.LiveOutboxRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveJpaRepository;
 import com.teamon5.livepick.live.infrastructure.repository.LiveRepositoryImpl;
@@ -89,7 +90,8 @@ class LiveReadyFlowIntegrationTest {
     when(liveQueryService.findCreatedLiveUuidsScheduledBefore(any())).thenAnswer(inv ->
         liveRepository.findCreatedLiveUuidsScheduledBefore(inv.getArgument(0)));
 
-    LiveCommandService liveCommandService = new LiveCommandServiceImpl(liveRepository);
+    LiveCommandService liveCommandService = new LiveCommandServiceImpl(liveRepository,
+        mock(LiveOutboxRepository.class));
     service = new LiveStreamServiceImpl(liveStreamRepository,
         new IngestConnectionRepositoryImpl(redisTemplate),
         new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",

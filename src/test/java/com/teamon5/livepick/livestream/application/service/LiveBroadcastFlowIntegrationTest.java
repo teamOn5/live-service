@@ -17,6 +17,7 @@ import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.repository.LiveOutboxRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveJpaRepository;
 import com.teamon5.livepick.live.infrastructure.repository.LiveRepositoryImpl;
@@ -99,7 +100,8 @@ class LiveBroadcastFlowIntegrationTest {
         ShopLiveResult.of(liveRepository.findByLiveUuid(inv.getArgument(0)).orElseThrow(), false));
 
     ShopPermissionService shopPermissionService = mock(ShopPermissionService.class);
-    liveCommandService = new LiveCommandServiceImpl(liveRepository);
+    liveCommandService = new LiveCommandServiceImpl(liveRepository,
+        mock(LiveOutboxRepository.class));
     liveStreamService = new LiveStreamServiceImpl(liveStreamRepository,
         new IngestConnectionRepositoryImpl(redisTemplate),
         new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",
