@@ -27,4 +27,6 @@ public interface LiveCommandService {
   void endByDisconnect(UUID liveUuid);
 
   Live endBySeller(UUID liveUuid, UUID userId);
+
+  Live cancelBySeller(UUID shopId, UUID liveUuid, UUID userId);
 }

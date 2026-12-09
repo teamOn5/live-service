@@ -2,6 +2,7 @@ package com.teamon5.livepick.live.presentation.controller.docs;
 
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveCancelResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
@@ -64,6 +65,24 @@ public interface SellerLiveControllerDocs {
       @Parameter(description = "라이브 ID") UUID liveId,
       @Parameter(description = "요청한 사용자 ID") UUID userId,
       @Parameter(description = "수정할 라이브 정보(JSON)") SellerLiveUpdateRequest request);
+
+  @Operation(summary = "라이브 취소",
+      description = "방송 대기(CREATED·READY) 라이브를 취소한다. 취소 사유는 판매자 취소로 기록하고 "
+          + "요청 본문은 받지 않는다. 예약한 회원에게 알리는 기능은 별도 작업에서 추가한다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "취소 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
+          description = "쇼핑몰 관리자가 아님"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "라이브가 없거나 이 쇼핑몰의 라이브가 아님"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
+          description = "방송 대기 중이 아님(LIVE4091), 동시에 다른 전이가 먼저 저장됨(LIVE4091)")
+  })
+  ResponseEntity<ApiResponse<SellerLiveCancelResponse>> cancelLive(
+      @Parameter(description = "쇼핑몰 ID") UUID shopId,
+      @Parameter(description = "라이브 ID") UUID liveId,
+      @Parameter(description = "요청한 사용자 ID") UUID userId);
 
   @Operation(summary = "판매자 라이브 관리 목록 조회",
       description = "쇼핑몰의 라이브 목록을 상태·카테고리·검색어로 조회한다.")
