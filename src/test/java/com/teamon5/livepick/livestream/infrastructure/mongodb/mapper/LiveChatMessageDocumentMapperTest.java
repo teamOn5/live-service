@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.teamon5.livepick.livestream.domain.enums.ChatMessageType;
 import com.teamon5.livepick.livestream.domain.enums.ChatSenderRole;
-import com.teamon5.livepick.livestream.domain.model.LiveChatMessage.Sender;
 import com.teamon5.livepick.livestream.domain.model.LiveChatMessage;
+import com.teamon5.livepick.livestream.domain.model.LiveChatMessage.Sender;
 import com.teamon5.livepick.livestream.infrastructure.mongodb.document.LiveChatMessageDocument;
 import java.time.Instant;
 import java.util.UUID;
