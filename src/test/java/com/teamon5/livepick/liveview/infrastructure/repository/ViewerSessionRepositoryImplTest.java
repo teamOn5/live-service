@@ -2,17 +2,19 @@ package com.teamon5.livepick.liveview.infrastructure.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyDouble;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.teamon5.livepick.liveview.domain.model.StaleViewer;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.DefaultTypedTuple;
 import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -28,6 +30,7 @@ class ViewerSessionRepositoryImplTest {
   private static final String SESSION_KEY = "live:viewer:session:" + LIVE_ID + ":" + MEMBER;
   private static final String VIEWERS_KEY = "live:viewers:" + LIVE_ID;
   private static final String VISITORS_KEY = "live:visitors:" + LIVE_ID;
+  private static final String CURRENT_LIVE_KEY = "live:viewer:current:" + MEMBER;
   private static final String ACTIVE_LIVES_KEY = "live:viewer:active-lives";
 
   private final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
@@ -88,20 +91,7 @@ class ViewerSessionRepositoryImplTest {
     boolean refreshed = repository.refreshHeartbeat(LIVE_ID, USER_ID, DEVICE_ID, 5000L);
 
     assertThat(refreshed).isFalse();
-    verify(zSet, org.mockito.Mockito.never()).add(anyString(), anyString(), anyDouble());
-  }
-
-  @Test
-  void 오래된_시청자는_ZSET에서_지우고_세션_키도_지운다() {
-    stubOperations();
-    when(zSet.rangeByScore(VIEWERS_KEY, 0, 4000L)).thenReturn(Set.of(MEMBER));
-    when(zSet.zCard(VIEWERS_KEY)).thenReturn(2L);
-
-    repository.removeStaleViewers(LIVE_ID, 4000L);
-
-    verify(zSet).removeRangeByScore(VIEWERS_KEY, 0, 4000L);
-    verify(redisTemplate).delete(List.of(SESSION_KEY));
-    verify(set, org.mockito.Mockito.never()).remove(anyString(), anyString());
+    verify(zSet, never()).add(anyString(), anyString(), anyDouble());
   }
 
   @Test
@@ -127,14 +117,74 @@ class ViewerSessionRepositoryImplTest {
   }
 
   @Test
-  void 시청자가_모두_빠지면_활성_라이브에서도_뺀다() {
+  void 하트비트가_끊긴_시청자는_마지막_하트비트_시각과_함께_찾는다() {
     stubOperations();
-    when(zSet.rangeByScore(VIEWERS_KEY, 0, 4000L)).thenReturn(Set.of(MEMBER));
+    when(zSet.rangeByScoreWithScores(VIEWERS_KEY, 0, 4000L))
+        .thenReturn(Set.<ZSetOperations.TypedTuple<String>>of(
+            new DefaultTypedTuple<>(MEMBER, 1000.0)));
+
+    List<StaleViewer> stale = repository.findStaleViewers(LIVE_ID, 4000L);
+
+    assertThat(stale).containsExactly(new StaleViewer(USER_ID, DEVICE_ID, 1000L));
+  }
+
+  @Test
+  void 아직_끊긴_상태면_지우고_지운_세션_ID를_돌려준다() {
+    stubOperations();
+    UUID sessionId = UUID.randomUUID();
+    when(zSet.score(VIEWERS_KEY, MEMBER)).thenReturn(1000.0);
+    when(values.get(SESSION_KEY)).thenReturn(sessionId.toString());
+    when(zSet.remove(VIEWERS_KEY, MEMBER)).thenReturn(1L);
+
+    assertThat(repository.removeIfStale(LIVE_ID, USER_ID, DEVICE_ID, 4000L)).contains(sessionId);
+  }
+
+  @Test
+  void 그_사이_하트비트가_들어왔으면_지우지_않는다() {
+    stubOperations();
+    when(zSet.score(VIEWERS_KEY, MEMBER)).thenReturn(9000.0);
+
+    assertThat(repository.removeIfStale(LIVE_ID, USER_ID, DEVICE_ID, 4000L)).isEmpty();
+    verify(zSet, never()).remove(VIEWERS_KEY, MEMBER);
+  }
+
+  @Test
+  void 현재_라이브를_바꾸면_이전_라이브_ID를_돌려준다() {
+    stubOperations();
+    UUID previousLiveId = UUID.randomUUID();
+    when(values.getAndSet(CURRENT_LIVE_KEY, LIVE_ID.toString()))
+        .thenReturn(previousLiveId.toString());
+
+    assertThat(repository.switchCurrentLive(USER_ID, DEVICE_ID, LIVE_ID))
+        .contains(previousLiveId);
+  }
+
+  @Test
+  void 처음_보는_기기면_이전_라이브가_없다() {
+    stubOperations();
+    when(values.getAndSet(CURRENT_LIVE_KEY, LIVE_ID.toString())).thenReturn(null);
+
+    assertThat(repository.switchCurrentLive(USER_ID, DEVICE_ID, LIVE_ID)).isEmpty();
+  }
+
+  @Test
+  void 시청자가_없으면_활성_라이브에서_뺀다() {
+    stubOperations();
     when(zSet.zCard(VIEWERS_KEY)).thenReturn(0L);
 
-    repository.removeStaleViewers(LIVE_ID, 4000L);
+    repository.deactivateIfEmpty(LIVE_ID);
 
     verify(set).remove(ACTIVE_LIVES_KEY, LIVE_ID.toString());
+  }
+
+  @Test
+  void 시청자가_남아_있으면_활성_라이브에_그대로_둔다() {
+    stubOperations();
+    when(zSet.zCard(VIEWERS_KEY)).thenReturn(2L);
+
+    repository.deactivateIfEmpty(LIVE_ID);
+
+    verify(set, never()).remove(anyString(), anyString());
   }
 
   @Test

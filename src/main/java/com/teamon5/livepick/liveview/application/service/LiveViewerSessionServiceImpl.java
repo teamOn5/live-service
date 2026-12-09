@@ -8,6 +8,7 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
 import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
+import com.teamon5.livepick.liveview.domain.model.StaleViewer;
 import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
 import java.time.Instant;
@@ -30,12 +31,18 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
   private final ViewerSessionRepository viewerSessionRepository;
   private final LiveViewerOutboxRepository liveViewerOutboxRepository;
 
+  // 같은 기기가 다른 라이브에 들어오면 이전 라이브에서 먼저 퇴장시킨다.
   // 입장할 때마다 Outbox를 PENDING으로 먼저 남기고, Redis 입장이 끝나면 READY로 바꾼다.
-  // READY 행만 릴레이가 발행하므로, 입장 처리가 실패하면 이벤트는 나가지 않는다.
   @Override
   public ViewerEnterResult enter(UUID liveUuid, UUID userId, String deviceId) {
     requireLogin(userId);
     requireViewable(liveUuid);
+    Optional<UUID> previousLiveUuid =
+        viewerSessionRepository.switchCurrentLive(userId, deviceId, liveUuid);
+    if (previousLiveUuid.isPresent() && !previousLiveUuid.get().equals(liveUuid)) {
+      leaveViewer(previousLiveUuid.get(), userId, deviceId, LiveLeftReason.SWITCHED_LIVE,
+          Instant.now());
+    }
     LiveViewerOutbox outbox = liveViewerOutboxRepository.save(
         LiveViewerOutbox.pending(liveUuid, userId, deviceId, Instant.now()));
     UUID sessionId =
@@ -62,23 +69,43 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
   @Override
   public void leave(UUID liveUuid, UUID userId, String deviceId) {
     requireLogin(userId);
+    leaveViewer(liveUuid, userId, deviceId, LiveLeftReason.USER_EXIT, Instant.now());
+  }
+
+  // 하트비트가 끊긴 시청자를 찾아 자동 퇴장시킨다. 이벤트 시각은 마지막 하트비트 시각이다.
+  @Override
+  public void expireStaleViewers(long nowMillis) {
+    long cutoffMillis = nowMillis - HEARTBEAT_TIMEOUT_MILLIS;
+    for (UUID liveUuid : viewerSessionRepository.findActiveLiveUuids()) {
+      for (StaleViewer stale : viewerSessionRepository.findStaleViewers(liveUuid, cutoffMillis)) {
+        expireViewer(liveUuid, stale, cutoffMillis);
+      }
+      viewerSessionRepository.deactivateIfEmpty(liveUuid);
+    }
+  }
+
+  private void expireViewer(UUID liveUuid, StaleViewer stale, long cutoffMillis) {
     LiveViewerOutbox outbox = liveViewerOutboxRepository.save(LiveViewerOutbox.pendingLeft(
-        liveUuid, userId, deviceId, LiveLeftReason.USER_EXIT, Instant.now()));
-    Optional<UUID> sessionId = viewerSessionRepository.removeViewer(liveUuid, userId, deviceId);
-    if (sessionId.isPresent()) {
-      outbox.markReady(sessionId.get());
+        liveUuid, stale.userId(), stale.deviceId(), LiveLeftReason.HEARTBEAT_TIMEOUT,
+        Instant.ofEpochMilli(stale.lastHeartbeatMillis())));
+    finishLeave(outbox, viewerSessionRepository.removeIfStale(liveUuid, stale.userId(),
+        stale.deviceId(), cutoffMillis));
+  }
+
+  private void leaveViewer(UUID liveUuid, UUID userId, String deviceId, String reason,
+      Instant now) {
+    LiveViewerOutbox outbox = liveViewerOutboxRepository.save(
+        LiveViewerOutbox.pendingLeft(liveUuid, userId, deviceId, reason, now));
+    finishLeave(outbox, viewerSessionRepository.removeViewer(liveUuid, userId, deviceId));
+  }
+
+  private void finishLeave(LiveViewerOutbox outbox, Optional<UUID> removedSessionId) {
+    if (removedSessionId.isPresent()) {
+      outbox.markReady(removedSessionId.get());
     } else {
       outbox.markSkipped();
     }
     liveViewerOutboxRepository.save(outbox);
-  }
-
-  @Override
-  public void expireStaleViewers(long nowMillis) {
-    for (UUID liveUuid : viewerSessionRepository.findActiveLiveUuids()) {
-      viewerSessionRepository.removeStaleViewers(liveUuid,
-          nowMillis - HEARTBEAT_TIMEOUT_MILLIS);
-    }
   }
 
   private void requireLogin(UUID userId) {
