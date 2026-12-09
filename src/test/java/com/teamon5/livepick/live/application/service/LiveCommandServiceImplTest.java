@@ -15,6 +15,7 @@ import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
@@ -38,6 +39,31 @@ class LiveCommandServiceImplTest {
 
   private final LiveRepository liveRepository = mock(LiveRepository.class);
   private final LiveCommandService service = new LiveCommandServiceImpl(liveRepository);
+
+  @Test
+  void 방송_대기_라이브를_판매자가_취소하면_판매자_취소로_기록되고_저장한다() {
+    Live live = waitingLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    Live canceled = service.cancelBySeller(SHOP_ID, live.getLiveUuid(), UUID.randomUUID());
+
+    assertThat(canceled.getStatus()).isEqualTo(LiveStatus.CANCELED);
+    assertThat(canceled.getCancelReason()).isEqualTo(LiveCancelReason.SELLER_CANCELED);
+    verify(liveRepository).save(live);
+  }
+
+  @Test
+  void 다른_쇼핑몰의_라이브는_취소하지_않고_없는_라이브로_404를_낸다() {
+    Live live = waitingLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    assertThatThrownBy(() -> service.cancelBySeller(UUID.randomUUID(), live.getLiveUuid(),
+        UUID.randomUUID()))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+    verify(liveRepository, never()).save(any());
+  }
 
   @Test
   void 생성하면_미디어_내부_ID로_방송과_해시태그와_호스트를_저장한다() {

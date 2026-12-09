@@ -4,6 +4,7 @@ import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
 import com.teamon5.livepick.live.application.dto.LiveUpdateCommand;
+import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
@@ -102,6 +103,21 @@ public class LiveCommandServiceImpl implements LiveCommandService {
   public Live endBySeller(UUID liveUuid, UUID userId) {
     return changeStatus(liveUuid,
         live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.SELLER_ENDED, userId));
+  }
+
+  // 다른 쇼핑몰의 방송은 존재 여부를 드러내지 않도록 없는 방송과 같이 404로 응답한다.
+  @Override
+  public Live cancelBySeller(UUID shopId, UUID liveUuid, UUID userId) {
+    Live live = liveRepository.findByLiveUuid(liveUuid)
+        .filter(found -> found.getShopId().equals(shopId))
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    live.cancel(LocalDateTime.now(LIVE_ZONE), LiveCancelReason.SELLER_CANCELED, userId);
+    try {
+      liveRepository.save(live);
+    } catch (OptimisticLockingFailureException e) {
+      throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    }
+    return live;
   }
 
   // 같은 방송의 전이가 동시에 들어오면 버전(@Version) 충돌로 한쪽만 저장되고, 나머지는 잘못된 전이로 본다.

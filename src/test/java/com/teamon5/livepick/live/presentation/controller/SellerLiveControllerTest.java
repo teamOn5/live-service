@@ -12,10 +12,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.live.application.dto.LiveCancelResult;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateResult;
 import com.teamon5.livepick.live.application.dto.SellerLiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.SellerLiveStatusCountCondition;
+import com.teamon5.livepick.live.application.facade.LiveCancelFacade;
 import com.teamon5.livepick.live.application.facade.LiveCreateFacade;
 import com.teamon5.livepick.live.application.facade.LiveUpdateFacade;
 import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
@@ -66,9 +68,25 @@ class SellerLiveControllerTest {
 
   private final SellerLiveQueryService service = mock(SellerLiveQueryService.class);
   private final LiveCreateFacade liveCreateFacade = mock(LiveCreateFacade.class);
+  private final LiveCancelFacade liveCancelFacade = mock(LiveCancelFacade.class);
   private final MockMvc mockMvc = MockMvcBuilders
       .standaloneSetup(new SellerLiveController(service, liveCreateFacade,
-          mock(LiveUpdateFacade.class))).build();
+          mock(LiveUpdateFacade.class), liveCancelFacade)).build();
+
+  @Test
+  void 판매자가_방송을_취소하면_200과_취소_상태를_응답한다() throws Exception {
+    UUID liveId = UUID.randomUUID();
+    LocalDateTime canceledAt = LocalDateTime.of(2099, 11, 30, 19, 0);
+    when(liveCancelFacade.cancel(SHOP_ID, liveId, USER_ID)).thenReturn(
+        new LiveCancelResult(liveId, LiveStatus.CANCELED, canceledAt));
+
+    mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives/{liveId}/cancellations",
+            SHOP_ID, liveId)
+        .header("X-User-Id", USER_ID))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.liveId").value(liveId.toString()))
+        .andExpect(jsonPath("$.data.status").value("CANCELED"));
+  }
 
   @Test
   void 라이브를_생성하면_201과_방송_정보를_응답하고_송출_정보는_응답하지_않는다() throws Exception {

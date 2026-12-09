@@ -108,6 +108,31 @@ class LiveStatusTransitionConcurrencyTest {
         .isEqualTo(LiveStatus.READY);
   }
 
+  @Test
+  void 방송_대기_라이브에_시작과_판매자_취소가_동시에_오면_하나만_성공하고_나머지는_409() throws Exception {
+    UUID shopId = UUID.randomUUID();
+    LocalDateTime now = LocalDateTime.now();
+    Live live = Live.create(shopId, UUID.randomUUID(), LiveCategory.FASHION, 1L,
+        "겨울 니트", null, now.plusHours(1), now.plusHours(2), now);
+    liveRepository.save(live);
+    UUID liveUuid = live.getLiveUuid();
+
+    List<ErrorCode> results = runConcurrently(index -> {
+      if (index % 2 == 0) {
+        service.start(liveUuid);
+      } else {
+        service.cancelBySeller(shopId, liveUuid, UUID.randomUUID());
+      }
+    });
+
+    assertThat(results).filteredOn(Objects::isNull).hasSize(1);
+    assertThat(results).filteredOn(Objects::nonNull)
+        .hasSize(REQUEST_COUNT - 1)
+        .containsOnly(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+    assertThat(liveRepository.findStatusByLiveUuid(liveUuid)).get()
+        .isIn(LiveStatus.RUNNING, LiveStatus.CANCELED);
+  }
+
   private UUID saveRunningLive() {
     LocalDateTime now = LocalDateTime.now();
     Live live = Live.create(UUID.randomUUID(), UUID.randomUUID(), LiveCategory.FASHION, 1L,

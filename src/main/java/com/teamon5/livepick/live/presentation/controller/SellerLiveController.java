@@ -3,11 +3,13 @@ package com.teamon5.livepick.live.presentation.controller;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.live.application.facade.LiveCancelFacade;
 import com.teamon5.livepick.live.application.facade.LiveCreateFacade;
 import com.teamon5.livepick.live.application.facade.LiveUpdateFacade;
 import com.teamon5.livepick.live.application.service.SellerLiveQueryService;
 import com.teamon5.livepick.live.presentation.controller.docs.SellerLiveControllerDocs;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateRequest;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveCancelResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
@@ -37,6 +39,7 @@ public class SellerLiveController implements SellerLiveControllerDocs {
   private final SellerLiveQueryService sellerLiveQueryService;
   private final LiveCreateFacade liveCreateFacade;
   private final LiveUpdateFacade liveUpdateFacade;
+  private final LiveCancelFacade liveCancelFacade;
 
   @Override
   @PostMapping
@@ -57,6 +60,16 @@ public class SellerLiveController implements SellerLiveControllerDocs {
       @Valid @RequestBody SellerLiveUpdateRequest request) {
     return ApiResponses.ok(SellerLiveUpdateResponse.from(liveUpdateFacade.update(
         request.toCommand(shopId, liveId, userId))));
+  }
+
+  @Override
+  @PostMapping("/{liveId}/cancellations")
+  public ResponseEntity<ApiResponse<SellerLiveCancelResponse>> cancelLive(
+      @PathVariable UUID shopId,
+      @PathVariable UUID liveId,
+      @RequestHeader("X-User-Id") UUID userId) {
+    return ApiResponses.ok(SellerLiveCancelResponse.from(
+        liveCancelFacade.cancel(shopId, liveId, userId)));
   }
 
   @Override
