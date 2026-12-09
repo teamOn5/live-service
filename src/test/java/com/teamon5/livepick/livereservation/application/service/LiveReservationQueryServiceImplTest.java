@@ -42,4 +42,14 @@ class LiveReservationQueryServiceImplTest {
     assertThat(service.isReserved(liveUuid, userId)).isTrue();
     assertThat(service.isReserved(UUID.randomUUID(), userId)).isFalse();
   }
+
+  @Test
+  void 라이브의_예약자_사용자_ID_목록을_반환한다() {
+    UUID liveUuid = UUID.randomUUID();
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    when(repository.findUserIdsByLiveUuid(liveUuid)).thenReturn(List.of(first, second));
+
+    assertThat(service.findReservedUserIds(liveUuid)).containsExactly(first, second);
+  }
 }

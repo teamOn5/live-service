@@ -14,4 +14,7 @@ public interface LiveReservationJpaRepository extends JpaRepository<LiveReservat
   boolean existsByLiveUuidAndUserId(UUID liveUuid, UUID userId);
 
   long deleteByLiveUuidAndUserId(UUID liveUuid, UUID userId);
+
+  @Query("select r.userId from LiveReservationEntity r where r.liveUuid = :liveUuid")
+  List<UUID> findUserIdsByLiveUuid(UUID liveUuid);
 }
