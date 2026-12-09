@@ -6,6 +6,7 @@ import com.msa.common.event.EventJson;
 import com.msa.common.event.EventTopics;
 import com.msa.common.event.live.LiveEnteredEvent;
 import com.msa.common.event.live.LiveEventType;
+import com.msa.common.event.live.LiveLeftEvent;
 import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
 import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import java.util.concurrent.ExecutionException;
@@ -41,14 +42,7 @@ public class LiveViewerOutboxRelay {
   }
 
   private boolean send(LiveViewerOutbox outbox) {
-    EventEnvelope<LiveEnteredEvent> envelope = new EventEnvelope<>(
-        outbox.getEventId().toString(),
-        LiveEventType.ENTERED,
-        AggregateType.LIVE,
-        outbox.getLiveUuid().toString(),
-        outbox.getOccurredAt(),
-        new LiveEnteredEvent(outbox.getLiveUuid(), outbox.getSessionId(), outbox.getUserId(),
-            outbox.getDeviceId()));
+    EventEnvelope<?> envelope = toEnvelope(outbox);
     try {
       kafkaTemplate.send(EventTopics.LIVE_EVENTS, envelope.kafkaKey(), EventJson.toJson(envelope))
           .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -57,8 +51,21 @@ public class LiveViewerOutboxRelay {
       Thread.currentThread().interrupt();
       return false;
     } catch (ExecutionException | TimeoutException e) {
-      log.warn("입장 이벤트 발행 실패, 다음 주기에 재시도합니다. eventId={}", outbox.getEventId(), e);
+      log.warn("라이브 시청 이벤트 발행 실패, 다음 주기에 재시도합니다. eventId={}", outbox.getEventId(), e);
       return false;
     }
+  }
+
+  private EventEnvelope<?> toEnvelope(LiveViewerOutbox outbox) {
+    String eventId = outbox.getEventId().toString();
+    String aggregateUuid = outbox.getLiveUuid().toString();
+    if (LiveEventType.LEFT.equals(outbox.getEventType())) {
+      return new EventEnvelope<>(eventId, LiveEventType.LEFT, AggregateType.LIVE, aggregateUuid,
+          outbox.getOccurredAt(), new LiveLeftEvent(outbox.getLiveUuid(), outbox.getSessionId(),
+          outbox.getUserId(), outbox.getDeviceId(), outbox.getLeaveReason()));
+    }
+    return new EventEnvelope<>(eventId, LiveEventType.ENTERED, AggregateType.LIVE, aggregateUuid,
+        outbox.getOccurredAt(), new LiveEnteredEvent(outbox.getLiveUuid(), outbox.getSessionId(),
+        outbox.getUserId(), outbox.getDeviceId()));
   }
 }
