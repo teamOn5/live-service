@@ -9,6 +9,7 @@ import com.teamon5.livepick.liveview.presentation.dto.ViewerHeartbeatResponse;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -41,5 +42,15 @@ public class LiveViewerSessionController implements LiveViewerSessionControllerD
       @PathVariable UUID liveId) {
     return ApiResponses.ok(new ViewerHeartbeatResponse(
         liveViewerSessionService.heartbeat(liveId, userId, deviceId)));
+  }
+
+  @Override
+  @DeleteMapping("/me")
+  public ResponseEntity<Void> leave(
+      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @RequestHeader("X-Device-Id") String deviceId,
+      @PathVariable UUID liveId) {
+    liveViewerSessionService.leave(liveId, userId, deviceId);
+    return ResponseEntity.noContent().build();
   }
 }

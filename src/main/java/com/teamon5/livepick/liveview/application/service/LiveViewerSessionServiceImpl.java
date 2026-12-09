@@ -6,11 +6,13 @@ import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
+import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
 import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepository;
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +56,21 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
     }
     return viewerSessionRepository.countViewers(liveUuid);
+  }
+
+  // 대상이 없어도 성공으로 본다. 실제로 지운 경우에만 퇴장 이벤트를 발행 대상으로 남긴다.
+  @Override
+  public void leave(UUID liveUuid, UUID userId, String deviceId) {
+    requireLogin(userId);
+    LiveViewerOutbox outbox = liveViewerOutboxRepository.save(LiveViewerOutbox.pendingLeft(
+        liveUuid, userId, deviceId, LiveLeftReason.USER_EXIT, Instant.now()));
+    Optional<UUID> sessionId = viewerSessionRepository.removeViewer(liveUuid, userId, deviceId);
+    if (sessionId.isPresent()) {
+      outbox.markReady(sessionId.get());
+    } else {
+      outbox.markSkipped();
+    }
+    liveViewerOutboxRepository.save(outbox);
   }
 
   @Override
