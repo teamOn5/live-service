@@ -20,6 +20,7 @@ import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.repository.LiveOutboxRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
 import java.time.LocalDateTime;
@@ -38,7 +39,9 @@ class LiveCommandServiceImplTest {
   private static final List<Long> HOST_MEDIA_IDS = Arrays.asList(2L, null);
 
   private final LiveRepository liveRepository = mock(LiveRepository.class);
-  private final LiveCommandService service = new LiveCommandServiceImpl(liveRepository);
+  private final LiveOutboxRepository liveOutboxRepository = mock(LiveOutboxRepository.class);
+  private final LiveCommandService service =
+      new LiveCommandServiceImpl(liveRepository, liveOutboxRepository);
 
   @Test
   void 방송_대기_라이브를_판매자가_취소하면_판매자_취소로_기록되고_저장한다() {
@@ -50,6 +53,7 @@ class LiveCommandServiceImplTest {
     assertThat(canceled.getStatus()).isEqualTo(LiveStatus.CANCELED);
     assertThat(canceled.getCancelReason()).isEqualTo(LiveCancelReason.SELLER_CANCELED);
     verify(liveRepository).save(live);
+    verify(liveOutboxRepository).save(any());
   }
 
   @Test

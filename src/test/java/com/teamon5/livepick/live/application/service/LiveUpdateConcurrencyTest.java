@@ -10,6 +10,7 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.live.infrastructure.mysql.repository.LiveJpaRepository;
+import com.teamon5.livepick.live.infrastructure.repository.LiveOutboxRepositoryImpl;
 import com.teamon5.livepick.live.infrastructure.repository.LiveRepositoryImpl;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ import org.testcontainers.mysql.MySQLContainer;
 @ActiveProfiles("test")
 @Testcontainers
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({LiveCommandServiceImpl.class, LiveRepositoryImpl.class})
+@Import({LiveCommandServiceImpl.class, LiveRepositoryImpl.class, LiveOutboxRepositoryImpl.class})
 class LiveUpdateConcurrencyTest {
 
   private static final int REQUEST_COUNT = 10;

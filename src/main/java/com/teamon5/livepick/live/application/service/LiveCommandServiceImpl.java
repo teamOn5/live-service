@@ -9,6 +9,8 @@ import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.model.LiveOutbox;
+import com.teamon5.livepick.live.domain.repository.LiveOutboxRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -33,6 +35,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
   private static final int MAX_DAILY_LIVES = 2;
 
   private final LiveRepository liveRepository;
+  private final LiveOutboxRepository liveOutboxRepository;
 
   // 미디어 ID를 확인하기 전에 호출해서, 생성할 수 없는 요청이면 미디어 조회를 하지 않게 한다.
   // 미디어 ID가 아직 없으므로 미디어 없이 만든 방송으로 도메인 규칙과 일정 규칙을 확인한다.
@@ -111,12 +114,15 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     Live live = liveRepository.findByLiveUuid(liveUuid)
         .filter(found -> found.getShopId().equals(shopId))
         .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
-    live.cancel(LocalDateTime.now(LIVE_ZONE), LiveCancelReason.SELLER_CANCELED, userId);
+    LocalDateTime now = LocalDateTime.now(LIVE_ZONE);
+    live.cancel(now, LiveCancelReason.SELLER_CANCELED, userId);
     try {
       liveRepository.save(live);
     } catch (OptimisticLockingFailureException e) {
       throw new BusinessException(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
     }
+    liveOutboxRepository.save(LiveOutbox.canceled(live.getLiveUuid(), live.getShopId(),
+        live.getTitle(), live.getScheduledStartAt(), live.getCancelReason().name(), now));
     return live;
   }
 
