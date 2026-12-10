@@ -112,7 +112,7 @@
 
   function viewerHeaders() {
     return {
-      'X-User-Id': requireValue('userId', '사용자 ID'),
+      'X-Account-Id': requireValue('userId', '사용자 ID'),
       'X-Device-Id': requireValue('deviceId', '기기 ID')
     };
   }
@@ -186,7 +186,7 @@
     const liveId = $('liveId').value.trim();
     if (!liveId) return;
     const [detail, count] = await Promise.all([
-      fetch(`/api/v1/lives/${liveId}`, { headers: { 'X-User-Id': $('userId').value.trim() } })
+      fetch(`/api/v1/lives/${liveId}`, { headers: { 'X-Account-Id': $('userId').value.trim() } })
         .then((r) => (r.ok ? r.json() : null)).catch(() => null),
       fetch(`/api/v1/lives/${liveId}/viewer-sessions/count`)
         .then((r) => (r.ok ? r.json() : null)).catch(() => null)

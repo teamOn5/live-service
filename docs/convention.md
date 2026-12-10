@@ -90,7 +90,9 @@
 - 외부 서비스 호출은 `application/client`에 인터페이스(예: `ShopAuthorizationClient`)를 두고, Service는 이 인터페이스에만 의존한다.
 - FeignClient(`@FeignClient` 인터페이스)와 이를 감싸 `application/client` 인터페이스를 구현하는 어댑터는 `infrastructure/client`에 둔다.
 - 호출 대상은 Eureka 서비스 이름으로 지정한다. 예: `@FeignClient(name = "user-service")`
-- 내부 API도 `ApiResponse` 형식을 쓰고, 내부 서비스의 에러 코드는 호출한 서비스에 그대로 전파한다.
+- 내부 API와 FeignClient는 `ApiResponse`로 감싸지 않고 DTO를 `ResponseEntity<DTO>`로 바로 주고받는다. 본문이 필요 없으면 `ResponseEntity<Void>`를 쓴다. 상태 코드로 결과를 구분한다.
+- 내부 API의 에러는 `BusinessException`과 공통 예외 처리로 응답하고, 내부 서비스의 에러 코드는 호출한 서비스에 그대로 전파한다.
+- 예외: Nginx-RTMP 콜백은 Nginx가 상태 코드와 `Location`만 보므로 송출 시작(`call=publish`)을 302 리다이렉트(`ResponseEntity<Void>`)로 응답한다.
 
 ## WebSocket (STOMP)
 

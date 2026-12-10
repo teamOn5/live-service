@@ -1,5 +1,6 @@
 package com.teamon5.livepick.liveproduct.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.liveproduct.presentation.dto.SellerLiveProductAddRequest;
 import com.teamon5.livepick.liveproduct.presentation.dto.SellerLiveProductAddResponse;
@@ -30,7 +31,7 @@ public interface SellerLiveProductControllerDocs {
   ResponseEntity<ApiResponse<SellerLiveProductAddResponse>> addProducts(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @Parameter(description = "라이브 ID") UUID liveId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       SellerLiveProductAddRequest request);
 
   @Operation(summary = "라이브 상품 삭제",
@@ -49,5 +50,5 @@ public interface SellerLiveProductControllerDocs {
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @Parameter(description = "라이브 ID") UUID liveId,
       @Parameter(description = "상품 옵션 ID") UUID productOptionId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId);
+      @Parameter(hidden = true) AuthUser user);
 }

@@ -16,11 +16,11 @@ GET {{host}}/api/v1/lives?category=FASHION&keyword=니트&page=0&size=12
 
 ### [목록] 로그인 사용자 예약 여부 포함
 GET {{host}}/api/v1/lives
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [목록] 예약한 라이브
 GET {{host}}/api/v1/lives?scope=RESERVED
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [목록] 400 - 시작 임박순인데 방송 대기가 아님
 GET {{host}}/api/v1/lives?sort=SCHEDULED
@@ -36,15 +36,15 @@ GET {{host}}/api/v1/lives/categories
 
 ### [상세] 라이브 상세
 GET {{host}}/api/v1/lives/{{liveId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [상세] 400 - 라이브 ID가 UUID가 아님
 GET {{host}}/api/v1/lives/not-uuid
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [상세] 401 - 비로그인 조회
 GET {{host}}/api/v1/lives/{{liveId}}
 
 ### [상세] 404 - 없는 라이브
 GET {{host}}/api/v1/lives/99999999-9999-4999-8999-999999999999
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}

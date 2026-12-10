@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
+import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
@@ -39,13 +41,15 @@ class SellerLiveStreamControllerTest {
   private final MockMvc mockMvc =
       MockMvcBuilders.standaloneSetup(new SellerLiveStreamController(facade, startFacade,
               endFacade))
+          .setCustomArgumentResolvers(new CurrentUserArgumentResolver())
+        .setControllerAdvice(new GlobalExceptionHandler())
           .build();
 
   @Test
   void 방송_종료는_200과_종료_정보를_한국_시간대로_응답한다() throws Exception {
     when(endFacade.end(USER_ID, LIVE_ID)).thenReturn(endedLive());
 
-    mockMvc.perform(post(END_PATH, LIVE_ID).header("X-User-Id", USER_ID))
+    mockMvc.perform(post(END_PATH, LIVE_ID).header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liveId").value(LIVE_ID.toString()))
         .andExpect(jsonPath("$.data.status").value("TERMINATED"))
@@ -55,23 +59,23 @@ class SellerLiveStreamControllerTest {
   }
 
   @Test
-  void 방송_종료에서_X_User_Id_헤더가_없으면_400() throws Exception {
+  void 방송_종료에서_X_Account_Id_헤더가_없으면_401() throws Exception {
     mockMvc.perform(post(END_PATH, LIVE_ID))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(endFacade);
   }
 
   @Test
   void 방송_시작은_200을_응답하고_시작_처리를_호출한다() throws Exception {
-    mockMvc.perform(post(START_PATH, LIVE_ID).header("X-User-Id", USER_ID))
+    mockMvc.perform(post(START_PATH, LIVE_ID).header("X-Account-Id", USER_ID))
         .andExpect(status().isOk());
     verify(startFacade).start(USER_ID, LIVE_ID);
   }
 
   @Test
-  void 방송_시작에서_X_User_Id_헤더가_없으면_400() throws Exception {
+  void 방송_시작에서_X_Account_Id_헤더가_없으면_401() throws Exception {
     mockMvc.perform(post(START_PATH, LIVE_ID))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(startFacade);
   }
 
@@ -82,7 +86,7 @@ class SellerLiveStreamControllerTest {
         "rtmp://ingest/live", true, false, PreflightBlockedReason.BEFORE_SCHEDULED_START,
         "https://play/preview/hls/" + LIVE_ID + ".m3u8"));
 
-    mockMvc.perform(get(PATH, LIVE_ID).header("X-User-Id", USER_ID))
+    mockMvc.perform(get(PATH, LIVE_ID).header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liveId").value(LIVE_ID.toString()))
         .andExpect(jsonPath("$.data.status").value("CREATED"))
@@ -97,15 +101,15 @@ class SellerLiveStreamControllerTest {
   }
 
   @Test
-  void X_User_Id_헤더가_없으면_400() throws Exception {
+  void X_Account_Id_헤더가_없으면_401() throws Exception {
     mockMvc.perform(get(PATH, LIVE_ID))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(facade);
   }
 
   @Test
   void 라이브_ID가_UUID가_아니면_400() throws Exception {
-    mockMvc.perform(get(PATH, "not-uuid").header("X-User-Id", USER_ID))
+    mockMvc.perform(get(PATH, "not-uuid").header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(facade);
   }

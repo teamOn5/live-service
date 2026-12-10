@@ -8,7 +8,7 @@
 ### 라이브 생성 (미디어 ID 참조)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "title": "겨울 니트 특가 라이브",
@@ -29,7 +29,7 @@ X-User-Id: {{userId}}
 ### 400 - 썸네일 mediaId 누락
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "title": "겨울 니트 특가 라이브",
@@ -43,7 +43,7 @@ X-User-Id: {{userId}}
 ### 400 - 종료가 시작 후 10분 미만
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "title": "겨울 니트 특가 라이브",
@@ -58,7 +58,7 @@ X-User-Id: {{userId}}
 ### 404 - 존재하지 않는 미디어 ID
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "title": "겨울 니트 특가 라이브",
@@ -70,7 +70,7 @@ X-User-Id: {{userId}}
   "products": [{ "productId": "55555555-5555-4555-8555-555555555555", "productOptionId": "66666666-6666-4666-8666-666666666661" }]
 }
 
-### 400 - X-User-Id 헤더 누락
+### 400 - X-Account-Id 헤더 누락
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives
 Content-Type: application/json
 
@@ -87,7 +87,7 @@ Content-Type: application/json
 ### 라이브 정보 수정 (version은 마지막으로 조회한 값)
 PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "version": 0,
@@ -100,7 +100,7 @@ X-User-Id: {{userId}}
 ### 409 - 버전 불일치 (이미 수정된 라이브)
 PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "version": 0,
@@ -110,7 +110,7 @@ X-User-Id: {{userId}}
 ### 400 - 제목 20자 초과
 PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "version": 0,
@@ -120,7 +120,7 @@ X-User-Id: {{userId}}
 ### 400 - version 누락
 PATCH {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "title": "겨울 니트 마감 특가"

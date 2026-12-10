@@ -9,7 +9,7 @@
 ### 라이브 상품 추가 - 옵션 3 (201, displayOrder 2)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "products": [
@@ -20,7 +20,7 @@ X-User-Id: {{userId}}
 ### 400 - 추가할 상품 없음
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "products": []
@@ -29,7 +29,7 @@ X-User-Id: {{userId}}
 ### 400 - 요청 안의 중복 옵션 (LIVE4004)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "products": [
@@ -41,7 +41,7 @@ X-User-Id: {{userId}}
 ### 409 - 이미 연결된 옵션 (LIVE4090)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "products": [
@@ -52,7 +52,7 @@ X-User-Id: {{userId}}
 ### 409 - 연결된 3개와 합쳐 5개 초과 (LIVE40910)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "products": [
@@ -65,7 +65,7 @@ X-User-Id: {{userId}}
 ### 404 - 다른 쇼핑몰의 라이브 (LIVE4040)
 POST {{host}}/api/v1/seller/shops/{{otherShopId}}/lives/{{liveId}}/products
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "products": [
@@ -75,20 +75,20 @@ X-User-Id: {{userId}}
 
 ### 라이브 상품 삭제 - 옵션 3 (200)
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products/66666666-6666-4666-8666-666666666663
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 404 - 연결되지 않은 옵션 삭제 (LIVE4043, 방금 삭제한 옵션 3)
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products/66666666-6666-4666-8666-666666666663
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 400 - 옵션 ID 형식 오류
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products/not-a-uuid
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 라이브 상품 삭제 - 옵션 1 (200, 옵션 2만 남음)
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products/66666666-6666-4666-8666-666666666661
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 409 - 마지막 1개는 삭제 불가 (LIVE40911)
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/products/66666666-6666-4666-8666-666666666662
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}

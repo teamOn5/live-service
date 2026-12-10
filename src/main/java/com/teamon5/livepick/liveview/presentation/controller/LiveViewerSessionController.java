@@ -1,5 +1,7 @@
 package com.teamon5.livepick.liveview.presentation.controller;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.liveview.application.service.LiveViewerSessionService;
@@ -29,30 +31,30 @@ public class LiveViewerSessionController implements LiveViewerSessionControllerD
   @Override
   @PostMapping
   public ResponseEntity<ApiResponse<ViewerEnterResponse>> enter(
-      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @CurrentUser(required = false) AuthUser user,
       @RequestHeader("X-Device-Id") String deviceId,
       @PathVariable UUID liveId) {
     return ApiResponses.ok(ViewerEnterResponse.from(
-        liveViewerSessionService.enter(liveId, userId, deviceId)));
+        liveViewerSessionService.enter(liveId, accountIdOf(user), deviceId)));
   }
 
   @Override
   @PutMapping("/me/heartbeat")
   public ResponseEntity<ApiResponse<ViewerHeartbeatResponse>> heartbeat(
-      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @CurrentUser(required = false) AuthUser user,
       @RequestHeader("X-Device-Id") String deviceId,
       @PathVariable UUID liveId) {
     return ApiResponses.ok(new ViewerHeartbeatResponse(
-        liveViewerSessionService.heartbeat(liveId, userId, deviceId)));
+        liveViewerSessionService.heartbeat(liveId, accountIdOf(user), deviceId)));
   }
 
   @Override
   @DeleteMapping("/me")
   public ResponseEntity<Void> leave(
-      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @CurrentUser(required = false) AuthUser user,
       @RequestHeader("X-Device-Id") String deviceId,
       @PathVariable UUID liveId) {
-    liveViewerSessionService.leave(liveId, userId, deviceId);
+    liveViewerSessionService.leave(liveId, accountIdOf(user), deviceId);
     return ResponseEntity.noContent().build();
   }
 
@@ -62,5 +64,9 @@ public class LiveViewerSessionController implements LiveViewerSessionControllerD
       @PathVariable UUID liveId) {
     return ApiResponses.ok(ViewerCountResponse.from(
         liveViewerSessionService.countViewers(liveId)));
+  }
+
+  private UUID accountIdOf(AuthUser user) {
+    return user == null ? null : user.accountId();
   }
 }

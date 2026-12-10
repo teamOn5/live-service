@@ -1,5 +1,6 @@
 package com.teamon5.livepick.media.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.media.presentation.dto.MediaCompleteResponse;
 import com.teamon5.livepick.media.presentation.dto.UploadUrlRequest;
@@ -26,7 +27,7 @@ public interface MediaUploadControllerDocs {
           description = "저장소 오류")
   })
   ResponseEntity<ApiResponse<UploadUrlResponse>> issueUploadUrl(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       UploadUrlRequest request);
 
   @Operation(summary = "업로드 완료",
@@ -44,6 +45,6 @@ public interface MediaUploadControllerDocs {
           description = "업로드된 파일 크기 또는 형식이 발급 정보와 다름")
   })
   ResponseEntity<ApiResponse<MediaCompleteResponse>> complete(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "업로드 발급 ID") UUID uploadId);
 }

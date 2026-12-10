@@ -137,7 +137,7 @@
   async function uploadImage(file) {
     const issued = await call('/api/v1/media/upload-url', 'createLog', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value },
+      headers: { 'Content-Type': 'application/json', 'X-Account-Id': $('userId').value },
       body: JSON.stringify({
         originalFileName: file.name,
         contentType: file.type,
@@ -156,7 +156,7 @@
 
     const done = await call(`/api/v1/media/${issued.data.uploadId}/complete`, 'createLog', {
       method: 'POST',
-      headers: { 'X-User-Id': $('userId').value }
+      headers: { 'X-Account-Id': $('userId').value }
     });
     if (!done) throw new Error('업로드 완료 실패');
     return done.data.mediaId;
@@ -196,7 +196,7 @@
 
     const body = await call(`/api/v1/seller/shops/${$('shopId').value}/lives`, 'createLog', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value },
+      headers: { 'Content-Type': 'application/json', 'X-Account-Id': $('userId').value },
       body: JSON.stringify(request)
     });
     if (!body) return;
@@ -206,7 +206,7 @@
 
   async function preflight() {
     const url = `/api/v1/seller/lives/${$('liveId').value}/preflight`;
-    const body = await call(url, 'preflightLog', { headers: { 'X-User-Id': $('userId').value } });
+    const body = await call(url, 'preflightLog', { headers: { 'X-Account-Id': $('userId').value } });
     if (!body) return;
 
     const stream = body.data;

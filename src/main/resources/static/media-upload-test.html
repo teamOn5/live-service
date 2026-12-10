@@ -20,7 +20,7 @@
 <body>
   <h1>미디어 업로드 확인 (Presigned URL → S3 PUT → complete → 조회)</h1>
 
-  <label><span>X-User-Id</span><input id="userId" value="3f2c1a7e-8b4d-4e6a-9c1f-2a7b5d9e0c11"></label>
+  <label><span>X-Account-Id</span><input id="userId" value="3f2c1a7e-8b4d-4e6a-9c1f-2a7b5d9e0c11"></label>
   <label><span>purpose</span>
     <select id="purpose"><option value="LIVE_THUMBNAIL">LIVE_THUMBNAIL</option></select>
   </label>
@@ -64,7 +64,7 @@
       state.file = file;
       const res = await fetch('/api/v1/media/upload-url', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value.trim() },
+        headers: { 'Content-Type': 'application/json', 'X-Account-Id': $('userId').value.trim() },
         body: JSON.stringify({
           originalFileName: file.name,
           contentType: file.type,
@@ -102,7 +102,7 @@
       if (!state.issued) throw new Error('먼저 발급을 해 주세요.');
       const res = await fetch(`/api/v1/media/${state.issued.uploadId}/complete`, {
         method: 'POST',
-        headers: { 'X-User-Id': $('userId').value.trim() }
+        headers: { 'X-Account-Id': $('userId').value.trim() }
       });
       const body = await res.json().catch(() => null);
       show('completeLog', `HTTP ${res.status}\n${JSON.stringify(body, null, 2)}`);

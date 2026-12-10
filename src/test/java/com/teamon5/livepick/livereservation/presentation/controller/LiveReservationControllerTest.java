@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationCommandService;
 import com.teamon5.livepick.livereservation.domain.model.LiveReservation;
 import java.time.LocalDateTime;
@@ -25,7 +26,7 @@ class LiveReservationControllerTest {
   private final LiveReservationCommandService service =
       mock(LiveReservationCommandService.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new LiveReservationController(service)).build();
+      MockMvcBuilders.standaloneSetup(new LiveReservationController(service)).setCustomArgumentResolvers(new CurrentUserArgumentResolver()).build();
 
   @Test
   void 예약하면_201과_예약_정보를_한국_시간대로_응답한다() throws Exception {
@@ -33,7 +34,7 @@ class LiveReservationControllerTest {
         USER_ID, LocalDateTime.of(2026, 11, 25, 10, 0)));
 
     mockMvc.perform(post("/api/v1/lives/{liveId}/reservations", LIVE_ID)
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.data.liveId").value(LIVE_ID.toString()))
         .andExpect(jsonPath("$.data.isReserved").value(true))
@@ -53,7 +54,7 @@ class LiveReservationControllerTest {
   @Test
   void 라이브_ID가_UUID가_아니면_400() throws Exception {
     mockMvc.perform(post("/api/v1/lives/{liveId}/reservations", "not-uuid")
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
   }
@@ -61,7 +62,7 @@ class LiveReservationControllerTest {
   @Test
   void 예약을_취소하면_204를_응답한다() throws Exception {
     mockMvc.perform(delete("/api/v1/lives/{liveId}/reservations/me", LIVE_ID)
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isNoContent());
     verify(service).cancel(LIVE_ID, USER_ID);
   }
@@ -69,7 +70,7 @@ class LiveReservationControllerTest {
   @Test
   void 라이브_ID가_UUID가_아니면_취소도_400() throws Exception {
     mockMvc.perform(delete("/api/v1/lives/{liveId}/reservations/me", "not-uuid")
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
   }

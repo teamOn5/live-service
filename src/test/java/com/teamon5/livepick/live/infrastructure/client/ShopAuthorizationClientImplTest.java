@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.ResponseEntity;
 
 class ShopAuthorizationClientImplTest {
 
@@ -29,7 +30,7 @@ class ShopAuthorizationClientImplTest {
   @Test
   void 응답의_쇼핑몰_역할을_반환한다() {
     when(feignClient.getPermission(SHOP_ID, USER_ID))
-        .thenReturn(new ShopPermissionResponse(ShopRole.OWNER));
+        .thenReturn(ResponseEntity.ok(new ShopPermissionResponse(ShopRole.OWNER)));
 
     assertThat(client.findShopRole(SHOP_ID, USER_ID)).contains(ShopRole.OWNER);
   }

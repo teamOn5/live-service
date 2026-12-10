@@ -1,5 +1,6 @@
 package com.teamon5.livepick.livestream.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livestream.presentation.dto.SellerLiveEndResponse;
 import com.teamon5.livepick.livestream.presentation.dto.SellerLivePreflightResponse;
@@ -24,7 +25,7 @@ public interface SellerLiveStreamControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
           description = "조회 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-          description = "ID 형식 오류, X-User-Id 헤더 누락"),
+          description = "ID 형식 오류, 로그인 정보 누락"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
           description = "라이브 쇼핑몰의 관리자가 아님"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
@@ -34,7 +35,7 @@ public interface SellerLiveStreamControllerDocs {
   })
   ResponseEntity<ApiResponse<SellerLivePreflightResponse>> getPreflight(
       @Parameter(description = "라이브 ID") UUID liveId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId);
+      @Parameter(hidden = true) AuthUser user);
 
   @Operation(summary = "방송 시작",
       description = "방송 대기(CREATED) 또는 준비됨(READY) 라이브를 방송 중(RUNNING)으로 바꾼다. "
@@ -45,7 +46,7 @@ public interface SellerLiveStreamControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
           description = "시작 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-          description = "ID 형식 오류, X-User-Id 헤더 누락"),
+          description = "ID 형식 오류, 로그인 정보 누락"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
           description = "라이브 쇼핑몰의 관리자가 아님"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
@@ -56,7 +57,7 @@ public interface SellerLiveStreamControllerDocs {
   })
   ResponseEntity<ApiResponse<Void>> startLive(
       @Parameter(description = "라이브 ID") UUID liveId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId);
+      @Parameter(hidden = true) AuthUser user);
 
   @Operation(summary = "방송 종료",
       description = "방송 중(RUNNING) 또는 일시 중단(PAUSED) 라이브를 판매자 종료(SELLER_ENDED)로 "
@@ -66,7 +67,7 @@ public interface SellerLiveStreamControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
           description = "종료 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-          description = "ID 형식 오류, X-User-Id 헤더 누락"),
+          description = "ID 형식 오류, 로그인 정보 누락"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
           description = "라이브 쇼핑몰의 관리자가 아님"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
@@ -76,5 +77,5 @@ public interface SellerLiveStreamControllerDocs {
   })
   ResponseEntity<ApiResponse<SellerLiveEndResponse>> endLive(
       @Parameter(description = "라이브 ID") UUID liveId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId);
+      @Parameter(hidden = true) AuthUser user);
 }

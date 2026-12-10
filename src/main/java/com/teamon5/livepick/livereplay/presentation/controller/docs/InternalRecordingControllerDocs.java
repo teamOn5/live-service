@@ -1,6 +1,5 @@
 package com.teamon5.livepick.livereplay.presentation.controller.docs;
 
-import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livereplay.presentation.dto.RecordingCallbackResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,7 +23,7 @@ public interface InternalRecordingControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
           description = "스트림 키에 해당하는 라이브 없음")
   })
-  ResponseEntity<ApiResponse<RecordingCallbackResponse>> recordDone(
+  ResponseEntity<RecordingCallbackResponse> recordDone(
       @Parameter(description = "내부 공유 토큰") String token,
       @Parameter(description = "스트림 이름 = 송출 키") String streamKey,
       @Parameter(description = "녹화 파일 경로") String recordingPath);

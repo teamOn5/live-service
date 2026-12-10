@@ -1,7 +1,5 @@
 package com.teamon5.livepick.livereplay.presentation.controller;
 
-import com.msa.common.web.response.ApiResponse;
-import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livereplay.application.dto.LiveReplayResult;
 import com.teamon5.livepick.livereplay.application.service.LiveReplayService;
 import com.teamon5.livepick.livereplay.presentation.controller.docs.InternalRecordingControllerDocs;
@@ -24,11 +22,11 @@ public class InternalRecordingController implements InternalRecordingControllerD
   @Override
   @PostMapping(value = "/recording-callbacks", params = "call=record_done",
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-  public ResponseEntity<ApiResponse<RecordingCallbackResponse>> recordDone(
+  public ResponseEntity<RecordingCallbackResponse> recordDone(
       @RequestParam(value = "token", required = false) String token,
       @RequestParam("name") String streamKey,
       @RequestParam("path") String recordingPath) {
     LiveReplayResult result = liveReplayService.acceptRecording(token, streamKey, recordingPath);
-    return ApiResponses.ok(RecordingCallbackResponse.from(result));
+    return ResponseEntity.ok(RecordingCallbackResponse.from(result));
   }
 }

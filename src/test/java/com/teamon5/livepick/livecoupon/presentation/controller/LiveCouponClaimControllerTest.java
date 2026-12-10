@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
+import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.livecoupon.application.dto.CouponClaimResult;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponClaimService;
 import com.teamon5.livepick.livecoupon.domain.enums.ClaimStatus;
@@ -25,7 +27,8 @@ class LiveCouponClaimControllerTest {
 
   private final LiveCouponClaimService service = mock(LiveCouponClaimService.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new LiveCouponClaimController(service)).build();
+      MockMvcBuilders.standaloneSetup(new LiveCouponClaimController(service)).setCustomArgumentResolvers(new CurrentUserArgumentResolver())
+        .setControllerAdvice(new GlobalExceptionHandler()).build();
 
   @Test
   void 쿠폰_목록을_주면_쿠폰별_결과를_200으로_응답한다() throws Exception {
@@ -34,7 +37,7 @@ class LiveCouponClaimControllerTest {
         .thenReturn(List.of(new CouponClaimResult(coupon, ClaimStatus.ISSUED)));
 
     mockMvc.perform(post(URL, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"couponIds\": [\"" + coupon + "\"]}"))
         .andExpect(status().isOk())
@@ -47,7 +50,7 @@ class LiveCouponClaimControllerTest {
     when(service.claim(LIVE_ID, USER_ID, List.of())).thenReturn(List.of());
 
     mockMvc.perform(post(URL, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"couponIds\": []}"))
         .andExpect(status().isOk())
@@ -59,7 +62,7 @@ class LiveCouponClaimControllerTest {
     when(service.claim(LIVE_ID, USER_ID, null)).thenReturn(List.of());
 
     mockMvc.perform(post(URL, LIVE_ID)
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk());
   }
 
@@ -70,7 +73,7 @@ class LiveCouponClaimControllerTest {
         .thenReturn(List.of(new CouponClaimResult(coupon, ClaimStatus.LOCKED)));
 
     mockMvc.perform(post(URL, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"couponIds\": [\"" + coupon + "\"]}"))
         .andExpect(status().isOk())
@@ -84,7 +87,7 @@ class LiveCouponClaimControllerTest {
         .toList());
 
     mockMvc.perform(post(URL, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"couponIds\": [" + coupons + "]}"))
         .andExpect(status().isBadRequest());
@@ -92,11 +95,11 @@ class LiveCouponClaimControllerTest {
   }
 
   @Test
-  void 사용자_헤더가_없으면_400() throws Exception {
+  void 사용자_헤더가_없으면_401() throws Exception {
     mockMvc.perform(post(URL, LIVE_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"couponIds\": [\"" + UUID.randomUUID() + "\"]}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(service);
   }
 }

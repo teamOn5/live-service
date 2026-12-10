@@ -38,8 +38,8 @@ class InternalRecordingControllerTest {
             .param("name", "sk_abc")
             .param("path", "/var/rec/sk_abc-1.flv"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.liveId").value(liveUuid.toString()))
-        .andExpect(jsonPath("$.data.replayStatus").value("PROCESSING"));
+        .andExpect(jsonPath("$.liveId").value(liveUuid.toString()))
+        .andExpect(jsonPath("$.replayStatus").value("PROCESSING"));
   }
 
   @Test

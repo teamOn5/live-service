@@ -1,5 +1,6 @@
 package com.teamon5.livepick.livecoupon.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livecoupon.presentation.dto.LiveCouponAddRequest;
 import com.teamon5.livepick.livecoupon.presentation.dto.LiveCouponAddResponse;
@@ -30,7 +31,7 @@ public interface SellerLiveCouponControllerDocs {
   })
   ResponseEntity<ApiResponse<LiveCouponAddResponse>> addCoupons(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "라이브 ID") UUID liveId,
       LiveCouponAddRequest request);
 
@@ -48,7 +49,7 @@ public interface SellerLiveCouponControllerDocs {
   })
   ResponseEntity<ApiResponse<Void>> removeCoupon(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "라이브 ID") UUID liveId,
       @Parameter(description = "삭제할 쿠폰 ID (쇼핑몰 쿠폰 UUID)") UUID couponId);
 }

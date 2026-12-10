@@ -5,15 +5,15 @@
 
 ### 라이브 취소 - 성공 (방송 대기 중인 라이브)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/cancellations
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 404 - 존재하지 않는 라이브 또는 다른 쇼핑몰의 라이브
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/00000000-0000-4000-8000-000000000000/cancellations
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 409 - 이미 취소된 라이브를 다시 취소 (성공 요청을 먼저 실행한 뒤 호출)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/cancellations
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
-### 400 - X-User-Id 헤더 누락
+### 400 - X-Account-Id 헤더 누락
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/cancellations

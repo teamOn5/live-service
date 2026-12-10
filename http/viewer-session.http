@@ -5,12 +5,12 @@
 
 ### [입장] 정상 - 방송 중인 라이브
 POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 X-Device-Id: {{deviceId}}
 
 ### [입장] 같은 기기로 다시 호출 - 기존 세션 반환
 POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 X-Device-Id: {{deviceId}}
 
 ### [입장] 401 - 로그인하지 않음
@@ -19,16 +19,16 @@ X-Device-Id: {{deviceId}}
 
 ### [입장] 400 - X-Device-Id 헤더 없음
 POST {{host}}/api/v1/lives/{{liveId}}/viewer-sessions
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [입장] 409 - 방송 중이 아닌 라이브(대기 중)
 POST {{host}}/api/v1/lives/bbbbbbb1-0000-4000-8000-000000000002/viewer-sessions
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 X-Device-Id: {{deviceId}}
 
 ### [하트비트] 정상 - 입장한 기기가 살아 있음을 알림
 PUT {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me/heartbeat
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 X-Device-Id: {{deviceId}}
 
 ### [하트비트] 401 - 로그인하지 않음
@@ -37,17 +37,17 @@ X-Device-Id: {{deviceId}}
 
 ### [하트비트] 409 - 세션이 없음(자동 퇴장 뒤). 다시 입장해야 함
 PUT {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me/heartbeat
-X-User-Id: 33333333-3333-4333-8333-333333333333
+X-Account-Id: 33333333-3333-4333-8333-333333333333
 X-Device-Id: never-entered-device
 
 ### [퇴장] 204 - 입장한 기기를 시청자 목록에서 뺌
 DELETE {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 X-Device-Id: {{deviceId}}
 
 ### [퇴장] 204 - 이미 퇴장한 기기(멱등)
 DELETE {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 X-Device-Id: {{deviceId}}
 
 ### [퇴장] 401 - 로그인하지 않음
