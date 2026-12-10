@@ -3,34 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>라이브 송출 테스트</title>
+<title>판매자 라이브 테스트</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <style>
   body { font-family: sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 960px; }
   section { border: 1px solid #ccc; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
   h2 { font-size: 16px; margin: 0 0 12px; }
   label { display: block; margin: 6px 0; font-size: 14px; }
   label span { display: inline-block; width: 110px; }
-  input, select, textarea { width: min(560px, 100%); padding: 4px 6px; font-family: monospace;
+  input, select, textarea { width: min(440px, 100%); padding: 4px 6px; font-family: monospace;
     box-sizing: border-box; vertical-align: top; }
-  input[type=file] { font-family: sans-serif; }
+  input[type=file] { font-family: sans-serif; width: auto; }
+  input[readonly] { background: #f4f4f4; }
   button { padding: 4px 10px; margin-right: 6px; }
+  button.primary { padding: 8px 18px; font-weight: bold; }
   dl { display: grid; grid-template-columns: 110px 1fr auto; gap: 6px 8px; margin: 0; }
   dt { font-size: 14px; }
   dd { margin: 0; font-family: monospace; word-break: break-all; }
   pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; word-break: break-all; }
   video { width: 100%; background: #000; margin-top: 8px; }
   .muted { color: #666; font-size: 13px; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 12px; background: #eef4ff;
+    border-radius: 6px; font-size: 15px; }
+  .status b { font-size: 20px; }
 </style>
 </head>
 <body>
 
+<h1>판매자 라이브 테스트</h1>
+
+<section>
+  <h2>공통 입력</h2>
+  <p class="muted">아래 값은 모든 단계에서 공유한다. 예시 버튼은 로컬 시드 데이터 값을 넣는다.</p>
+  <label><span>쇼핑몰 ID</span>
+    <input id="shopId">
+    <button data-fill="shopId" data-value="11111111-1111-4111-8111-111111111111">예시</button>
+    <button id="randomShop">랜덤</button>
+  </label>
+  <p class="muted">쇼핑몰마다 예정 라이브는 3개까지다. 예시 쇼핑몰로 계속 만들면 생성이 막힐 수 있다. 그때는 랜덤을 누른다.</p>
+  <label><span>사용자 ID</span>
+    <input id="userId">
+    <button data-fill="userId" data-value="22222222-2222-4222-8222-222222222222">예시</button>
+  </label>
+  <label><span>방송 ID</span>
+    <input id="liveId">
+    <button data-fill="liveId" data-value="aaaaaaa1-0000-4000-8000-000000000001">예시</button>
+  </label>
+  <p class="muted">라이브를 생성하면 방송 ID가 자동으로 채워진다.</p>
+  <div class="status">
+    <span>방송 상태 <b id="liveStatus">-</b></span>
+    <span>동시 접속자 <b id="viewerCount">-</b></span>
+    <span>누적 접속자 <b id="visitorCount">-</b></span>
+  </div>
+  <p class="muted">방송 ID가 있으면 3초마다 상태와 시청자 수를 갱신한다.</p>
+</section>
+
 <section>
   <h2>1. 라이브 생성</h2>
-  <p class="muted">로컬 프로필은 쇼핑몰 권한을 OWNER로 보므로 아무 쇼핑몰 ID나 쓸 수 있다.
-    쇼핑몰마다 예정 라이브는 3개까지라 기본값은 매번 새 쇼핑몰 ID를 쓴다.</p>
-  <label><span>쇼핑몰 ID</span><input id="shopId"></label>
-  <label><span>사용자 ID</span><input id="userId" value="22222222-2222-4222-8222-222222222222"></label>
+  <p class="muted">로컬 프로필은 쇼핑몰 권한을 OWNER로 보므로 아무 쇼핑몰 ID나 쓸 수 있다.</p>
   <label><span>제목</span><input id="title" value="송출 테스트 라이브"></label>
   <label><span>설명</span><input id="description" placeholder="100자 이하, 비워도 됨"></label>
   <label><span>카테고리</span><select id="category">
@@ -52,21 +83,26 @@
   <label><span>썸네일</span><input id="thumbnailFile" type="file" accept="image/*"></label>
   <p class="muted">썸네일을 고르지 않으면 단색 이미지를 만들어 보낸다.</p>
   <label><span>해시태그</span><input id="hashtags" value="테스트" placeholder="쉼표로 구분 (0~5개, 각 10자 이하)"></label>
-  <label><span>상품</span><textarea id="products" rows="3">44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555551</textarea></label>
+  <label><span>상품</span><textarea id="products" rows="3">44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555551</textarea>
+    <button data-fill="products" data-value="44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555551">예시</button>
+  </label>
   <p class="muted">상품은 한 줄에 "상품 ID,옵션 ID" (1~5줄). 생성 때는 상품이 실제로 있는지 확인하지 않는다.</p>
   <label><span>쿠폰 ID</span><input id="couponIds" placeholder="쉼표로 구분 (0~5개), 비워도 됨"></label>
-  <button id="create">라이브 생성</button>
+  <button id="create" class="primary">라이브 생성</button>
   <pre id="createLog" hidden></pre>
 </section>
 
 <section>
-  <h2>2. 송출 사전 점검 &gt; OBS 설정</h2>
-  <p class="muted">생성 응답에는 송출 정보가 없다. 사전 점검 API로 받아 온다.
-    설정 &gt; 방송 &gt; 서비스 "사용자 지정"에 서버와 스트림 키를 넣고 방송을 시작한다.</p>
-  <label><span>방송 ID</span><input id="liveId"></label>
-  <label><span>요청 사용자 ID</span><input id="preflightUserId" placeholder="X-User-Id 헤더로 전송할 UUID"></label>
-  <p class="muted">사전 점검 API 요청에 X-User-Id 헤더로 전송할 값이다. 위 라이브 생성의 사용자 ID와 별도로 변경할 수 있다.</p>
-  <button id="preflight">사전 점검</button>
+  <h2>2. 방송 시작</h2>
+  <p class="muted">OBS 송출이 연결돼 있고 예정 시각이 지났을 때만 시작된다. 막히면 409이고, 사유는 사전 점검 응답의 blockedReason으로 확인한다.</p>
+  <button id="start" class="primary">방송 시작</button>
+  <pre id="startLog" hidden></pre>
+</section>
+
+<section>
+  <h2>3. 송출</h2>
+  <p class="muted">송출 정보를 받아 OBS에 넣는다. 설정 &gt; 방송 &gt; 서비스 "사용자 지정"에 서버와 스트림 키를 넣는다.</p>
+  <button id="preflight" class="primary">송출 정보 받기 (사전 점검)</button>
   <pre id="preflightLog" hidden></pre>
   <dl>
     <dt>서버</dt><dd id="ingestUrl">-</dd><button data-copy="ingestUrl">복사</button>
@@ -74,29 +110,21 @@
   </dl>
   <p class="muted">OBS 없이 시험하려면 (Docker):</p>
   <pre id="ffmpeg">-</pre>
-</section>
-
-<section>
-  <h2>3. 판매자 미리보기</h2>
-  <p class="muted">방송 시작 전이면 미리보기 주소가 바로 나온다. 재생을 눌러 두면 OBS 송출이 들어오는 순간 재생된다.
-    미리보기 요청에는 위의 사용자 ID를 X-User-Id 헤더로 보낸다 (운영에서는 Gateway가 넣는다).</p>
-  <label><span>미리보기 주소</span><input id="playbackUrl"></label>
-  <button id="play">재생</button>
+  <label><span>미리보기 주소</span><input id="playbackUrl" readonly></label>
+  <button id="play">미리보기 재생</button>
   <span id="playLog" class="muted"></span>
   <video id="video" controls muted autoplay playsinline></video>
+  <h2 style="margin-top: 16px">유저 송출 확인</h2>
+  <p class="muted">유저가 보는 재생 주소(방송 상세의 playbackUrl)로 재생한다. 방송이 송출 중일 때만 나온다.</p>
+  <button id="playUser">유저 송출 재생</button>
+  <span id="playUserLog" class="muted"></span>
+  <video id="videoUser" controls muted autoplay playsinline></video>
 </section>
 
 <section>
-  <h2>4. 방송 시작</h2>
-  <p class="muted">OBS 송출이 연결돼 있고 예정 시각이 지났을 때만 시작된다. 막히면 409이고, 사유는 사전 점검 응답의 blockedReason으로 확인한다.</p>
-  <button id="start">방송 시작</button>
-  <pre id="startLog" hidden></pre>
-</section>
-
-<section>
-  <h2>5. 방송 종료</h2>
+  <h2>4. 방송 종료</h2>
   <p class="muted">방송 중(또는 일시 중단) 라이브를 판매자 종료한다. 종료 후에는 다시 시작할 수 없고, OBS 송출은 최대 30초 안에 끊긴다.</p>
-  <button id="end">방송 종료</button>
+  <button id="end" class="primary">방송 종료</button>
   <pre id="endLog" hidden></pre>
 </section>
 
@@ -105,15 +133,19 @@
   let hls;
   let retryTimer;
 
-  $('shopId').value = crypto.randomUUID();
-  $('preflightUserId').value = $('userId').value;
-  $('userId').addEventListener('input', () => {
-    $('preflightUserId').value = $('userId').value;
-  });
+  $('userId').value = '22222222-2222-4222-8222-222222222222';
   $('scheduledStartAt').value = kstLocalAfter(5);
   $('scheduledEndAt').value = kstLocalAfter(65);
   showAutoCancel();
   $('scheduledStartAt').oninput = showAutoCancel;
+  $('shopId').value = '11111111-1111-4111-8111-111111111111';
+
+  document.querySelectorAll('[data-fill]').forEach((button) => {
+    button.onclick = () => { $(button.dataset.fill).value = button.dataset.value; refreshStatus(); };
+  });
+  $('randomShop').onclick = () => { $('shopId').value = crypto.randomUUID(); };
+  $('liveId').addEventListener('change', refreshStatus);
+  setInterval(refreshStatus, 3000);
 
   function kstLocalAfter(minutes) {
     const t = new Date(Date.now() + minutes * 60000 + 9 * 3600000);
@@ -154,10 +186,24 @@
     }));
   }
 
+  function requireValue(id, label) {
+    const value = $(id).value.trim();
+    if (!value) throw new Error(`${label}을(를) 입력해 주세요.`);
+    return value;
+  }
+
+  function requireLiveId() {
+    return requireValue('liveId', '방송 ID');
+  }
+
+  function userHeader() {
+    return { 'X-User-Id': requireValue('userId', '사용자 ID') };
+  }
+
   async function uploadImage(file) {
     const issued = await call('/api/v1/media/upload-url', 'createLog', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value },
+      headers: { 'Content-Type': 'application/json', ...userHeader() },
       body: JSON.stringify({
         originalFileName: file.name,
         contentType: file.type,
@@ -176,7 +222,7 @@
 
     const done = await call(`/api/v1/media/${issued.data.uploadId}/complete`, 'createLog', {
       method: 'POST',
-      headers: { 'X-User-Id': $('userId').value }
+      headers: userHeader()
     });
     if (!done) throw new Error('업로드 완료 실패');
     return done.data.mediaId;
@@ -193,6 +239,7 @@
   }
 
   async function createLive() {
+    const shopId = requireValue('shopId', '쇼핑몰 ID');
     const thumbnailFile = $('thumbnailFile').files[0]
       ?? new File([await generatedThumbnail()], 'thumbnail.png', { type: 'image/png' });
     const thumbnailMediaId = await uploadImage(thumbnailFile);
@@ -214,25 +261,21 @@
       couponIds: list('couponIds')
     };
 
-    const body = await call(`/api/v1/seller/shops/${$('shopId').value}/lives`, 'createLog', {
+    const body = await call(`/api/v1/seller/shops/${shopId}/lives`, 'createLog', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-User-Id': $('userId').value },
+      headers: { 'Content-Type': 'application/json', ...userHeader() },
       body: JSON.stringify(request)
     });
     if (!body) return;
     $('liveId').value = body.data.liveId;
+    refreshStatus();
     await preflight();
   }
 
   async function preflight() {
-    const liveId = $('liveId').value.trim();
-    const userId = $('preflightUserId').value.trim();
-    if (!liveId) throw new Error('방송 ID를 입력해 주세요.');
-    if (!userId) throw new Error('요청 사용자 ID를 입력해 주세요.');
-
-    const url = `/api/v1/seller/lives/${liveId}/preflight`;
-    const body = await call(url, 'preflightLog', {
-      headers: { 'X-User-Id': userId }
+    const liveId = requireLiveId();
+    const body = await call(`/api/v1/seller/lives/${liveId}/preflight`, 'preflightLog', {
+      headers: userHeader()
     });
     if (!body) return;
 
@@ -245,6 +288,39 @@
       + '-f lavfi -i testsrc=size=1280x720:rate=30 -f lavfi -i sine=frequency=440 '
       + '-c:v libx264 -preset veryfast -g 60 -c:a aac '
       + `-f flv ${target}/${stream.streamKey}`;
+  }
+
+  async function startLive() {
+    const liveId = requireLiveId();
+    await call(`/api/v1/seller/lives/${liveId}/start`, 'startLog', {
+      method: 'POST',
+      headers: userHeader()
+    });
+    refreshStatus();
+  }
+
+  async function endLive() {
+    const liveId = requireLiveId();
+    if (!confirm('방송을 종료할까요? 종료 후에는 다시 시작할 수 없습니다.')) return;
+    await call(`/api/v1/seller/lives/${liveId}/broadcast-terminations`, 'endLog', {
+      method: 'POST',
+      headers: userHeader()
+    });
+    refreshStatus();
+  }
+
+  async function refreshStatus() {
+    const liveId = $('liveId').value.trim();
+    if (!liveId) return;
+    const [detail, count] = await Promise.all([
+      fetch(`/api/v1/lives/${liveId}`, { headers: { 'X-User-Id': $('userId').value.trim() } })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`/api/v1/lives/${liveId}/viewer-sessions/count`)
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ]);
+    $('liveStatus').textContent = detail?.data?.status ?? '-';
+    $('viewerCount').textContent = count?.data?.viewerCount ?? '-';
+    $('visitorCount').textContent = count?.data?.visitorCount ?? '-';
   }
 
   async function call(url, logId, options) {
@@ -269,7 +345,7 @@
       return;
     }
     hls = new Hls({
-      xhrSetup: (xhr) => xhr.setRequestHeader('X-User-Id', $('userId').value)
+      xhrSetup: (xhr) => xhr.setRequestHeader('X-User-Id', $('userId').value.trim())
     });
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       $('playLog').textContent = '재생 중';
@@ -284,46 +360,51 @@
     hls.attachMedia($('video'));
   }
 
-  $('create').onclick = () => createLive().catch((e) => {
-    $('createLog').hidden = false;
-    $('createLog').textContent = String(e);
-  });
-  $('preflight').onclick = () => preflight().catch((e) => {
-    $('preflightLog').hidden = false;
-    $('preflightLog').textContent = String(e);
-  });
-  function requireLiveId() {
-    const liveId = $('liveId').value.trim();
-    if (!liveId) throw new Error('방송 ID를 입력해 주세요.');
-    return liveId;
+  function showError(logId, e) {
+    $(logId).hidden = false;
+    $(logId).textContent = String(e);
   }
 
-  async function startLive() {
-    const liveId = requireLiveId();
-    await call(`/api/v1/seller/lives/${liveId}/start`, 'startLog', {
-      method: 'POST',
-      headers: { 'X-User-Id': $('preflightUserId').value.trim() }
-    });
-  }
-
-  async function endLive() {
-    const liveId = requireLiveId();
-    if (!confirm('방송을 종료할까요? 종료 후에는 다시 시작할 수 없습니다.')) return;
-    await call(`/api/v1/seller/lives/${liveId}/broadcast-terminations`, 'endLog', {
-      method: 'POST',
-      headers: { 'X-User-Id': $('preflightUserId').value.trim() }
-    });
-  }
-
-  $('start').onclick = () => startLive().catch((e) => {
-    $('startLog').hidden = false;
-    $('startLog').textContent = String(e);
-  });
-  $('end').onclick = () => endLive().catch((e) => {
-    $('endLog').hidden = false;
-    $('endLog').textContent = String(e);
-  });
+  $('create').onclick = () => createLive().catch((e) => showError('createLog', e));
+  $('preflight').onclick = () => preflight().catch((e) => showError('preflightLog', e));
+  $('start').onclick = () => startLive().catch((e) => showError('startLog', e));
+  $('end').onclick = () => endLive().catch((e) => showError('endLog', e));
   $('play').onclick = play;
+
+  let userHls;
+  let userRetryTimer;
+
+  async function playUserView() {
+    clearTimeout(userRetryTimer);
+    if (userHls) userHls.destroy();
+    const liveId = requireLiveId();
+    const detail = await fetch(`/api/v1/lives/${liveId}`, { headers: userHeader() })
+      .then((r) => (r.ok ? r.json() : null));
+    const src = detail?.data?.playbackUrl;
+    if (!src) {
+      $('playUserLog').textContent = '유저용 송출 주소가 없다. 방송이 송출 중(RUNNING·PAUSED)인지 확인한다.';
+      return;
+    }
+    $('playUserLog').textContent = '불러오는 중...';
+    if (!Hls.isSupported()) {
+      $('videoUser').src = src;
+      return;
+    }
+    userHls = new Hls();
+    userHls.on(Hls.Events.MANIFEST_PARSED, () => {
+      $('playUserLog').textContent = '재생 중';
+      $('videoUser').play();
+    });
+    userHls.on(Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal) return;
+      $('playUserLog').textContent = '송출 대기 중 (3초 뒤 다시 시도)';
+      userRetryTimer = setTimeout(playUserView, 3000);
+    });
+    userHls.loadSource(src);
+    userHls.attachMedia($('videoUser'));
+  }
+
+  $('playUser').onclick = () => playUserView().catch((e) => showError('playUserLog', e));
   document.querySelectorAll('[data-copy]').forEach((button) => {
     button.onclick = () => navigator.clipboard.writeText($(button.dataset.copy).textContent);
   });
