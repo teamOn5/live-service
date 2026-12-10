@@ -8,6 +8,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 @FeignClient(name = "coupon-service", url = "${COUPON_SERVICE_URL:}")
 public interface CouponFeignClient {
 
-  @PostMapping("/internal/v1/user-coupons")
+  @PostMapping("/internal/v1/shop-coupons/{shopCouponId}/claims")
   ResponseEntity<Void> issue(@RequestBody CouponIssueRequest request);
 }
