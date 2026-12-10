@@ -21,7 +21,7 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 @Component
-@Profile({"dev", "prod"})
+@Profile({"dev", "prod", "s3"})
 @RequiredArgsConstructor
 public class S3MediaStorageClient implements MediaStorageClient {
 

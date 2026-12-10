@@ -16,6 +16,7 @@ import com.msa.common.event.live.LiveEventType;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.liveview.application.dto.ViewerCountResult;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
 import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import com.teamon5.livepick.liveview.domain.enums.OutboxStatus;
@@ -247,6 +248,16 @@ class LiveViewerSessionServiceImplTest {
     service.expireStaleViewers(100_000L);
 
     assertThat(savedStatuses).containsExactly(OutboxStatus.PENDING, OutboxStatus.SKIPPED);
+  }
+
+  @Test
+  void 시청자_수_조회는_동시_접속자와_누적_입장자를_함께_돌려준다() {
+    when(viewerSessionRepository.countViewers(LIVE_ID)).thenReturn(2L);
+    when(viewerSessionRepository.countVisitors(LIVE_ID)).thenReturn(5L);
+
+    ViewerCountResult result = service.countViewers(LIVE_ID);
+
+    assertThat(result).isEqualTo(new ViewerCountResult(2L, 5L));
   }
 
   private void givenViewableAndOutboxSaved(LiveStatus status, List<OutboxStatus> savedStatuses) {
