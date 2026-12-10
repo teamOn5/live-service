@@ -1,6 +1,7 @@
 package com.teamon5.livepick.liveview.presentation.controller.docs;
 
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.liveview.presentation.dto.ViewerCountResponse;
 import com.teamon5.livepick.liveview.presentation.dto.ViewerEnterResponse;
 import com.teamon5.livepick.liveview.presentation.dto.ViewerHeartbeatResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -59,5 +60,15 @@ public interface LiveViewerSessionControllerDocs {
   ResponseEntity<Void> leave(
       @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
       @Parameter(description = "기기 ID (세션 구분)") String deviceId,
+      @Parameter(description = "라이브 ID") UUID liveId);
+
+  @Operation(summary = "시청자 수 조회",
+      description = "현재 동시 접속자 수와 누적 입장자 수를 돌려준다. 로그인이 필요 없고, "
+          + "방송 상태와 상관없이 마지막 값을 돌려준다. 실시간 통신 전까지 화면에서 폴링용으로 쓴다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "조회 성공")
+  })
+  ResponseEntity<ApiResponse<ViewerCountResponse>> countViewers(
       @Parameter(description = "라이브 ID") UUID liveId);
 }

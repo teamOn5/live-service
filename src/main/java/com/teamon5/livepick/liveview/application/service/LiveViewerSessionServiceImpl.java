@@ -5,6 +5,7 @@ import com.msa.common.core.error.CommonErrorCode;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.liveview.application.dto.ViewerCountResult;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
 import com.teamon5.livepick.liveview.domain.enums.LiveLeftReason;
 import com.teamon5.livepick.liveview.domain.model.LiveViewerOutbox;
@@ -70,6 +71,13 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
   public void leave(UUID liveUuid, UUID userId, String deviceId) {
     requireLogin(userId);
     leaveViewer(liveUuid, userId, deviceId, LiveLeftReason.USER_EXIT, Instant.now());
+  }
+
+  // 방송 상태와 무관하게 값을 돌려준다. 종료된 방송도 마지막 수치를 보여주기 위해서다.
+  @Override
+  public ViewerCountResult countViewers(UUID liveUuid) {
+    return new ViewerCountResult(viewerSessionRepository.countViewers(liveUuid),
+        viewerSessionRepository.countVisitors(liveUuid));
   }
 
   // 하트비트가 끊긴 시청자를 찾아 자동 퇴장시킨다. 이벤트 시각은 마지막 하트비트 시각이다.

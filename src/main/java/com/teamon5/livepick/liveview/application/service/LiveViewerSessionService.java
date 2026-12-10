@@ -1,5 +1,6 @@
 package com.teamon5.livepick.liveview.application.service;
 
+import com.teamon5.livepick.liveview.application.dto.ViewerCountResult;
 import com.teamon5.livepick.liveview.application.dto.ViewerEnterResult;
 import java.util.UUID;
 
@@ -10,6 +11,8 @@ public interface LiveViewerSessionService {
   long heartbeat(UUID liveUuid, UUID userId, String deviceId);
 
   void leave(UUID liveUuid, UUID userId, String deviceId);
+
+  ViewerCountResult countViewers(UUID liveUuid);
 
   void expireStaleViewers(long nowMillis);
 }

@@ -9,7 +9,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @Configuration
-@Profile({"dev", "prod"})
+@Profile({"dev", "prod", "s3"})
 @EnableConfigurationProperties(S3MediaStorageProperties.class)
 public class S3Config {
 

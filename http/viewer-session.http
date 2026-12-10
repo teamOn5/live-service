@@ -53,3 +53,6 @@ X-Device-Id: {{deviceId}}
 ### [퇴장] 401 - 로그인하지 않음
 DELETE {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/me
 X-Device-Id: {{deviceId}}
+
+### [시청자 수] 200 - 동시 접속자와 누적 입장자
+GET {{host}}/api/v1/lives/{{liveId}}/viewer-sessions/count

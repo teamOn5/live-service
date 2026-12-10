@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile({"local", "test"})
+@Profile("(local | test) & !s3")
 public class LocalMediaStorageClient implements MediaStorageClient {
 
   @Override

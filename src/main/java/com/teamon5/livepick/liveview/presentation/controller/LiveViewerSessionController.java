@@ -4,12 +4,14 @@ import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.liveview.application.service.LiveViewerSessionService;
 import com.teamon5.livepick.liveview.presentation.controller.docs.LiveViewerSessionControllerDocs;
+import com.teamon5.livepick.liveview.presentation.dto.ViewerCountResponse;
 import com.teamon5.livepick.liveview.presentation.dto.ViewerEnterResponse;
 import com.teamon5.livepick.liveview.presentation.dto.ViewerHeartbeatResponse;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -52,5 +54,13 @@ public class LiveViewerSessionController implements LiveViewerSessionControllerD
       @PathVariable UUID liveId) {
     liveViewerSessionService.leave(liveId, userId, deviceId);
     return ResponseEntity.noContent().build();
+  }
+
+  @Override
+  @GetMapping("/count")
+  public ResponseEntity<ApiResponse<ViewerCountResponse>> countViewers(
+      @PathVariable UUID liveId) {
+    return ApiResponses.ok(ViewerCountResponse.from(
+        liveViewerSessionService.countViewers(liveId)));
   }
 }
