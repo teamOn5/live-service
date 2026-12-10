@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유저 라이브 입장 테스트</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+  video { width: 100%; background: #000; margin-top: 8px; }
+  body { font-family: sans-serif; margin: 0 auto; padding: 24px 16px; max-width: 960px; }
+  section { border: 1px solid #ccc; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  label { display: block; margin: 6px 0; font-size: 14px; }
+  label span { display: inline-block; width: 110px; }
+  input { width: min(440px, 100%); padding: 4px 6px; font-family: monospace; box-sizing: border-box;
+    vertical-align: top; }
+  input[readonly] { background: #f4f4f4; }
+  button { padding: 4px 10px; margin-right: 6px; }
+  button.primary { padding: 8px 18px; font-weight: bold; }
+  button:disabled { opacity: 0.4; }
+  pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; word-break: break-all; }
+  .muted { color: #666; font-size: 13px; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 12px; background: #eef4ff;
+    border-radius: 6px; font-size: 15px; }
+  .status b { font-size: 20px; }
+  .entered { color: #0a7a2f; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>유저 라이브 입장 테스트</h1>
+
+<section>
+  <h2>입력</h2>
+  <label><span>사용자 ID</span>
+    <input id="userId" value="22222222-2222-4222-8222-222222222222">
+    <button data-fill="userId" data-value="22222222-2222-4222-8222-222222222222">예시 1</button>
+    <button data-fill="userId" data-value="33333333-3333-4333-8333-333333333333">예시 2</button>
+  </label>
+  <p class="muted">예시 2개를 번갈아 쓰면 여러 시청자가 들어온 것처럼 확인할 수 있다.</p>
+  <label><span>기기 ID</span>
+    <input id="deviceId" readonly>
+    <button id="newDevice">새 기기 ID</button>
+  </label>
+  <p class="muted">기기 ID가 같으면 같은 기기로 본다. 다른 방송에 입장하면 이전 방송에서 자동으로 나간다. 입장 중에는 바꿀 수 없다.</p>
+  <label><span>방송 ID</span>
+    <input id="liveId">
+    <button data-fill="liveId" data-value="aaaaaaa1-0000-4000-8000-000000000001">예시</button>
+  </label>
+  <div class="status" style="margin-top: 12px">
+    <span>방송 상태 <b id="liveStatus">-</b></span>
+    <span>동시 접속자 <b id="viewerCount">-</b></span>
+    <span>누적 접속자 <b id="visitorCount">-</b></span>
+  </div>
+  <p class="muted">방송 ID가 있으면 3초마다 상태와 시청자 수를 갱신한다.</p>
+</section>
+
+<section>
+  <h2>송출 화면</h2>
+  <p class="muted">방송이 송출 중(RUNNING·PAUSED)이면 재생 주소를 받아 재생한다. 끊기면 3초마다 다시 시도한다.</p>
+  <button id="play" class="primary">송출 재생</button>
+  <span id="playLog" class="muted"></span>
+  <video id="video" controls muted autoplay playsinline></video>
+</section>
+
+<section>
+  <h2>입장 / 퇴장</h2>
+  <p id="enterState" class="muted">입장하지 않은 상태</p>
+  <button id="enter" class="primary">입장</button>
+  <button id="leave" class="primary" disabled>퇴장</button>
+  <pre id="enterLog" hidden></pre>
+  <p class="muted">입장하면 20초마다 하트비트를 보낸다. 60초 동안 하트비트가 없으면 서버가 자동으로 퇴장시킨다.
+    방송이 끝나면 하트비트가 실패하고, 이때 입장 상태가 풀린다.</p>
+  <p id="heartbeatState" class="muted"></p>
+  <pre id="heartbeatLog" hidden></pre>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const HEARTBEAT_INTERVAL_MS = 20000;
+  let heartbeatTimer = null;
+  let entered = false;
+  let playbackUrl = null;
+  let hls;
+  let retryTimer;
+
+  $('deviceId').value = crypto.randomUUID();
+  refreshStatus();
+  setInterval(refreshStatus, 3000);
+
+  document.querySelectorAll('[data-fill]').forEach((button) => {
+    button.onclick = () => {
+      if (entered) return alert('입장 중에는 바꿀 수 없습니다. 먼저 퇴장하세요.');
+      $(button.dataset.fill).value = button.dataset.value;
+      refreshStatus();
+    };
+  });
+  $('liveId').addEventListener('change', refreshStatus);
+  $('newDevice').onclick = () => {
+    if (entered) return alert('입장 중에는 바꿀 수 없습니다. 먼저 퇴장하세요.');
+    $('deviceId').value = crypto.randomUUID();
+  };
+  $('enter').onclick = () => enterLive().catch((e) => showError('enterLog', e));
+  $('leave').onclick = () => leaveLive().catch((e) => showError('enterLog', e));
+
+  function requireValue(id, label) {
+    const value = $(id).value.trim();
+    if (!value) throw new Error(`${label}을(를) 입력해 주세요.`);
+    return value;
+  }
+
+  function viewerHeaders() {
+    return {
+      'X-User-Id': requireValue('userId', '사용자 ID'),
+      'X-Device-Id': requireValue('deviceId', '기기 ID')
+    };
+  }
+
+  async function enterLive() {
+    const liveId = requireValue('liveId', '방송 ID');
+    const res = await call(`/api/v1/lives/${liveId}/viewer-sessions`, 'enterLog', {
+      method: 'POST',
+      headers: viewerHeaders()
+    });
+    if (!res) return;
+    setEntered(true);
+    startHeartbeat();
+    refreshStatus();
+  }
+
+  async function leaveLive() {
+    const liveId = requireValue('liveId', '방송 ID');
+    stopHeartbeat();
+    await call(`/api/v1/lives/${liveId}/viewer-sessions/me`, 'enterLog', {
+      method: 'DELETE',
+      headers: viewerHeaders()
+    });
+    setEntered(false);
+    refreshStatus();
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+    $('heartbeatState').textContent = `하트비트 ${HEARTBEAT_INTERVAL_MS / 1000}초마다 전송 중`;
+  }
+
+  function stopHeartbeat() {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  async function sendHeartbeat() {
+    const liveId = $('liveId').value.trim();
+    if (!liveId || !entered) return;
+    const res = await fetch(`/api/v1/lives/${liveId}/viewer-sessions/me/heartbeat`, {
+      method: 'PUT',
+      headers: viewerHeaders()
+    });
+    const body = await res.json().catch(() => null);
+    $('heartbeatLog').hidden = false;
+    $('heartbeatLog').textContent = `${res.status}\n${JSON.stringify(body, null, 2)}`;
+    if (res.ok) {
+      $('heartbeatState').textContent = `마지막 하트비트 ${new Date().toLocaleTimeString('ko-KR')} 성공`;
+      refreshStatus();
+      return;
+    }
+    // 409는 세션이 없다는 뜻이다. 방송이 끝났거나 60초 동안 하트비트가 끊겨 자동 퇴장된 경우다.
+    stopHeartbeat();
+    setEntered(false);
+    $('heartbeatState').textContent = `하트비트 실패(${res.status}). 세션이 없다. 방송이 끝났거나 자동 퇴장됐다.`;
+    refreshStatus();
+  }
+
+  function setEntered(value) {
+    entered = value;
+    $('enter').disabled = value;
+    $('leave').disabled = !value;
+    $('enterState').className = value ? 'entered' : 'muted';
+    $('enterState').textContent = value ? '입장 중' : '입장하지 않은 상태';
+    if (!value) $('heartbeatState').textContent = '';
+  }
+
+  async function refreshStatus() {
+    const liveId = $('liveId').value.trim();
+    if (!liveId) return;
+    const [detail, count] = await Promise.all([
+      fetch(`/api/v1/lives/${liveId}`, { headers: { 'X-User-Id': $('userId').value.trim() } })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch(`/api/v1/lives/${liveId}/viewer-sessions/count`)
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    ]);
+    $('liveStatus').textContent = detail?.data?.status ?? '-';
+    $('viewerCount').textContent = count?.data?.viewerCount ?? '-';
+    $('visitorCount').textContent = count?.data?.visitorCount ?? '-';
+    playbackUrl = detail?.data?.playbackUrl ?? null;
+  }
+
+  function play() {
+    clearTimeout(retryTimer);
+    if (hls) hls.destroy();
+    if (!playbackUrl) {
+      $('playLog').textContent = '재생할 송출이 없다. 방송이 송출 중(RUNNING·PAUSED)인지 확인한다.';
+      return;
+    }
+    $('playLog').textContent = '불러오는 중...';
+    if (!Hls.isSupported()) {
+      $('video').src = playbackUrl;
+      return;
+    }
+    hls = new Hls();
+    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      $('playLog').textContent = '재생 중';
+      $('video').play();
+    });
+    hls.on(Hls.Events.ERROR, (_, data) => {
+      if (!data.fatal) return;
+      $('playLog').textContent = '송출 대기 중 (3초 뒤 다시 시도)';
+      retryTimer = setTimeout(play, 3000);
+    });
+    hls.loadSource(playbackUrl);
+    hls.attachMedia($('video'));
+  }
+
+  $('play').onclick = play;
+
+  async function call(url, logId, options) {
+    const res = await fetch(url, options);
+    const body = await res.json().catch(() => null);
+    $(logId).hidden = false;
+    $(logId).textContent = `${res.status}\n${JSON.stringify(body, null, 2)}`;
+    $(logId).textContent += `\n\n보낸 headers:\n${JSON.stringify(options.headers, null, 2)}`;
+    return res.ok ? body ?? {} : null;
+  }
+
+  function showError(logId, e) {
+    $(logId).hidden = false;
+    $(logId).textContent = String(e);
+  }
+</script>
+</body>
+</html>
