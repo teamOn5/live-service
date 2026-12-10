@@ -1,5 +1,6 @@
 package com.teamon5.livepick.livereservation.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livereservation.presentation.dto.LiveReservationResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,7 +26,7 @@ public interface LiveReservationControllerDocs {
           description = "이미 예약함(LIVE4096) 또는 방송 대기 중이 아님(LIVE4097)")
   })
   ResponseEntity<ApiResponse<LiveReservationResponse>> reserve(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "라이브 ID") UUID liveId);
 
   @Operation(summary = "라이브 예약 취소",
@@ -42,6 +43,6 @@ public interface LiveReservationControllerDocs {
           description = "방송 대기 중이 아님(LIVE4097)")
   })
   ResponseEntity<Void> cancel(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "라이브 ID") UUID liveId);
 }

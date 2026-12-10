@@ -1,5 +1,6 @@
 package com.teamon5.livepick.live.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCancelResponse;
@@ -41,7 +42,7 @@ public interface SellerLiveControllerDocs {
   })
   ResponseEntity<ApiResponse<SellerLiveCreateResponse>> createLive(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "방송 정보(JSON)") SellerLiveCreateRequest request);
 
   @Operation(summary = "라이브 정보 수정",
@@ -63,7 +64,7 @@ public interface SellerLiveControllerDocs {
   ResponseEntity<ApiResponse<SellerLiveUpdateResponse>> updateLive(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @Parameter(description = "라이브 ID") UUID liveId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "수정할 라이브 정보(JSON)") SellerLiveUpdateRequest request);
 
   @Operation(summary = "라이브 취소",
@@ -82,7 +83,7 @@ public interface SellerLiveControllerDocs {
   ResponseEntity<ApiResponse<SellerLiveCancelResponse>> cancelLive(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @Parameter(description = "라이브 ID") UUID liveId,
-      @Parameter(description = "요청한 사용자 ID") UUID userId);
+      @Parameter(hidden = true) AuthUser user);
 
   @Operation(summary = "판매자 라이브 관리 목록 조회",
       description = "쇼핑몰의 라이브 목록을 상태·카테고리·검색어로 조회한다.")

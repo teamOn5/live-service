@@ -1,5 +1,7 @@
 package com.teamon5.livepick.live.presentation.controller;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
@@ -27,7 +29,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -45,10 +46,10 @@ public class SellerLiveController implements SellerLiveControllerDocs {
   @PostMapping
   public ResponseEntity<ApiResponse<SellerLiveCreateResponse>> createLive(
       @PathVariable UUID shopId,
-      @RequestHeader("X-User-Id") UUID userId,
+      @CurrentUser AuthUser user,
       @Valid @RequestBody SellerLiveCreateRequest request) {
     return ApiResponses.created(SellerLiveCreateResponse.from(liveCreateFacade.create(
-        request.toCommand(shopId, userId))));
+        request.toCommand(shopId, user.accountId()))));
   }
 
   @Override
@@ -56,10 +57,10 @@ public class SellerLiveController implements SellerLiveControllerDocs {
   public ResponseEntity<ApiResponse<SellerLiveUpdateResponse>> updateLive(
       @PathVariable UUID shopId,
       @PathVariable UUID liveId,
-      @RequestHeader("X-User-Id") UUID userId,
+      @CurrentUser AuthUser user,
       @Valid @RequestBody SellerLiveUpdateRequest request) {
     return ApiResponses.ok(SellerLiveUpdateResponse.from(liveUpdateFacade.update(
-        request.toCommand(shopId, liveId, userId))));
+        request.toCommand(shopId, liveId, user.accountId()))));
   }
 
   @Override
@@ -67,9 +68,9 @@ public class SellerLiveController implements SellerLiveControllerDocs {
   public ResponseEntity<ApiResponse<SellerLiveCancelResponse>> cancelLive(
       @PathVariable UUID shopId,
       @PathVariable UUID liveId,
-      @RequestHeader("X-User-Id") UUID userId) {
+      @CurrentUser AuthUser user) {
     return ApiResponses.ok(SellerLiveCancelResponse.from(
-        liveCancelFacade.cancel(shopId, liveId, userId)));
+        liveCancelFacade.cancel(shopId, liveId, user.accountId())));
   }
 
   @Override

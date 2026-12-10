@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.LiveCategoryResult;
 import com.teamon5.livepick.live.application.dto.LiveListResult;
@@ -49,7 +50,7 @@ class LiveControllerTest {
   private final LiveQueryService service = mock(LiveQueryService.class);
   private final LiveCategoryQueryService categoryService = mock(LiveCategoryQueryService.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new LiveController(service, categoryService)).build();
+      MockMvcBuilders.standaloneSetup(new LiveController(service, categoryService)).setCustomArgumentResolvers(new CurrentUserArgumentResolver()).build();
 
   @Test
   void 헤더와_쿼리를_조회_조건으로_바꾸고_카드_목록과_상태_개수를_응답한다() throws Exception {
@@ -60,7 +61,7 @@ class LiveControllerTest {
             LiveStatus.TERMINATED, 10L)));
 
     mockMvc.perform(get("/api/v1/lives")
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .param("scope", "RESERVED")
             .param("status", "WAITING")
             .param("category", "FASHION")
@@ -144,7 +145,7 @@ class LiveControllerTest {
         .thenReturn(new LiveSummary(live, 1532L, true));
 
     mockMvc.perform(get("/api/v1/lives/{liveId}", live.liveUuid())
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liveId").value(live.liveUuid().toString()))
         .andExpect(jsonPath("$.data.status").value("RUNNING"))
@@ -171,7 +172,7 @@ class LiveControllerTest {
         .thenReturn(new LiveSummary(live, null, false));
 
     mockMvc.perform(get("/api/v1/lives/{liveId}", live.liveUuid())
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.viewerCount").doesNotExist())
         .andExpect(jsonPath("$.data.playbackUrl").doesNotExist())
@@ -186,7 +187,7 @@ class LiveControllerTest {
         .thenReturn(new LiveSummary(live, null, false));
 
     mockMvc.perform(get("/api/v1/lives/{liveId}", live.liveUuid())
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liveId").value(live.liveUuid().toString()))
         .andExpect(jsonPath("$.data.status").value("CANCELED"))
@@ -195,7 +196,7 @@ class LiveControllerTest {
 
   @Test
   void 라이브_ID가_UUID가_아니면_400() throws Exception {
-    mockMvc.perform(get("/api/v1/lives/{liveId}", "not-uuid").header("X-User-Id", USER_ID))
+    mockMvc.perform(get("/api/v1/lives/{liveId}", "not-uuid").header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(service);
   }

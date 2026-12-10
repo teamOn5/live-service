@@ -60,6 +60,11 @@ live:
     relay-url: ${LIVE_STREAM_RELAY_URL:rtmp://127.0.0.1:1935/show}
     callback-token: ${LIVE_STREAM_CALLBACK_TOKEN:}
 
+common:
+  auth:
+    internal-token:
+      mode: ${COMMON_AUTH_INTERNAL_TOKEN_MODE:LOG}
+
 media:
   storage:
     s3:

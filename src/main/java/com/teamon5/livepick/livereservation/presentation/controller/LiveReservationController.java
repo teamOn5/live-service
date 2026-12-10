@@ -1,5 +1,7 @@
 package com.teamon5.livepick.livereservation.presentation.controller;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationCommandService;
@@ -11,7 +13,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,8 +26,9 @@ public class LiveReservationController implements LiveReservationControllerDocs 
   @Override
   @PostMapping
   public ResponseEntity<ApiResponse<LiveReservationResponse>> reserve(
-      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @CurrentUser(required = false) AuthUser user,
       @PathVariable UUID liveId) {
+    UUID userId = user == null ? null : user.accountId();
     return ApiResponses.created(
         LiveReservationResponse.from(liveReservationCommandService.reserve(liveId, userId)));
   }
@@ -34,8 +36,9 @@ public class LiveReservationController implements LiveReservationControllerDocs 
   @Override
   @DeleteMapping("/me")
   public ResponseEntity<Void> cancel(
-      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @CurrentUser(required = false) AuthUser user,
       @PathVariable UUID liveId) {
+    UUID userId = user == null ? null : user.accountId();
     liveReservationCommandService.cancel(liveId, userId);
     return ResponseEntity.noContent().build();
   }

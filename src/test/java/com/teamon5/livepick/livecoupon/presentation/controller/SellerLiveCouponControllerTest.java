@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
+import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.livecoupon.application.facade.LiveCouponFacade;
 import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
 import java.time.LocalDateTime;
@@ -28,7 +30,8 @@ class SellerLiveCouponControllerTest {
 
   private final LiveCouponFacade facade = mock(LiveCouponFacade.class);
   private final MockMvc mockMvc =
-      MockMvcBuilders.standaloneSetup(new SellerLiveCouponController(facade)).build();
+      MockMvcBuilders.standaloneSetup(new SellerLiveCouponController(facade)).setCustomArgumentResolvers(new CurrentUserArgumentResolver())
+        .setControllerAdvice(new GlobalExceptionHandler()).build();
 
   @Test
   void 쿠폰을_추가하면_201과_추가한_쿠폰을_응답한다() throws Exception {
@@ -37,7 +40,7 @@ class SellerLiveCouponControllerTest {
         new LiveCoupon(LIVE_ID, coupon, 0, LocalDateTime.of(2026, 12, 1, 9, 0))));
 
     mockMvc.perform(post(URL, SHOP_ID, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"shopCouponUuids\": [\"" + coupon + "\"]}"))
         .andExpect(status().isCreated())
@@ -47,7 +50,7 @@ class SellerLiveCouponControllerTest {
   @Test
   void 쿠폰_목록이_비어_있으면_400() throws Exception {
     mockMvc.perform(post(URL, SHOP_ID, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"shopCouponUuids\": []}"))
         .andExpect(status().isBadRequest());
@@ -61,7 +64,7 @@ class SellerLiveCouponControllerTest {
         .toList());
 
     mockMvc.perform(post(URL, SHOP_ID, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"shopCouponUuids\": [" + coupons + "]}"))
         .andExpect(status().isBadRequest());
@@ -69,11 +72,11 @@ class SellerLiveCouponControllerTest {
   }
 
   @Test
-  void 사용자_헤더가_없으면_400() throws Exception {
+  void 사용자_헤더가_없으면_401() throws Exception {
     mockMvc.perform(post(URL, SHOP_ID, LIVE_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"shopCouponUuids\": [\"" + UUID.randomUUID() + "\"]}"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(facade);
   }
 
@@ -82,7 +85,7 @@ class SellerLiveCouponControllerTest {
     UUID coupon = UUID.randomUUID();
 
     mockMvc.perform(delete(URL + "/{couponId}", SHOP_ID, LIVE_ID, coupon)
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk());
     verify(facade).remove(SHOP_ID, USER_ID, LIVE_ID, coupon);
   }

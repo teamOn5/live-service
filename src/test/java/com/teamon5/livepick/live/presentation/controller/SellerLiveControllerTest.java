@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
+import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.LiveCancelResult;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
@@ -71,7 +73,8 @@ class SellerLiveControllerTest {
   private final LiveCancelFacade liveCancelFacade = mock(LiveCancelFacade.class);
   private final MockMvc mockMvc = MockMvcBuilders
       .standaloneSetup(new SellerLiveController(service, liveCreateFacade,
-          mock(LiveUpdateFacade.class), liveCancelFacade)).build();
+          mock(LiveUpdateFacade.class), liveCancelFacade)).setCustomArgumentResolvers(new CurrentUserArgumentResolver())
+        .setControllerAdvice(new GlobalExceptionHandler()).build();
 
   @Test
   void 판매자가_방송을_취소하면_200과_취소_상태를_응답한다() throws Exception {
@@ -82,7 +85,7 @@ class SellerLiveControllerTest {
 
     mockMvc.perform(post("/api/v1/seller/shops/{shopId}/lives/{liveId}/cancellations",
             SHOP_ID, liveId)
-        .header("X-User-Id", USER_ID))
+        .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.liveId").value(liveId.toString()))
         .andExpect(jsonPath("$.data.status").value("CANCELED"));
@@ -95,7 +98,7 @@ class SellerLiveControllerTest {
     when(liveCreateFacade.create(any())).thenReturn(new LiveCreateResult(liveId,
         LiveStatus.CREATED, start, start.plusMinutes(10)));
 
-    mockMvc.perform(createRequest(CREATE_BODY).header("X-User-Id", USER_ID))
+    mockMvc.perform(createRequest(CREATE_BODY).header("X-Account-Id", USER_ID))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.data.liveId").value(liveId.toString()))
         .andExpect(jsonPath("$.data.status").value("CREATED"))
@@ -120,7 +123,7 @@ class SellerLiveControllerTest {
     String body = CREATE_BODY.replace(
         "\"thumbnailMediaId\": \"11111111-1111-4111-8111-111111111111\",", "");
 
-    mockMvc.perform(createRequest(body).header("X-User-Id", USER_ID))
+    mockMvc.perform(createRequest(body).header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(liveCreateFacade);
   }
@@ -128,7 +131,7 @@ class SellerLiveControllerTest {
   @Test
   void 제목이_20자를_넘으면_400() throws Exception {
     mockMvc.perform(createRequest(CREATE_BODY.replace("겨울 니트 특가 라이브", "가".repeat(21)))
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(liveCreateFacade);
   }
@@ -137,15 +140,15 @@ class SellerLiveControllerTest {
   void 상품이_없으면_400() throws Exception {
     String body = CREATE_BODY.replaceAll("(?s)\"products\": \\[.*?\\]", "\"products\": []");
 
-    mockMvc.perform(createRequest(body).header("X-User-Id", USER_ID))
+    mockMvc.perform(createRequest(body).header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(liveCreateFacade);
   }
 
   @Test
-  void X_User_Id_헤더가_없으면_400() throws Exception {
+  void X_Account_Id_헤더가_없으면_401() throws Exception {
     mockMvc.perform(createRequest(CREATE_BODY))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(liveCreateFacade);
   }
 

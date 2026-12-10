@@ -1,5 +1,6 @@
 package com.teamon5.livepick.liveview.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.liveview.presentation.dto.ViewerCountResponse;
 import com.teamon5.livepick.liveview.presentation.dto.ViewerEnterResponse;
@@ -28,7 +29,7 @@ public interface LiveViewerSessionControllerDocs {
           description = "방송 중인 라이브가 아님(LIVE4091)")
   })
   ResponseEntity<ApiResponse<ViewerEnterResponse>> enter(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "기기 ID (세션 구분)") String deviceId,
       @Parameter(description = "라이브 ID") UUID liveId);
 
@@ -44,7 +45,7 @@ public interface LiveViewerSessionControllerDocs {
           description = "세션이 없거나 방송 중인 라이브가 아님(LIVE4091)")
   })
   ResponseEntity<ApiResponse<ViewerHeartbeatResponse>> heartbeat(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "기기 ID (세션 구분)") String deviceId,
       @Parameter(description = "라이브 ID") UUID liveId);
 
@@ -58,7 +59,7 @@ public interface LiveViewerSessionControllerDocs {
           description = "로그인 필요")
   })
   ResponseEntity<Void> leave(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "기기 ID (세션 구분)") String deviceId,
       @Parameter(description = "라이브 ID") UUID liveId);
 

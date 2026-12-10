@@ -7,7 +7,7 @@
 ### [쿠폰 받기] 200 - 공개된 쿠폰 지정해서 받기 (방송 중인 라이브여야 한다)
 POST {{host}}/api/v1/lives/{{liveId}}/coupon-claims
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "couponIds": ["{{shopCouponUuid1}}"]
@@ -16,7 +16,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 받기] 200 - 쿠폰 목록을 비우면 공개된 쿠폰 전부 받기
 POST {{host}}/api/v1/lives/{{liveId}}/coupon-claims
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "couponIds": []
@@ -25,7 +25,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 받기] 400 - 쿠폰 목록이 5개를 넘음
 POST {{host}}/api/v1/lives/{{liveId}}/coupon-claims
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "couponIds": ["cccccccc-0000-4000-8000-000000000001", "cccccccc-0000-4000-8000-000000000002", "cccccccc-0000-4000-8000-000000000003", "cccccccc-0000-4000-8000-000000000004", "cccccccc-0000-4000-8000-000000000005", "cccccccc-0000-4000-8000-000000000006"]
@@ -34,7 +34,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 받기] 404 - 라이브에 연결되지 않은 쿠폰
 POST {{host}}/api/v1/lives/{{liveId}}/coupon-claims
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "couponIds": ["{{unlinkedShopCouponUuid}}"]
@@ -43,7 +43,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 받기] 404 - 없는 라이브
 POST {{host}}/api/v1/lives/99999999-9999-4999-8999-999999999999/coupon-claims
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "couponIds": ["{{shopCouponUuid1}}"]
@@ -52,7 +52,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 받기] 409 - 방송 중이 아닌 라이브 (대기 중인 라이브 ID로 바꿔서 보낸다)
 POST {{host}}/api/v1/lives/{{liveId}}/coupon-claims
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "couponIds": ["{{shopCouponUuid1}}"]

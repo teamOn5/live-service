@@ -1,5 +1,7 @@
 package com.teamon5.livepick.liveproduct.presentation.controller;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.liveproduct.application.facade.LiveProductFacade;
@@ -14,7 +16,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -30,10 +31,10 @@ public class SellerLiveProductController implements SellerLiveProductControllerD
   public ResponseEntity<ApiResponse<SellerLiveProductAddResponse>> addProducts(
       @PathVariable UUID shopId,
       @PathVariable UUID liveId,
-      @RequestHeader("X-User-Id") UUID userId,
+      @CurrentUser AuthUser user,
       @Valid @RequestBody SellerLiveProductAddRequest request) {
     return ApiResponses.created(SellerLiveProductAddResponse.from(
-        liveProductFacade.add(shopId, userId, liveId, request.toCommands())));
+        liveProductFacade.add(shopId, user.accountId(), liveId, request.toCommands())));
   }
 
   @Override
@@ -42,8 +43,8 @@ public class SellerLiveProductController implements SellerLiveProductControllerD
       @PathVariable UUID shopId,
       @PathVariable UUID liveId,
       @PathVariable UUID productOptionId,
-      @RequestHeader("X-User-Id") UUID userId) {
-    liveProductFacade.remove(shopId, userId, liveId, productOptionId);
+      @CurrentUser AuthUser user) {
+    liveProductFacade.remove(shopId, user.accountId(), liveId, productOptionId);
     return ApiResponses.ok();
   }
 }

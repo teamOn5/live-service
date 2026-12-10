@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.CurrentUserArgumentResolver;
+import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.liveproduct.application.dto.LiveProductCommand;
 import com.teamon5.livepick.liveproduct.application.facade.LiveProductFacade;
 import com.teamon5.livepick.liveproduct.domain.model.LiveProduct;
@@ -43,7 +45,8 @@ class SellerLiveProductControllerTest {
 
   private final LiveProductFacade facade = mock(LiveProductFacade.class);
   private final MockMvc mockMvc = MockMvcBuilders
-      .standaloneSetup(new SellerLiveProductController(facade)).build();
+      .standaloneSetup(new SellerLiveProductController(facade)).setCustomArgumentResolvers(new CurrentUserArgumentResolver())
+        .setControllerAdvice(new GlobalExceptionHandler()).build();
 
   @Test
   @SuppressWarnings("unchecked")
@@ -52,7 +55,7 @@ class SellerLiveProductControllerTest {
         new LiveProduct(LIVE_ID, PRODUCT_ID, OPTION_ID, 3, LocalDateTime.of(2026, 12, 1, 9, 0))));
 
     mockMvc.perform(post(PATH, SHOP_ID, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content(ADD_BODY))
         .andExpect(status().isCreated())
@@ -68,7 +71,7 @@ class SellerLiveProductControllerTest {
   @Test
   void 추가할_상품이_없으면_400() throws Exception {
     mockMvc.perform(post(PATH, SHOP_ID, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{ \"products\": [] }"))
         .andExpect(status().isBadRequest());
@@ -78,7 +81,7 @@ class SellerLiveProductControllerTest {
   @Test
   void 상품_옵션_ID가_없으면_400() throws Exception {
     mockMvc.perform(post(PATH, SHOP_ID, LIVE_ID)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content("{ \"products\": [{ \"productId\": \"" + PRODUCT_ID + "\" }] }"))
         .andExpect(status().isBadRequest());
@@ -86,20 +89,20 @@ class SellerLiveProductControllerTest {
   }
 
   @Test
-  void 사용자_ID_헤더가_없으면_400() throws Exception {
+  void 사용자_ID_헤더가_없으면_401() throws Exception {
     mockMvc.perform(post(PATH, SHOP_ID, LIVE_ID)
             .contentType(MediaType.APPLICATION_JSON)
             .content(ADD_BODY))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     mockMvc.perform(delete(PATH + "/{productOptionId}", SHOP_ID, LIVE_ID, OPTION_ID))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isUnauthorized());
     verifyNoInteractions(facade);
   }
 
   @Test
   void 상품을_삭제하면_200을_응답한다() throws Exception {
     mockMvc.perform(delete(PATH + "/{productOptionId}", SHOP_ID, LIVE_ID, OPTION_ID)
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isOk());
 
     verify(facade).remove(SHOP_ID, USER_ID, LIVE_ID, OPTION_ID);
@@ -108,7 +111,7 @@ class SellerLiveProductControllerTest {
   @Test
   void 상품_옵션_ID가_UUID_형식이_아니면_400() throws Exception {
     mockMvc.perform(delete(PATH + "/{productOptionId}", SHOP_ID, LIVE_ID, "not-a-uuid")
-            .header("X-User-Id", USER_ID))
+            .header("X-Account-Id", USER_ID))
         .andExpect(status().isBadRequest());
     verifyNoInteractions(facade);
   }

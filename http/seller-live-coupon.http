@@ -10,7 +10,7 @@
 ### [쿠폰 추가] 라이브 쿠폰 추가
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "shopCouponUuids": ["{{shopCouponUuid1}}", "{{shopCouponUuid2}}"]
@@ -19,7 +19,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 추가] 409 - 이미 연결된 쿠폰 (위 요청을 한 번 더 보낸다)
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "shopCouponUuids": ["{{shopCouponUuid1}}"]
@@ -28,7 +28,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 추가] 400 - 쿠폰 목록이 비어 있음
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "shopCouponUuids": []
@@ -37,7 +37,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 추가] 400 - 요청 안에 같은 쿠폰이 중복됨
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "shopCouponUuids": ["{{shopCouponUuid3}}", "{{shopCouponUuid3}}"]
@@ -46,7 +46,7 @@ X-User-Id: {{userId}}
 ### [쿠폰 추가] 404 - 없는 라이브
 POST {{host}}/api/v1/seller/shops/{{shopId}}/lives/99999999-9999-4999-8999-999999999999/coupons
 Content-Type: application/json
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 {
   "shopCouponUuids": ["{{shopCouponUuid1}}"]
@@ -54,16 +54,16 @@ X-User-Id: {{userId}}
 
 ### [쿠폰 삭제] 200 - 연결된 쿠폰 삭제 (위 추가 요청 뒤에 실행한다)
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons/{{shopCouponUuid1}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [쿠폰 삭제] 404 - 이미 삭제된 쿠폰 (위 요청을 한 번 더 보낸다)
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons/{{shopCouponUuid1}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [쿠폰 삭제] 404 - 라이브에 연결되지 않은 쿠폰
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}/coupons/{{unlinkedShopCouponUuid}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### [쿠폰 삭제] 404 - 없는 라이브
 DELETE {{host}}/api/v1/seller/shops/{{shopId}}/lives/99999999-9999-4999-8999-999999999999/coupons/{{shopCouponUuid1}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}

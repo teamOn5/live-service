@@ -2,6 +2,7 @@ package com.teamon5.livepick.livecoupon.infrastructure.client;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
+import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livecoupon.application.client.CouponIssueClient;
 import com.teamon5.livepick.livecoupon.domain.enums.ClaimStatus;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
@@ -40,7 +41,7 @@ public class CouponIssueClientImpl implements CouponIssueClient {
   }
 
   // 쿠폰 서비스는 처음 발급이면 201, 같은 요청을 다시 받으면 200으로 기존 결과를 돌려준다.
-  private ClaimStatus toStatus(ResponseEntity<Void> response) {
+  private ClaimStatus toStatus(ResponseEntity<ApiResponse<Void>> response) {
     if (response.getStatusCode().isSameCodeAs(HttpStatus.OK)) {
       return ClaimStatus.ALREADY_ISSUED;
     }

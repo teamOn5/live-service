@@ -1,5 +1,6 @@
 package com.teamon5.livepick.live.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveCategoryResponse;
 import com.teamon5.livepick.live.presentation.dto.LiveDetailResponse;
@@ -29,7 +30,7 @@ public interface LiveControllerDocs {
           description = "로그인 없이 예약한 라이브(RESERVED) 조회")
   })
   ResponseEntity<ApiResponse<LiveListResponse>> getLives(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달, 비로그인이면 없음)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @ParameterObject LiveSearchRequest request);
 
   @Operation(summary = "라이브 상세 조회",
@@ -45,7 +46,7 @@ public interface LiveControllerDocs {
           description = "라이브가 없거나 삭제됨")
   })
   ResponseEntity<ApiResponse<LiveDetailResponse>> getLive(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "라이브 ID") UUID liveId);
 
   @Operation(summary = "라이브 카테고리 목록 조회",

@@ -1,5 +1,6 @@
 package com.teamon5.livepick.livecoupon.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livecoupon.presentation.dto.LiveCouponClaimRequest;
 import com.teamon5.livepick.livecoupon.presentation.dto.LiveCouponClaimResponse;
@@ -29,7 +30,7 @@ public interface LiveCouponClaimControllerDocs {
           description = "쿠폰 서비스 호출이 재시도 후에도 실패함")
   })
   ResponseEntity<ApiResponse<LiveCouponClaimResponse>> claim(
-      @Parameter(description = "로그인 사용자 ID (Gateway가 전달)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "라이브 ID") UUID liveId,
       LiveCouponClaimRequest request);
 }
