@@ -39,14 +39,17 @@ public class LiveOutboxEntity {
   @Column(name = "shop_uuid", nullable = false, length = 36, updatable = false)
   private UUID shopUuid;
 
-  @Column(name = "title", nullable = false, length = 20, updatable = false)
+  @Column(name = "title", length = 20, updatable = false)
   private String title;
 
-  @Column(name = "scheduled_start_at", nullable = false, updatable = false)
+  @Column(name = "scheduled_start_at", updatable = false)
   private LocalDateTime scheduledStartAt;
 
-  @Column(name = "reason", nullable = false, length = 30, updatable = false)
+  @Column(name = "reason", length = 30, updatable = false)
   private String reason;
+
+  @Column(name = "payload", columnDefinition = "TEXT", updatable = false)
+  private String payload;
 
   @Column(name = "occurred_at", nullable = false, updatable = false)
   private LocalDateTime occurredAt;
@@ -56,8 +59,8 @@ public class LiveOutboxEntity {
   private LiveOutboxStatus status;
 
   public LiveOutboxEntity(Long id, UUID eventId, String eventType, UUID liveUuid, UUID shopUuid,
-      String title, LocalDateTime scheduledStartAt, String reason, LocalDateTime occurredAt,
-      LiveOutboxStatus status) {
+      String title, LocalDateTime scheduledStartAt, String reason, String payload,
+      LocalDateTime occurredAt, LiveOutboxStatus status) {
     this.id = id;
     this.eventId = eventId;
     this.eventType = eventType;
@@ -66,6 +69,7 @@ public class LiveOutboxEntity {
     this.title = title;
     this.scheduledStartAt = scheduledStartAt;
     this.reason = reason;
+    this.payload = payload;
     this.occurredAt = occurredAt;
     this.status = status;
   }

@@ -18,20 +18,23 @@ public class LiveOutbox {
   private final String title;
   private final LocalDateTime scheduledStartAt;
   private final String reason;
+  // 생성 이벤트처럼 본문이 큰 이벤트는 직렬화된 JSON 전체를 담는다. 취소 이벤트는 null이다.
+  private final String payload;
   private final LocalDateTime occurredAt;
   private LiveOutboxStatus status;
 
   private LiveOutbox(Long id, UUID eventId, String eventType, UUID liveUuid, UUID shopUuid,
-      String title, LocalDateTime scheduledStartAt, String reason, LocalDateTime occurredAt,
-      LiveOutboxStatus status) {
+      String title, LocalDateTime scheduledStartAt, String reason, String payload,
+      LocalDateTime occurredAt, LiveOutboxStatus status) {
     this.id = id;
     this.eventId = Objects.requireNonNull(eventId);
     this.eventType = Objects.requireNonNull(eventType);
     this.liveUuid = Objects.requireNonNull(liveUuid);
     this.shopUuid = Objects.requireNonNull(shopUuid);
-    this.title = Objects.requireNonNull(title);
-    this.scheduledStartAt = Objects.requireNonNull(scheduledStartAt);
-    this.reason = Objects.requireNonNull(reason);
+    this.title = title;
+    this.scheduledStartAt = scheduledStartAt;
+    this.reason = reason;
+    this.payload = payload;
     this.occurredAt = Objects.requireNonNull(occurredAt);
     this.status = Objects.requireNonNull(status);
   }
@@ -39,7 +42,29 @@ public class LiveOutbox {
   public static LiveOutbox canceled(UUID liveUuid, UUID shopUuid, String title,
       LocalDateTime scheduledStartAt, String reason, LocalDateTime occurredAt) {
     return new LiveOutbox(null, UUID.randomUUID(), LiveEventType.CANCELED, liveUuid, shopUuid,
-        title, scheduledStartAt, reason, occurredAt, LiveOutboxStatus.READY);
+        Objects.requireNonNull(title), Objects.requireNonNull(scheduledStartAt),
+        Objects.requireNonNull(reason), null, occurredAt, LiveOutboxStatus.READY);
+  }
+
+  public static LiveOutbox created(UUID eventId, UUID liveUuid, UUID shopUuid, String payload,
+      LocalDateTime occurredAt) {
+    return withPayload(LiveEventType.CREATED, eventId, liveUuid, shopUuid, payload, occurredAt);
+  }
+
+  public static LiveOutbox started(UUID eventId, UUID liveUuid, UUID shopUuid, String payload,
+      LocalDateTime occurredAt) {
+    return withPayload(LiveEventType.STARTED, eventId, liveUuid, shopUuid, payload, occurredAt);
+  }
+
+  public static LiveOutbox ended(UUID eventId, UUID liveUuid, UUID shopUuid, String payload,
+      LocalDateTime occurredAt) {
+    return withPayload(LiveEventType.ENDED, eventId, liveUuid, shopUuid, payload, occurredAt);
+  }
+
+  private static LiveOutbox withPayload(String eventType, UUID eventId, UUID liveUuid,
+      UUID shopUuid, String payload, LocalDateTime occurredAt) {
+    return new LiveOutbox(null, eventId, eventType, liveUuid, shopUuid, null, null, null,
+        Objects.requireNonNull(payload), occurredAt, LiveOutboxStatus.READY);
   }
 
   public void markPublished() {
@@ -47,9 +72,9 @@ public class LiveOutbox {
   }
 
   public static LiveOutbox restore(Long id, UUID eventId, String eventType, UUID liveUuid,
-      UUID shopUuid, String title, LocalDateTime scheduledStartAt, String reason,
+      UUID shopUuid, String title, LocalDateTime scheduledStartAt, String reason, String payload,
       LocalDateTime occurredAt, LiveOutboxStatus status) {
     return new LiveOutbox(id, eventId, eventType, liveUuid, shopUuid, title, scheduledStartAt,
-        reason, occurredAt, status);
+        reason, payload, occurredAt, status);
   }
 }

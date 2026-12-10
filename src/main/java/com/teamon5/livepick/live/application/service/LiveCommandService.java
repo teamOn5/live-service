@@ -16,6 +16,8 @@ public interface LiveCommandService {
   Live update(LiveUpdateCommand command, Long thumbnailMediaId,
       List<Long> hostProfileMediaIds);
 
+  void publishCreated(Live live, LiveCreateCommand command);
+
   void ready(UUID liveUuid);
 
   void start(UUID liveUuid);

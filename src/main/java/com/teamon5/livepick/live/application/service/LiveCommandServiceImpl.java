@@ -1,6 +1,12 @@
 package com.teamon5.livepick.live.application.service;
 
 import com.msa.common.core.error.BusinessException;
+import com.msa.common.event.EventEnvelope;
+import com.msa.common.event.EventJson;
+import com.msa.common.event.live.LiveCreatedEvent;
+import com.msa.common.event.live.LiveEndedEvent;
+import com.msa.common.event.live.LiveProduct;
+import com.msa.common.event.live.LiveStartedEvent;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand.Host;
 import com.teamon5.livepick.live.application.dto.LiveUpdateCommand;
@@ -56,6 +62,22 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     return live;
   }
 
+  // 생성 이벤트는 방송 저장과 같은 트랜잭션의 Outbox에 남겨서, 방송이 저장된 경우에만 발행되게 한다.
+  @Override
+  public void publishCreated(Live live, LiveCreateCommand command) {
+    EventEnvelope<LiveCreatedEvent> envelope = EventEnvelope.of(new LiveCreatedEvent(
+        live.getLiveUuid(), command.shopId(), command.userId(), command.title(),
+        command.description(), null, command.category().name(), command.scheduledStartAt(),
+        command.scheduledEndAt(), command.hashtags(),
+        command.products().stream()
+            .map(product -> new LiveProduct(product.productId(), product.productOptionId()))
+            .toList(),
+        command.couponIds()));
+    liveOutboxRepository.save(LiveOutbox.created(UUID.fromString(envelope.eventId()),
+        live.getLiveUuid(), command.shopId(), EventJson.toJson(envelope),
+        envelope.occurredAt().atZone(LIVE_ZONE).toLocalDateTime()));
+  }
+
   // 버전이 다르면 같은 방송을 먼저 수정한 요청이 있었던 것이므로 충돌로 응답한다.
   @Override
   public Live update(LiveUpdateCommand command, Long thumbnailMediaId,
@@ -83,7 +105,7 @@ public class LiveCommandServiceImpl implements LiveCommandService {
 
   @Override
   public void start(UUID liveUuid) {
-    changeStatus(liveUuid, live -> live.start(LocalDateTime.now(LIVE_ZONE)));
+    publishStarted(changeStatus(liveUuid, live -> live.start(LocalDateTime.now(LIVE_ZONE))));
   }
 
   @Override
@@ -98,14 +120,36 @@ public class LiveCommandServiceImpl implements LiveCommandService {
 
   @Override
   public void endByDisconnect(UUID liveUuid) {
-    changeStatus(liveUuid,
-        live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.DISCONNECTED, null));
+    publishEnded(changeStatus(liveUuid,
+        live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.DISCONNECTED, null)));
   }
 
   @Override
   public Live endBySeller(UUID liveUuid, UUID userId) {
-    return changeStatus(liveUuid,
-        live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.SELLER_ENDED, userId));
+    Live live = changeStatus(liveUuid,
+        found -> found.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.SELLER_ENDED, userId));
+    publishEnded(live);
+    return live;
+  }
+
+  // 시작·종료 이벤트는 상태 변경과 같은 트랜잭션의 Outbox에 남긴다. 읽기 모델은 이 값으로 갱신된다.
+  // 일시정지·재개는 공통 이벤트가 없어서 읽기 모델에 반영하지 않는다. 재생 주소는 RUNNING과 PAUSED 모두에서 유효하다.
+  private void publishStarted(Live live) {
+    EventEnvelope<LiveStartedEvent> envelope = EventEnvelope.of(new LiveStartedEvent(
+        live.getLiveUuid(), live.getShopId(), null, live.getTitle(), null, null,
+        live.getStartedAt(), live.getScheduledEndAt()));
+    liveOutboxRepository.save(LiveOutbox.started(UUID.fromString(envelope.eventId()),
+        live.getLiveUuid(), live.getShopId(), EventJson.toJson(envelope),
+        envelope.occurredAt().atZone(LIVE_ZONE).toLocalDateTime()));
+  }
+
+  private void publishEnded(Live live) {
+    EventEnvelope<LiveEndedEvent> envelope = EventEnvelope.of(new LiveEndedEvent(
+        live.getLiveUuid(), live.getShopId(), live.getStartedAt(), live.getEndedAt(),
+        live.getEndReason().name()));
+    liveOutboxRepository.save(LiveOutbox.ended(UUID.fromString(envelope.eventId()),
+        live.getLiveUuid(), live.getShopId(), EventJson.toJson(envelope),
+        envelope.occurredAt().atZone(LIVE_ZONE).toLocalDateTime()));
   }
 
   // 다른 쇼핑몰의 방송은 존재 여부를 드러내지 않도록 없는 방송과 같이 404로 응답한다.

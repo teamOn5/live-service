@@ -53,8 +53,7 @@ public class LiveCreateFacade {
     liveProductService.register(live.getLiveUuid(), command.products(), live.getCreatedAt());
     liveCouponService.register(live.getLiveUuid(), command.couponIds(), live.getCreatedAt());
     liveStreamService.create(live.getLiveUuid());
-    // common-event 배포 전이라 LiveCreated 이벤트 발행은 보류한다.
-    // liveEventPublisher.publishLiveCreated(live.getLiveUuid());
+    liveCommandService.publishCreated(live, command);
     return LiveCreateResult.from(live);
   }
 

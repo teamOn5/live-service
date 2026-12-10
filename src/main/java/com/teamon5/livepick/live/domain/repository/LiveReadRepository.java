@@ -16,6 +16,8 @@ public interface LiveReadRepository {
 
   Optional<LiveReadModel> findById(UUID liveUuid);
 
+  void save(LiveReadModel live);
+
   PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
       LiveCategory category, String keyword, SellerLiveSort sort, int page, int size);
 
