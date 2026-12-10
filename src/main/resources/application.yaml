@@ -44,6 +44,14 @@ spring:
     representation:
       uuid: standard
 
+  cloud:
+    openfeign:
+      client:
+        config:
+          coupon-service:
+            connect-timeout: 1000
+            read-timeout: 2000
+
 live:
   stream:
     ingest-url: ${LIVE_STREAM_INGEST_URL:rtmps://ingest.livepick/live}
