@@ -1,6 +1,5 @@
 package com.teamon5.livepick.livestream.presentation.controller.docs;
 
-import com.msa.common.web.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -45,7 +44,7 @@ public interface InternalLiveStreamControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
           description = "종료·취소된 라이브")
   })
-  ResponseEntity<ApiResponse<Void>> keepPublish(
+  ResponseEntity<Void> keepPublish(
       @Parameter(description = "내부 공유 토큰") String token,
       @Parameter(description = "송출 키") String streamKey);
 
@@ -61,7 +60,7 @@ public interface InternalLiveStreamControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
           description = "송출 키가 없음")
   })
-  ResponseEntity<ApiResponse<Void>> endPublish(
+  ResponseEntity<Void> endPublish(
       @Parameter(description = "내부 공유 토큰") String token,
       @Parameter(description = "송출 키") String streamKey);
 
@@ -77,7 +76,7 @@ public interface InternalLiveStreamControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
           description = "쇼핑몰 관리자가 아님, 잘못된 경로, 없는 라이브")
   })
-  ResponseEntity<ApiResponse<Void>> authorizePreview(
+  ResponseEntity<Void> authorizePreview(
       @Parameter(description = "Nginx가 넘긴 원래 요청 경로") String originalUri,
       @Parameter(description = "요청한 사용자 ID") UUID userId);
 }

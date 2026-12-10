@@ -1,7 +1,5 @@
 package com.teamon5.livepick.livestream.presentation.controller;
 
-import com.msa.common.web.response.ApiResponse;
-import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import com.teamon5.livepick.livestream.presentation.controller.docs.InternalLiveStreamControllerDocs;
 import java.net.URI;
@@ -40,18 +38,18 @@ public class InternalLiveStreamController implements InternalLiveStreamControlle
   @Override
   @PostMapping(value = "/stream-callbacks", params = "call=update_publish",
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-  public ResponseEntity<ApiResponse<Void>> keepPublish(
+  public ResponseEntity<Void> keepPublish(
       @RequestParam(value = "token", required = false) String token,
       @RequestParam("name") String streamKey) {
     liveStreamService.keepPublish(token, streamKey);
-    return ApiResponses.ok();
+    return ResponseEntity.ok().build();
   }
 
   // nginx-rtmp의 on_update는 릴레이 재생 쪽에서 call=update_play로도 30초마다 온다.
   // 이 응답이 실패하면 nginx가 송출을 끊으므로 같은 방식으로 송출 유지 처리한다.
   @PostMapping(value = "/stream-callbacks", params = "call=update_play",
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-  public ResponseEntity<ApiResponse<Void>> keepRelayPlaying(
+  public ResponseEntity<Void> keepRelayPlaying(
       @RequestParam(value = "token", required = false) String token,
       @RequestParam("name") String streamKey) {
     return keepPublish(token, streamKey);
@@ -60,19 +58,19 @@ public class InternalLiveStreamController implements InternalLiveStreamControlle
   @Override
   @PostMapping(value = "/stream-callbacks", params = "call=publish_done",
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-  public ResponseEntity<ApiResponse<Void>> endPublish(
+  public ResponseEntity<Void> endPublish(
       @RequestParam(value = "token", required = false) String token,
       @RequestParam("name") String streamKey) {
     liveStreamService.endPublish(token, streamKey);
-    return ApiResponses.ok();
+    return ResponseEntity.ok().build();
   }
 
   @Override
   @GetMapping("/lives/preview-auth")
-  public ResponseEntity<ApiResponse<Void>> authorizePreview(
+  public ResponseEntity<Void> authorizePreview(
       @RequestHeader(value = "X-Original-URI", required = false) String originalUri,
       @RequestHeader(value = "X-User-Id", required = false) UUID userId) {
     liveStreamService.authorizePreview(originalUri, userId);
-    return ApiResponses.ok();
+    return ResponseEntity.ok().build();
   }
 }

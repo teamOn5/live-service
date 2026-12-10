@@ -1,6 +1,5 @@
 package com.teamon5.livepick.livecoupon.infrastructure.client;
 
-import com.msa.common.web.response.ApiResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,5 +9,5 @@ import org.springframework.web.bind.annotation.RequestBody;
 public interface CouponFeignClient {
 
   @PostMapping("/internal/v1/shop-coupons/{shopCouponId}/claims")
-  ResponseEntity<ApiResponse<Void>> issue(@RequestBody CouponIssueRequest request);
+  ResponseEntity<Void> issue(@RequestBody CouponIssueRequest request);
 }

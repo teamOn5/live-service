@@ -1,6 +1,5 @@
 package com.teamon5.livepick.livereservation.presentation.controller.docs;
 
-import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livereservation.presentation.dto.InternalLiveReservedUsersResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -19,6 +18,6 @@ public interface InternalLiveReservationControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
           description = "조회 성공")
   })
-  ResponseEntity<ApiResponse<InternalLiveReservedUsersResponse>> getReservedUsers(
+  ResponseEntity<InternalLiveReservedUsersResponse> getReservedUsers(
       @Parameter(description = "라이브 ID") UUID liveId);
 }

@@ -28,8 +28,8 @@ class InternalLiveReservationControllerTest {
 
     mockMvc.perform(get("/internal/v1/lives/{liveId}/reservations", LIVE_ID))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.liveId").value(LIVE_ID.toString()))
-        .andExpect(jsonPath("$.data.userIds[0]").value(USER_ID.toString()));
+        .andExpect(jsonPath("$.liveId").value(LIVE_ID.toString()))
+        .andExpect(jsonPath("$.userIds[0]").value(USER_ID.toString()));
   }
 
   @Test
@@ -38,6 +38,6 @@ class InternalLiveReservationControllerTest {
 
     mockMvc.perform(get("/internal/v1/lives/{liveId}/reservations", LIVE_ID))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.userIds").isEmpty());
+        .andExpect(jsonPath("$.userIds").isEmpty());
   }
 }

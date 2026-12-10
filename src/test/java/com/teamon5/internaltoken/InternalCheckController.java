@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 class InternalCheckController {
 
   @PostMapping("/internal-check/ping")
-  ResponseEntity<ApiResponse<InternalPingResponse>> ping(@RequestBody InternalPingRequest request) {
-    return ApiResponses.ok(new InternalPingResponse(request.message()));
+  ResponseEntity<InternalPingResponse> ping(@RequestBody InternalPingRequest request) {
+    return ResponseEntity.ok(new InternalPingResponse(request.message()));
   }
 }

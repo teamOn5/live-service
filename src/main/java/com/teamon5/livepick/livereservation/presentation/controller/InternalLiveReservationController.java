@@ -1,7 +1,5 @@
 package com.teamon5.livepick.livereservation.presentation.controller;
 
-import com.msa.common.web.response.ApiResponse;
-import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import com.teamon5.livepick.livereservation.presentation.controller.docs.InternalLiveReservationControllerDocs;
 import com.teamon5.livepick.livereservation.presentation.dto.InternalLiveReservedUsersResponse;
@@ -22,9 +20,9 @@ public class InternalLiveReservationController implements InternalLiveReservatio
 
   @Override
   @GetMapping
-  public ResponseEntity<ApiResponse<InternalLiveReservedUsersResponse>> getReservedUsers(
+  public ResponseEntity<InternalLiveReservedUsersResponse> getReservedUsers(
       @PathVariable UUID liveId) {
-    return ApiResponses.ok(new InternalLiveReservedUsersResponse(liveId,
+    return ResponseEntity.ok(new InternalLiveReservedUsersResponse(liveId,
         liveReservationQueryService.findReservedUserIds(liveId)));
   }
 }

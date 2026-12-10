@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.type.ShopRole;
-import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.live.application.client.ShopAuthorizationClient;
 import feign.FeignException;
 import feign.Request;
@@ -31,7 +30,7 @@ class ShopAuthorizationClientImplTest {
   @Test
   void 응답의_쇼핑몰_역할을_반환한다() {
     when(feignClient.getPermission(SHOP_ID, USER_ID))
-        .thenReturn(ResponseEntity.ok(ApiResponse.ok(new ShopPermissionResponse(ShopRole.OWNER))));
+        .thenReturn(ResponseEntity.ok(new ShopPermissionResponse(ShopRole.OWNER)));
 
     assertThat(client.findShopRole(SHOP_ID, USER_ID)).contains(ShopRole.OWNER);
   }

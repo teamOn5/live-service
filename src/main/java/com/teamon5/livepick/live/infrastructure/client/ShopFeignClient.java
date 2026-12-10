@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface ShopFeignClient {
 
   @GetMapping("/api/v1/internal/shops/{shopUuid}/admins/{shopAdminId}/permissions")
-  ResponseEntity<ApiResponse<ShopPermissionResponse>> getPermission(
+  ResponseEntity<ShopPermissionResponse> getPermission(
       @PathVariable("shopUuid") UUID shopUuid,
       @PathVariable("shopAdminId") UUID shopAdminId);
 }

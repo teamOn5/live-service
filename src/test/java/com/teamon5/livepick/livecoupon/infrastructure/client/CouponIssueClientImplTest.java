@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
-import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.livecoupon.application.client.CouponIssueClient;
 import com.teamon5.livepick.livecoupon.domain.enums.ClaimStatus;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
@@ -73,7 +72,7 @@ class CouponIssueClientImplTest {
 
   @Test
   void 같은_요청을_다시_받으면_200으로_이미_발급됨을_돌려준다() {
-    when(feignClient.issue(any())).thenReturn(ResponseEntity.ok(ApiResponse.<Void>ok()));
+    when(feignClient.issue(any())).thenReturn(ResponseEntity.ok().build());
 
     assertThat(issue()).isEqualTo(ClaimStatus.ALREADY_ISSUED);
   }

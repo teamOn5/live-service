@@ -38,11 +38,11 @@ class InternalTokenCommunicationTest {
 
   @Test
   void 서명한_Feign_호출은_ENFORCE_수신_측을_통과하고_DTO를_주고받는다() {
-    ResponseEntity<ApiResponse<InternalPingResponse>> response =
+    ResponseEntity<InternalPingResponse> response =
         pingClient.ping(new InternalPingRequest("hello"));
 
     assertThat(response.getStatusCode().value()).isEqualTo(200);
-    assertThat(response.getBody().data()).isEqualTo(new InternalPingResponse("hello"));
+    assertThat(response.getBody()).isEqualTo(new InternalPingResponse("hello"));
   }
 
   @Test
@@ -66,6 +66,6 @@ class InternalTokenCommunicationTest {
   interface PingClient {
 
     @PostMapping(PATH)
-    ResponseEntity<ApiResponse<InternalPingResponse>> ping(@RequestBody InternalPingRequest request);
+    ResponseEntity<InternalPingResponse> ping(@RequestBody InternalPingRequest request);
   }
 }
