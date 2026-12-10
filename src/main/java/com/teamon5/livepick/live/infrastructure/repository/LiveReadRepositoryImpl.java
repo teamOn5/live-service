@@ -29,6 +29,11 @@ public class LiveReadRepositoryImpl implements LiveReadRepository {
   }
 
   @Override
+  public void save(LiveReadModel live) {
+    liveReadQueryRepository.save(LiveReadDocumentMapper.toDocument(live));
+  }
+
+  @Override
   public PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
       LiveCategory category, String keyword, SellerLiveSort sort, int page, int size) {
     return liveReadQueryRepository.findSellerLives(shopId, statuses, category, keyword, sort,

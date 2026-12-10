@@ -47,6 +47,16 @@ public class InternalLiveStreamController implements InternalLiveStreamControlle
     return ApiResponses.ok();
   }
 
+  // nginx-rtmp의 on_update는 릴레이 재생 쪽에서 call=update_play로도 30초마다 온다.
+  // 이 응답이 실패하면 nginx가 송출을 끊으므로 같은 방식으로 송출 유지 처리한다.
+  @PostMapping(value = "/stream-callbacks", params = "call=update_play",
+      consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+  public ResponseEntity<ApiResponse<Void>> keepRelayPlaying(
+      @RequestParam(value = "token", required = false) String token,
+      @RequestParam("name") String streamKey) {
+    return keepPublish(token, streamKey);
+  }
+
   @Override
   @PostMapping(value = "/stream-callbacks", params = "call=publish_done",
       consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)

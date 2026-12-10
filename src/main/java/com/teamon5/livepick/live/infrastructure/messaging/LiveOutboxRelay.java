@@ -43,25 +43,28 @@ public class LiveOutboxRelay {
   }
 
   private boolean send(LiveOutbox outbox) {
-    EventEnvelope<LiveCanceledEvent> envelope = toEnvelope(outbox);
+    String key = outbox.getLiveUuid().toString();
+    String message = outbox.getPayload() != null ? outbox.getPayload() : toCanceledMessage(outbox);
     try {
-      kafkaTemplate.send(EventTopics.LIVE_EVENTS, envelope.kafkaKey(), EventJson.toJson(envelope))
+      kafkaTemplate.send(EventTopics.LIVE_EVENTS, key, message)
           .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
       return true;
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       return false;
     } catch (ExecutionException | TimeoutException e) {
-      log.warn("라이브 취소 이벤트 발행 실패, 다음 주기에 재시도합니다. eventId={}", outbox.getEventId(), e);
+      log.warn("라이브 이벤트 발행 실패, 다음 주기에 재시도합니다. eventId={}", outbox.getEventId(), e);
       return false;
     }
   }
 
-  private EventEnvelope<LiveCanceledEvent> toEnvelope(LiveOutbox outbox) {
-    return new EventEnvelope<>(outbox.getEventId().toString(), LiveEventType.CANCELED,
+  private String toCanceledMessage(LiveOutbox outbox) {
+    EventEnvelope<LiveCanceledEvent> envelope = new EventEnvelope<>(
+        outbox.getEventId().toString(), LiveEventType.CANCELED,
         AggregateType.LIVE, outbox.getLiveUuid().toString(),
         outbox.getOccurredAt().atZone(LIVE_ZONE).toInstant(),
         new LiveCanceledEvent(outbox.getLiveUuid(), outbox.getShopUuid(), outbox.getTitle(),
             outbox.getScheduledStartAt(), outbox.getReason()));
+    return EventJson.toJson(envelope);
   }
 }

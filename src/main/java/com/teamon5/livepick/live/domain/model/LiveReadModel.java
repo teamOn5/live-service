@@ -48,6 +48,23 @@ public record LiveReadModel(
     Instant createdAt,
     Instant updatedAt) {
 
+  public LiveReadModel started(Instant startedAt, String eventId, Instant occurredAt) {
+    return new LiveReadModel(liveUuid, LiveStatus.RUNNING, endReason, cancelReason, title,
+        description, thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt,
+        autoCancelAt, startedAt, endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon,
+        chatEnabled, chatChannel, playbackUrl, notice, replay, stats, viewerCount,
+        reservationCount, deleted, version, eventId, createdAt, occurredAt);
+  }
+
+  public LiveReadModel ended(LiveEndReason reason, Instant endedAt, String eventId,
+      Instant occurredAt) {
+    return new LiveReadModel(liveUuid, LiveStatus.TERMINATED, reason, cancelReason, title,
+        description, thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt,
+        autoCancelAt, startedAt, endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon,
+        chatEnabled, chatChannel, playbackUrl, notice, replay, stats, viewerCount,
+        reservationCount, deleted, version, eventId, createdAt, occurredAt);
+  }
+
   public boolean onAir() {
     return status == LiveStatus.RUNNING || status == LiveStatus.PAUSED;
   }
