@@ -126,6 +126,15 @@ X-Account-Id: {{userId}}
   "title": "겨울 니트 마감 특가"
 }
 
+### 판매자 라이브 상세 조회
+GET {{host}}/api/v1/seller/shops/{{shopId}}/lives/{{liveId}}
+
+### 404 - 라이브 없음 또는 다른 쇼핑몰의 라이브
+GET {{host}}/api/v1/seller/shops/{{shopId}}/lives/00000000-0000-4000-8000-00000000dead
+
+### 400 - liveId 형식 오류
+GET {{host}}/api/v1/seller/shops/{{shopId}}/lives/not-a-uuid
+
 ### 판매자 라이브 목록 - 전체
 GET {{host}}/api/v1/seller/shops/{{shopId}}/lives
 

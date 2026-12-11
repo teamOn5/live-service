@@ -17,6 +17,7 @@ import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.live.application.dto.LiveCancelResult;
 import com.teamon5.livepick.live.application.dto.LiveCreateCommand;
 import com.teamon5.livepick.live.application.dto.LiveCreateResult;
+import com.teamon5.livepick.live.application.dto.SellerLiveDetailResult;
 import com.teamon5.livepick.live.application.dto.SellerLiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.SellerLiveStatusCountCondition;
 import com.teamon5.livepick.live.application.facade.LiveCancelFacade;
@@ -174,6 +175,29 @@ class SellerLiveControllerTest {
     assertThat(captor.getValue()).isEqualTo(new SellerLiveSearchCondition(SHOP_ID,
         List.of(LiveStatus.RUNNING, LiveStatus.PAUSED), LiveCategory.FASHION, "니트",
         SellerLiveSort.SCHEDULED, 0, 10));
+  }
+
+  @Test
+  void 라이브_상세를_조회하면_200과_미리보기_주소를_응답한다() throws Exception {
+    UUID liveId = UUID.randomUUID();
+    String previewUrl = "https://playback.livepick/preview/hls/" + liveId + ".m3u8";
+    when(service.getDetail(SHOP_ID, liveId))
+        .thenReturn(new SellerLiveDetailResult(runningLive(), previewUrl));
+
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives/{liveId}", SHOP_ID, liveId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.title").value("겨울 니트"))
+        .andExpect(jsonPath("$.data.viewerCount").value(0))
+        .andExpect(jsonPath("$.data.reservationCount").value(0))
+        .andExpect(jsonPath("$.data.products[0].productName").value("코튼 자켓"))
+        .andExpect(jsonPath("$.data.previewPlaybackUrl").value(previewUrl));
+  }
+
+  @Test
+  void 라이브_상세_조회에서_liveId가_UUID_형식이_아니면_400() throws Exception {
+    mockMvc.perform(get("/api/v1/seller/shops/{shopId}/lives/{liveId}", SHOP_ID, "not-a-uuid"))
+        .andExpect(status().isBadRequest());
+    verifyNoInteractions(service);
   }
 
   @Test
