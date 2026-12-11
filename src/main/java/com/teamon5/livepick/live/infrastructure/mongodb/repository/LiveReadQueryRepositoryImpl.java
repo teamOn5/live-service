@@ -1,6 +1,7 @@
 package com.teamon5.livepick.live.infrastructure.mongodb.repository;
 
 import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
@@ -29,6 +30,15 @@ import org.springframework.data.mongodb.core.query.Query;
 class LiveReadQueryRepositoryImpl implements LiveReadQueryRepositoryCustom {
 
   private final MongoTemplate mongoTemplate;
+
+  // 보강 필드가 없던 기존 문서는 완료된 것으로 보므로 PENDING만 고른다. 오래 기다린 순서로 가져온다.
+  @Override
+  public List<LiveReadDocument> findPendingEnrichment(int limit) {
+    Query query = new Query(Criteria.where("enrichmentStatus").is(EnrichmentStatus.PENDING))
+        .with(Sort.by(Direction.ASC, "updatedAt", "liveUuid"))
+        .limit(limit);
+    return mongoTemplate.find(query, LiveReadDocument.class);
+  }
 
   @Override
   public PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,

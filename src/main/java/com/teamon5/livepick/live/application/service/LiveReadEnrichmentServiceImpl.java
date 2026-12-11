@@ -1,18 +1,24 @@
 package com.teamon5.livepick.live.application.service;
 
 import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.live.application.client.ProductInfoClient;
 import com.teamon5.livepick.live.application.client.ShopCouponClient;
 import com.teamon5.livepick.live.application.client.ShopInfoClient;
+import com.teamon5.livepick.live.application.dto.ProductInfo;
 import com.teamon5.livepick.live.application.dto.ShopCouponInfo;
 import com.teamon5.livepick.live.application.dto.ShopInfo;
 import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Coupon;
+import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
+import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -20,19 +26,26 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
 
   // 일시 장애로 실패한 횟수가 이 값에 닿으면 더 재시도하지 않고 FAILED로 둔다.
   private static final int MAX_ATTEMPTS = 5;
+  private static final String ON_SALE = "ON_SALE";
 
   private final ShopInfoClient shopInfoClient;
+  private final ProductInfoClient productInfoClient;
   private final ShopCouponClient shopCouponClient;
+  private final LiveReadRepository liveReadRepository;
 
   public LiveReadEnrichmentServiceImpl(ShopInfoClient shopInfoClient,
-      ShopCouponClient shopCouponClient) {
+      ProductInfoClient productInfoClient, ShopCouponClient shopCouponClient,
+      LiveReadRepository liveReadRepository) {
     this.shopInfoClient = shopInfoClient;
+    this.productInfoClient = productInfoClient;
     this.shopCouponClient = shopCouponClient;
+    this.liveReadRepository = liveReadRepository;
   }
 
   // 쇼핑몰이 없으면 재시도해도 소용없으므로 바로 FAILED로 둔다.
-  // 쿠폰은 라이브 전용이고 기간이 지나지 않은 것만 남긴다. 없는 쿠폰도 뺀다.
-  // 쿠폰 ID는 PENDING 동안에도 읽기 모델에 남아 있으므로, 재시도할 때 같은 목록으로 다시 조회한다.
+  // 상품은 같은 쇼핑몰 소속이고, 판매 중이고, 이벤트의 옵션과 같은 것만 남긴다.
+  // 쿠폰은 라이브 전용이고 기간이 지나지 않은 것만 남긴다. 없는 상품·쿠폰은 뺀다.
+  // 상품·쿠폰 ID는 PENDING 동안에도 읽기 모델에 남아 있으므로, 재시도할 때 같은 목록으로 다시 조회한다.
   @Override
   public LiveReadModel enrich(LiveReadModel live) {
     int attempts = live.enrichmentAttempts() + 1;
@@ -42,14 +55,32 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
         return live.withEnrichment(live.shop(), live.products(), live.coupons(),
             EnrichmentStatus.FAILED, attempts);
       }
+      List<Product> products = resolveProducts(live.products(), live.shop().shopUuid());
       List<Coupon> coupons = resolveCoupons(live.coupons(), Instant.now());
-      return live.withEnrichment(toShop(shop.get()), live.products(), coupons,
-          EnrichmentStatus.COMPLETED, attempts);
+      return live.withEnrichment(toShop(shop.get()), products, coupons, EnrichmentStatus.COMPLETED,
+          attempts);
     } catch (BusinessException e) {
       EnrichmentStatus status =
           attempts >= MAX_ATTEMPTS ? EnrichmentStatus.FAILED : EnrichmentStatus.PENDING;
       return live.withEnrichment(live.shop(), live.products(), live.coupons(), status, attempts);
     }
+  }
+
+  @Override
+  public void retryPending(int limit) {
+    liveReadRepository.findPendingEnrichment(limit)
+        .forEach(live -> liveReadRepository.save(enrich(live)));
+  }
+
+  private List<Product> resolveProducts(List<Product> placeholders, UUID shopUuid) {
+    List<Product> products = new ArrayList<>();
+    for (Product placeholder : placeholders) {
+      productInfoClient.findProduct(placeholder.productUuid())
+          .filter(info -> isSellable(info, shopUuid, placeholder))
+          .map(info -> toProduct(info, placeholder.displayOrder()))
+          .ifPresent(products::add);
+    }
+    return products;
   }
 
   private List<Coupon> resolveCoupons(List<Coupon> placeholders, Instant now) {
@@ -63,6 +94,12 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
     return coupons;
   }
 
+  private static boolean isSellable(ProductInfo info, UUID shopUuid, Product placeholder) {
+    return Objects.equals(shopUuid, info.shopUuid())
+        && ON_SALE.equals(info.saleStatus())
+        && Objects.equals(placeholder.productOptionUuid(), info.productOptionUuid());
+  }
+
   private static boolean isUsable(ShopCouponInfo info, Instant now) {
     boolean notExpired = info.validUntil() == null || info.validUntil().isAfter(now);
     return info.liveCoupon() && notExpired;
@@ -70,6 +107,12 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
 
   private static Shop toShop(ShopInfo info) {
     return new Shop(info.shopUuid(), info.shopName(), null, info.shopStatus());
+  }
+
+  // 상품 API에는 정가와 할인율이 없고 최저·최고가만 있다. 가격은 최저가로, 할인율은 0으로 둔다.
+  private static Product toProduct(ProductInfo info, int displayOrder) {
+    return new Product(info.productUuid(), info.productOptionUuid(), info.productName(),
+        info.optionName(), info.imageUrl(), info.minPrice(), 0, info.minPrice(), displayOrder);
   }
 
   private static Coupon toCoupon(ShopCouponInfo info) {
