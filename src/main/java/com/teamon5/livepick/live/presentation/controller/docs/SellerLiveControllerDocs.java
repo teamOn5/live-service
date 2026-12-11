@@ -6,6 +6,7 @@ import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCancelResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveDetailResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
@@ -96,6 +97,22 @@ public interface SellerLiveControllerDocs {
   ResponseEntity<ApiResponse<PageResult<SellerLiveItemResponse>>> getLives(
       @Parameter(description = "쇼핑몰 ID") UUID shopId,
       @ParameterObject SellerLiveSearchRequest request);
+
+  @Operation(summary = "판매자 라이브 상세 조회",
+      description = "수정 화면과 방송 관리 화면에 쓰는 라이브 상세를 조회한다. 취소된 라이브도 전체 정보를 "
+          + "응답한다. 미리보기 주소(previewPlaybackUrl)는 방송 대기 중이면 항상, 방송 중·종료 후에는 "
+          + "송출이 연결된 때만 응답한다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "조회 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "liveId 형식 오류"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "라이브가 없거나 이 쇼핑몰의 라이브가 아님")
+  })
+  ResponseEntity<ApiResponse<SellerLiveDetailResponse>> getLive(
+      @Parameter(description = "쇼핑몰 ID") UUID shopId,
+      @Parameter(description = "라이브 ID") UUID liveId);
 
   @Operation(summary = "판매자 라이브 상태별 개수 조회",
       description = "상태 탭에 표시할 개수를 조회한다. 카테고리·검색어는 적용하고 상태는 구분해서 센다.")

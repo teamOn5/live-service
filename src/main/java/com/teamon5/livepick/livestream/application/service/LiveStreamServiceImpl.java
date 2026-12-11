@@ -61,7 +61,13 @@ public class LiveStreamServiceImpl implements LiveStreamService {
     boolean canStart = live.status().isWaiting() && blockedReason == null;
     return new LivePreflightResult(live.liveId(), live.status(), live.scheduledStartAt(),
         stream.getStreamKey(), stream.getIngestUrl(), connected, canStart, blockedReason,
-        previewPlaybackUrlFor(live, connected));
+        previewPlaybackUrlFor(live.status(), live.liveId(), connected));
+  }
+
+  @Override
+  public String previewPlaybackUrl(UUID liveUuid, LiveStatus status) {
+    boolean connected = !status.isWaiting() && ingestConnectionRepository.isConnected(liveUuid);
+    return previewPlaybackUrlFor(status, liveUuid, connected);
   }
 
   // 재생 주소에 송출 키가 드러나지 않도록, 키로 들어온 송출을 방송 ID 이름으로 중계시킨다.
@@ -224,9 +230,9 @@ public class LiveStreamServiceImpl implements LiveStreamService {
 
   // 방송 시작 전에는 판매자가 OBS를 켜기 전에도 미리보기 화면을 띄워 두고 기다릴 수 있게 항상 준다.
   // 방송 시작 뒤에는 송출이 연결됐을 때만 준다. 시작 가능 여부와는 따로 판단한다.
-  private String previewPlaybackUrlFor(ShopLiveResult live, boolean connected) {
-    if (live.status().isWaiting() || connected) {
-      return previewPlaybackUrl(live.liveId());
+  private String previewPlaybackUrlFor(LiveStatus status, UUID liveUuid, boolean connected) {
+    if (status.isWaiting() || connected) {
+      return previewPlaybackUrl(liveUuid);
     }
     return null;
   }

@@ -13,6 +13,7 @@ import com.teamon5.livepick.live.presentation.controller.docs.SellerLiveControll
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCancelResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveCreateResponse;
+import com.teamon5.livepick.live.presentation.dto.SellerLiveDetailResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveItemResponse;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveSearchRequest;
 import com.teamon5.livepick.live.presentation.dto.SellerLiveStatusCountRequest;
@@ -80,6 +81,15 @@ public class SellerLiveController implements SellerLiveControllerDocs {
       @Valid @ModelAttribute SellerLiveSearchRequest request) {
     return ApiResponses.ok(sellerLiveQueryService.search(request.toCondition(shopId))
         .map(SellerLiveItemResponse::from));
+  }
+
+  @Override
+  @GetMapping("/{liveId}")
+  public ResponseEntity<ApiResponse<SellerLiveDetailResponse>> getLive(
+      @PathVariable UUID shopId,
+      @PathVariable UUID liveId) {
+    return ApiResponses.ok(SellerLiveDetailResponse.from(
+        sellerLiveQueryService.getDetail(shopId, liveId)));
   }
 
   @Override
