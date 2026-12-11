@@ -34,6 +34,13 @@ public class LiveReadRepositoryImpl implements LiveReadRepository {
   }
 
   @Override
+  public List<LiveReadModel> findPendingEnrichment(int limit) {
+    return liveReadQueryRepository.findPendingEnrichment(limit).stream()
+        .map(LiveReadDocumentMapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
       LiveCategory category, String keyword, SellerLiveSort sort, int page, int size) {
     return liveReadQueryRepository.findSellerLives(shopId, statuses, category, keyword, sort,

@@ -6,12 +6,15 @@ import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
+import com.teamon5.livepick.live.infrastructure.mongodb.document.LiveReadDocument;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 public interface LiveReadQueryRepositoryCustom {
+
+  List<LiveReadDocument> findPendingEnrichment(int limit);
 
   PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
       LiveCategory category, String keyword, SellerLiveSort sort, int page, int size);

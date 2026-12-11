@@ -18,6 +18,8 @@ public interface LiveReadRepository {
 
   void save(LiveReadModel live);
 
+  List<LiveReadModel> findPendingEnrichment(int limit);
+
   PageResult<LiveReadModel> findSellerLives(UUID shopId, List<LiveStatus> statuses,
       LiveCategory category, String keyword, SellerLiveSort sort, int page, int size);
 
