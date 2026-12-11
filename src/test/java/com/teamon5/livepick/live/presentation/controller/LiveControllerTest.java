@@ -32,7 +32,6 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Replay;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
-import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import com.teamon5.livepick.livereplay.domain.enums.ReplayStatus;
 import java.time.Instant;
 import java.util.List;
@@ -156,7 +155,6 @@ class LiveControllerTest {
         .andExpect(jsonPath("$.data.products.length()").value(3))
         .andExpect(jsonPath("$.data.products[0].productName").value("코튼 자켓"))
         .andExpect(jsonPath("$.data.products[0].displayOrder").value(1))
-        .andExpect(jsonPath("$.data.products[2].stockStatus").value("SOLD_OUT"))
         .andExpect(jsonPath("$.data.coupons[1].maxDiscountAmount").value(10000))
         .andExpect(jsonPath("$.data.notice.content").value("전원 무료배송"))
         .andExpect(jsonPath("$.data.playbackUrl").value("https://play/live.m3u8"))
@@ -216,11 +214,11 @@ class LiveControllerTest {
     UUID jacket = UUID.randomUUID();
     List<Product> products = List.of(
         new Product(UUID.randomUUID(), UUID.randomUUID(), "니트 가디건", "M",
-            "https://cdn/cardigan.png", 39000L, 0, 39000L, StockStatus.IN_STOCK, 2),
+            "https://cdn/cardigan.png", 39000L, 0, 39000L, 2),
         new Product(jacket, UUID.randomUUID(), "코튼 자켓", "L", "https://cdn/jacket.png",
-            59000L, 0, 59000L, StockStatus.IN_STOCK, 1),
+            59000L, 0, 59000L, 1),
         new Product(jacket, UUID.randomUUID(), "코튼 자켓", "XL", "https://cdn/jacket.png",
-            59000L, 0, 59000L, StockStatus.SOLD_OUT, 3));
+            59000L, 0, 59000L, 3));
     List<Coupon> coupons = List.of(
         new Coupon(UUID.randomUUID(), "정액", DiscountType.AMOUNT, 3000L, null, 0L, null, 0, true,
             NOW),

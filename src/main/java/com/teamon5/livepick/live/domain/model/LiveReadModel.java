@@ -1,12 +1,12 @@
 package com.teamon5.livepick.live.domain.model;
 
 import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
+import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.ShopStatus;
 import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
-import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import com.teamon5.livepick.livereplay.domain.enums.ReplayStatus;
 import java.time.Instant;
 import java.util.List;
@@ -46,14 +46,34 @@ public record LiveReadModel(
     long version,
     String lastEventId,
     Instant createdAt,
-    Instant updatedAt) {
+    Instant updatedAt,
+    EnrichmentStatus enrichmentStatus,
+    int enrichmentAttempts) {
+
+  // 보강 상태가 없던 기존 읽기 모델은 이미 채워진 것으로 본다.
+  public LiveReadModel(UUID liveUuid, LiveStatus status, LiveEndReason endReason,
+      LiveCancelReason cancelReason, String title, String description, MediaImage thumbnail,
+      LiveCategory category, List<String> hashtags, Instant scheduledStartAt,
+      Instant scheduledEndAt, Instant autoCancelAt, Instant startedAt, Instant endedAt,
+      Instant canceledAt, Shop shop, List<Host> hosts, List<Product> products,
+      List<Coupon> coupons, boolean hasCoupon, boolean chatEnabled, String chatChannel,
+      String playbackUrl, Notice notice, Replay replay, Stats stats, long viewerCount,
+      long reservationCount, boolean deleted, long version, String lastEventId,
+      Instant createdAt, Instant updatedAt) {
+    this(liveUuid, status, endReason, cancelReason, title, description, thumbnail, category,
+        hashtags, scheduledStartAt, scheduledEndAt, autoCancelAt, startedAt, endedAt, canceledAt,
+        shop, hosts, products, coupons, hasCoupon, chatEnabled, chatChannel, playbackUrl, notice,
+        replay, stats, viewerCount, reservationCount, deleted, version, lastEventId, createdAt,
+        updatedAt, EnrichmentStatus.COMPLETED, 0);
+  }
 
   public LiveReadModel started(Instant startedAt, String eventId, Instant occurredAt) {
     return new LiveReadModel(liveUuid, LiveStatus.RUNNING, endReason, cancelReason, title,
         description, thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt,
         autoCancelAt, startedAt, endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon,
         chatEnabled, chatChannel, playbackUrl, notice, replay, stats, viewerCount,
-        reservationCount, deleted, version, eventId, createdAt, occurredAt);
+        reservationCount, deleted, version, eventId, createdAt, occurredAt, enrichmentStatus,
+        enrichmentAttempts);
   }
 
   public LiveReadModel ended(LiveEndReason reason, Instant endedAt, String eventId,
@@ -62,7 +82,19 @@ public record LiveReadModel(
         description, thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt,
         autoCancelAt, startedAt, endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon,
         chatEnabled, chatChannel, playbackUrl, notice, replay, stats, viewerCount,
-        reservationCount, deleted, version, eventId, createdAt, occurredAt);
+        reservationCount, deleted, version, eventId, createdAt, occurredAt, enrichmentStatus,
+        enrichmentAttempts);
+  }
+
+  // 쇼핑몰·쿠폰 상세를 채운 결과를 반영한다. 쿠폰이 하나도 남지 않으면 쿠폰 없음으로 본다.
+  public LiveReadModel withEnrichment(Shop enrichedShop, List<Product> enrichedProducts,
+      List<Coupon> enrichedCoupons, EnrichmentStatus enrichment, int attempts) {
+    return new LiveReadModel(liveUuid, status, endReason, cancelReason, title, description,
+        thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt, autoCancelAt, startedAt,
+        endedAt, canceledAt, enrichedShop, hosts, enrichedProducts, enrichedCoupons,
+        !enrichedCoupons.isEmpty(), chatEnabled, chatChannel, playbackUrl, notice, replay, stats,
+        viewerCount, reservationCount, deleted, version, lastEventId, createdAt, updatedAt,
+        enrichment, attempts);
   }
 
   public boolean onAir() {
@@ -96,7 +128,6 @@ public record LiveReadModel(
       long price,
       int discountRate,
       long salePrice,
-      StockStatus stockStatus,
       int displayOrder) {}
 
   public record Coupon(

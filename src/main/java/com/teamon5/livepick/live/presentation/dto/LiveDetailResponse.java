@@ -12,7 +12,6 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Replay;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
-import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import com.teamon5.livepick.livereplay.domain.enums.ReplayStatus;
 import java.time.Instant;
 import java.util.Comparator;
@@ -122,14 +121,12 @@ public sealed interface LiveDetailResponse
       long price,
       int discountRate,
       long salePrice,
-      StockStatus stockStatus,
       int displayOrder) {
 
     static ProductResponse from(Product product) {
       return new ProductResponse(product.productUuid(), product.productOptionUuid(),
           product.productName(), product.optionName(), product.imageUrl(), product.price(),
-          product.discountRate(), product.salePrice(), product.stockStatus(),
-          product.displayOrder());
+          product.discountRate(), product.salePrice(), product.displayOrder());
     }
   }
 

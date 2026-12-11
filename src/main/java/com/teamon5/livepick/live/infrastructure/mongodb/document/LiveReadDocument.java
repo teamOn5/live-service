@@ -1,5 +1,6 @@
 package com.teamon5.livepick.live.infrastructure.mongodb.document;
 
+import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
@@ -52,4 +53,6 @@ public record LiveReadDocument(
     long version,
     String lastEventId,
     Instant createdAt,
-    Instant updatedAt) {}
+    Instant updatedAt,
+    EnrichmentStatus enrichmentStatus,
+    Integer enrichmentAttempts) {}
