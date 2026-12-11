@@ -51,6 +51,9 @@ spring:
           coupon-service:
             connect-timeout: 1000
             read-timeout: 2000
+          shop-service:
+            connect-timeout: 1000
+            read-timeout: 2000
 
 live:
   stream:
