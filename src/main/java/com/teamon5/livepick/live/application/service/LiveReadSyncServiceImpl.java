@@ -3,11 +3,13 @@ package com.teamon5.livepick.live.application.service;
 import com.msa.common.event.live.LiveCreatedEvent;
 import com.msa.common.event.live.LiveEndedEvent;
 import com.msa.common.event.live.LiveStartedEvent;
+import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.ShopStatus;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
+import com.teamon5.livepick.live.domain.model.LiveReadModel.Coupon;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import java.time.Instant;
@@ -23,15 +25,18 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
   private static final ZoneId LIVE_ZONE = ZoneId.of("Asia/Seoul");
 
   private final LiveReadRepository liveReadRepository;
+  private final LiveReadEnrichmentService liveReadEnrichmentService;
   private final String playbackBaseUrl;
 
   public LiveReadSyncServiceImpl(LiveReadRepository liveReadRepository,
+      LiveReadEnrichmentService liveReadEnrichmentService,
       @Value("${live.stream.playback-url}") String playbackBaseUrl) {
     this.liveReadRepository = liveReadRepository;
+    this.liveReadEnrichmentService = liveReadEnrichmentService;
     this.playbackBaseUrl = playbackBaseUrl;
   }
 
-  // 시작·종료는 읽기 모델이 있을 때만 상태를 바꾼다. 생성 이벤트가 없던 방송은 건드리지 않는다.
+  // ?쒖옉쨌醫낅즺???쎄린 紐⑤뜽???덉쓣 ?뚮쭔 ?곹깭瑜?諛붽씔?? ?앹꽦 ?대깽?멸? ?녿뜕 諛⑹넚? 嫄대뱶由ъ? ?딅뒗??
   @Override
   public void applyStarted(LiveStartedEvent event, String eventId, Instant occurredAt) {
     liveReadRepository.findById(event.liveUuid()).ifPresent(live -> liveReadRepository.save(
@@ -45,20 +50,27 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
             occurredAt)));
   }
 
-  // 생성 이벤트는 같은 방송에 한 번만 반영한다. 이미 있으면 재전송이므로 건너뛴다.
-  // 재생 주소는 송출 정보를 만들 때와 같은 규칙으로 계산해서, 시작 전에도 값이 채워진다.
+  // ?앹꽦 ?대깽?몃뒗 媛숈? 諛⑹넚????踰덈쭔 諛섏쁺?쒕떎. ?대? ?덉쑝硫??ъ쟾?≪씠誘濡?嫄대꼫?대떎.
+  // ?쇳븨紐걔룹퓼???곸꽭?????먮━?먯꽌 ?대? ?몄텧濡?諛붾줈 梨꾩슫?? ?ㅽ뙣?섎㈃ PENDING?쇰줈 ??ν븯怨??ㅼ?以꾨윭媛 ?ъ떆?꾪븳??
+  // ?ъ깮 二쇱냼???≪텧 ?뺣낫瑜?留뚮뱾 ?뚯? 媛숈? 洹쒖튃?쇰줈 怨꾩궛?댁꽌, ?쒖옉 ?꾩뿉??媛믪씠 梨꾩썙吏꾨떎.
   @Override
   public void applyCreated(LiveCreatedEvent event, String eventId, Instant occurredAt) {
     if (liveReadRepository.findById(event.liveUuid()).isPresent()) {
       return;
     }
-    liveReadRepository.save(toCreatedModel(event, eventId, occurredAt));
+    LiveReadModel created = toCreatedModel(event, eventId, occurredAt);
+    liveReadRepository.save(liveReadEnrichmentService.enrich(created));
   }
 
-  // 쇼핑몰 이름·상품 상세·쿠폰 상세·호스트 사진은 이 이벤트에 없으므로 비워 둔다.
-  // 나중에 내부 호출로 채운다.
+  // ?쇳븨紐??대쫫쨌?곹뭹 ?곸꽭쨌荑좏룿 ?곸꽭쨌?몄뒪???ъ쭊? ???대깽?몄뿉 ?녿떎. ?곹뭹怨?荑좏룿? ID留??댁? ?먮━?쒖떆?먮줈 ?먭퀬,
+  // 蹂닿컯???앸굹硫??곸꽭濡?諛붽씔?? ?몄뒪???ъ쭊? ?꾩쭅 梨꾩슦吏 ?딅뒗??
   private LiveReadModel toCreatedModel(LiveCreatedEvent event, String eventId,
       Instant occurredAt) {
+    List<Coupon> couponPlaceholders = event.couponUuids() == null ? List.of()
+        : event.couponUuids().stream()
+            .map(couponUuid -> new Coupon(couponUuid, null, null, 0L, null, 0L, null, 0, false,
+                null))
+            .toList();
     return new LiveReadModel(
         event.liveUuid(),
         LiveStatus.CREATED,
@@ -78,8 +90,8 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
         new Shop(event.shopUuid(), null, null, ShopStatus.ACTIVE),
         List.of(),
         List.of(),
-        List.of(),
-        false,
+        couponPlaceholders,
+        !couponPlaceholders.isEmpty(),
         false,
         null,
         playbackBaseUrl + "/" + event.liveUuid() + ".m3u8",
@@ -92,7 +104,9 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
         0L,
         eventId,
         occurredAt,
-        occurredAt);
+        occurredAt,
+        EnrichmentStatus.PENDING,
+        0);
   }
 
   private static Instant toInstant(LocalDateTime dateTime) {
