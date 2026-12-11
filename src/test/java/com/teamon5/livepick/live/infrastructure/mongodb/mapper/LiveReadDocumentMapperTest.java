@@ -2,6 +2,7 @@ package com.teamon5.livepick.live.infrastructure.mongodb.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.ShopStatus;
@@ -16,7 +17,6 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Stats;
 import com.teamon5.livepick.live.infrastructure.mongodb.document.LiveReadDocument;
 import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
-import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import com.teamon5.livepick.livereplay.domain.enums.ReplayStatus;
 import java.time.Instant;
 import java.util.List;
@@ -63,9 +63,30 @@ class LiveReadDocumentMapperTest {
         document.chatEnabled(), document.chatChannel(), document.playbackUrl(),
         document.notice(), document.replay(), document.stats(), null,
         document.reservationCount(), document.deleted(), document.version(),
-        document.lastEventId(), document.createdAt(), document.updatedAt());
+        document.lastEventId(), document.createdAt(), document.updatedAt(),
+        document.enrichmentStatus(), document.enrichmentAttempts());
 
     assertThat(LiveReadDocumentMapper.toDomain(withoutViewerCount).viewerCount()).isZero();
+  }
+
+  @Test
+  void 보강_필드가_없는_Document는_COMPLETED와_0회로_복원한다() {
+    LiveReadDocument document = LiveReadDocumentMapper.toDocument(createModel());
+    LiveReadDocument legacy = new LiveReadDocument(document.liveUuid(),
+        document.status(), document.endReason(), document.cancelReason(), document.title(),
+        document.description(), document.thumbnail(), document.category(), document.hashtags(),
+        document.scheduledStartAt(), document.scheduledEndAt(), document.autoCancelAt(),
+        document.startedAt(), document.endedAt(), document.canceledAt(), document.shop(),
+        document.hosts(), document.products(), document.coupons(), document.hasCoupon(),
+        document.chatEnabled(), document.chatChannel(), document.playbackUrl(),
+        document.notice(), document.replay(), document.stats(), document.viewerCount(),
+        document.reservationCount(), document.deleted(), document.version(),
+        document.lastEventId(), document.createdAt(), document.updatedAt(), null, null);
+
+    LiveReadModel restored = LiveReadDocumentMapper.toDomain(legacy);
+
+    assertThat(restored.enrichmentStatus()).isEqualTo(EnrichmentStatus.COMPLETED);
+    assertThat(restored.enrichmentAttempts()).isZero();
   }
 
   private LiveReadModel createModel() {
@@ -77,7 +98,7 @@ class LiveReadDocumentMapperTest {
         new Shop(UUID.randomUUID(), "니트공방", "https://cdn/logo.png", ShopStatus.ACTIVE),
         List.of(new Host("유진", image, 1)),
         List.of(new Product(UUID.randomUUID(), UUID.randomUUID(), "케이블 니트", "베이지 / M",
-            "https://cdn/p1.png", 49900L, 30, 34930L, StockStatus.IN_STOCK, 1)),
+            "https://cdn/p1.png", 49900L, 30, 34930L, 1)),
         List.of(new Coupon(UUID.randomUUID(), "라이브 한정", DiscountType.AMOUNT, 3000L, null, 30000L,
             NOW.plusSeconds(86400), 1000, true, NOW.plusSeconds(1200))),
         true, true, "live:chat:1", "https://play/index.m3u8",

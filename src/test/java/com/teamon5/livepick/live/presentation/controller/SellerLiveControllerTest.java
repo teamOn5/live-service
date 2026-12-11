@@ -28,7 +28,6 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
-import com.teamon5.livepick.liveproduct.domain.enums.StockStatus;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -227,9 +226,9 @@ class SellerLiveControllerTest {
     Instant now = Instant.parse("2026-12-01T11:00:00Z");
     List<Product> products = List.of(
         new Product(UUID.randomUUID(), UUID.randomUUID(), "니트 가디건", "M", null, 39000L, 0,
-            39000L, StockStatus.IN_STOCK, 2),
+            39000L, 2),
         new Product(UUID.randomUUID(), UUID.randomUUID(), "코튼 자켓", "L", null, 59000L, 0,
-            59000L, StockStatus.IN_STOCK, 1));
+            59000L, 1));
     return new LiveReadModel(UUID.randomUUID(), LiveStatus.RUNNING, null, null, "겨울 니트",
         null, null, LiveCategory.FASHION, List.of(), now,
         now.plusSeconds(3600), now.plusSeconds(600), now, null, null, null, List.of(), products,
