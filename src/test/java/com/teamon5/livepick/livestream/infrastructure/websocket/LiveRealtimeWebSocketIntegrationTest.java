@@ -15,12 +15,13 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.client.LiveRealtimePublisher;
 import com.teamon5.livepick.livestream.domain.enums.LiveRealtimeAudience;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
@@ -55,6 +56,7 @@ class LiveRealtimeWebSocketIntegrationTest {
   private static final long WAIT_SECONDS = 10;
   // 게이트웨이는 토큰을 떼고 STOMP 프로토콜만 넘긴다고 가정한다.
   private static final String PROTOCOL = "v12.stomp";
+  private static final String READY_MARKER = "\"type\":\"READY\"";
 
   @Container
   static MySQLContainer mysql = new MySQLContainer("mysql:8.4");
@@ -107,7 +109,8 @@ class LiveRealtimeWebSocketIntegrationTest {
   void 게이트웨이_헤더가_있으면_연결되고_시청자_토픽의_이벤트를_받는다() throws Exception {
     UUID liveUuid = UUID.randomUUID();
     StompSession session = connect(UUID.randomUUID());
-    BlockingQueue<String> received = subscribe(session, LiveTopics.viewers(liveUuid));
+    BlockingQueue<String> received = subscribeReady(session, LiveTopics.viewers(liveUuid),
+        liveUuid, LiveRealtimeAudience.VIEWERS);
 
     liveRealtimePublisher.publish(liveUuid, LiveRealtimeAudience.VIEWERS, "TEST", Map.of(
         "hello", "viewers"));
@@ -123,7 +126,8 @@ class LiveRealtimeWebSocketIntegrationTest {
   void 같은_라이브의_이벤트는_번호가_증가한다() throws Exception {
     UUID liveUuid = UUID.randomUUID();
     StompSession session = connect(UUID.randomUUID());
-    BlockingQueue<String> received = subscribe(session, LiveTopics.viewers(liveUuid));
+    BlockingQueue<String> received = subscribeReady(session, LiveTopics.viewers(liveUuid),
+        liveUuid, LiveRealtimeAudience.VIEWERS);
 
     liveRealtimePublisher.publish(liveUuid, LiveRealtimeAudience.VIEWERS, "FIRST", "a");
     liveRealtimePublisher.publish(liveUuid, LiveRealtimeAudience.VIEWERS, "SECOND", "b");
@@ -140,7 +144,8 @@ class LiveRealtimeWebSocketIntegrationTest {
     UUID userId = UUID.randomUUID();
     when(liveQueryService.getShopLive(liveUuid)).thenReturn(shopLive(liveUuid));
     StompSession session = connect(userId);
-    BlockingQueue<String> received = subscribe(session, LiveTopics.seller(liveUuid));
+    BlockingQueue<String> received = subscribeReady(session, LiveTopics.seller(liveUuid),
+        liveUuid, LiveRealtimeAudience.SELLER);
 
     liveRealtimePublisher.publish(liveUuid, LiveRealtimeAudience.SELLER, "SELLER_ONLY", "x");
 
@@ -206,11 +211,36 @@ class LiveRealtimeWebSocketIntegrationTest {
         received.add((String) payload);
       }
     });
-    // 구독 등록이 서버에 전달될 시간을 준다.
-    try {
-      Thread.sleep(300);
-    } catch (InterruptedException exception) {
-      Thread.currentThread().interrupt();
+    return received;
+  }
+
+  // 구독이 서버에 등록되기 전에 발행하면 메시지를 놓친다. READY 메시지가 도달할 때까지 보내서 등록을 확인한다.
+  private BlockingQueue<String> subscribeReady(StompSession session, String destination,
+      UUID liveUuid, LiveRealtimeAudience audience) throws InterruptedException {
+    BlockingQueue<String> received = new LinkedBlockingQueue<>();
+    CountDownLatch ready = new CountDownLatch(1);
+    session.subscribe(destination, new StompFrameHandler() {
+      @Override
+      public Type getPayloadType(StompHeaders headers) {
+        return String.class;
+      }
+
+      @Override
+      public void handleFrame(StompHeaders headers, Object payload) {
+        String body = (String) payload;
+        if (body.contains(READY_MARKER)) {
+          ready.countDown();
+        } else {
+          received.add(body);
+        }
+      }
+    });
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+    while (!ready.await(200, TimeUnit.MILLISECONDS)) {
+      if (System.nanoTime() > deadline) {
+        throw new AssertionError("구독이 서버에 등록되지 않았다");
+      }
+      liveRealtimePublisher.publish(liveUuid, audience, "READY", "ready");
     }
     return received;
   }
