@@ -98,6 +98,14 @@ public record LiveReadModel(
         enrichment, attempts);
   }
 
+  public LiveReadModel withViewerCount(long count) {
+    return new LiveReadModel(liveUuid, status, endReason, cancelReason, title, description,
+        thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt, autoCancelAt, startedAt,
+        endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon, chatEnabled, chatChannel,
+        playbackUrl, notice, replay, stats, count, reservationCount, deleted, version,
+        lastEventId, createdAt, updatedAt, enrichmentStatus, enrichmentAttempts);
+  }
+
   // 쿠폰 공개 상태는 쿠폰 서비스가 가진 값이라 읽기 모델 스냅샷에 저장하지 않고, 조회할 때 채워서 돌려준다.
   public LiveReadModel withCouponUnlocks(Map<UUID, Instant> unlockedAtByCoupon) {
     if (coupons == null) {

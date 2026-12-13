@@ -14,6 +14,7 @@ import com.teamon5.livepick.liveview.domain.repository.LiveViewerOutboxRepositor
 import com.teamon5.livepick.liveview.domain.repository.ViewerSessionRepository;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -74,6 +75,11 @@ public class LiveViewerSessionServiceImpl implements LiveViewerSessionService {
   }
 
   // 방송 상태와 무관하게 값을 돌려준다. 종료된 방송도 마지막 수치를 보여주기 위해서다.
+  @Override
+  public List<UUID> findActiveLiveUuids() {
+    return viewerSessionRepository.findActiveLiveUuids();
+  }
+
   @Override
   public ViewerCountResult countViewers(UUID liveUuid) {
     return new ViewerCountResult(viewerSessionRepository.countViewers(liveUuid),
