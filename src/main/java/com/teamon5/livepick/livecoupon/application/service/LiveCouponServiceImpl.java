@@ -9,6 +9,7 @@ import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -57,10 +58,19 @@ public class LiveCouponServiceImpl implements LiveCouponService {
 
   @Override
   public Map<UUID, Instant> findUnlockedAtByShopCoupon(UUID liveUuid) {
-    return liveCouponRepository.findAllByLiveUuid(liveUuid).stream()
+    return findUnlockedAtByLive(List.of(liveUuid)).getOrDefault(liveUuid, Map.of());
+  }
+
+  @Override
+  public Map<UUID, Map<UUID, Instant>> findUnlockedAtByLive(Collection<UUID> liveUuids) {
+    if (liveUuids.isEmpty()) {
+      return Map.of();
+    }
+    return liveCouponRepository.findAllByLiveUuidIn(liveUuids).stream()
         .filter(coupon -> coupon.getUnlockedAt() != null)
-        .collect(Collectors.toMap(LiveCoupon::getShopCouponUuid,
-            coupon -> coupon.getUnlockedAt().atZone(LIVE_ZONE).toInstant()));
+        .collect(Collectors.groupingBy(LiveCoupon::getLiveUuid,
+            Collectors.toMap(LiveCoupon::getShopCouponUuid,
+                coupon -> coupon.getUnlockedAt().atZone(LIVE_ZONE).toInstant())));
   }
 
   // 기준값을 아직 모르는 쿠폰은 unlockViewerCounts에 있을 때만 판정한다. 있는 값은 한 번 저장해 두고 다음부터 쓴다.

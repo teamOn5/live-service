@@ -4,6 +4,7 @@ import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
 import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
 import com.teamon5.livepick.livecoupon.infrastructure.mysql.mapper.LiveCouponEntityMapper;
 import com.teamon5.livepick.livecoupon.infrastructure.mysql.repository.LiveCouponJpaRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +34,13 @@ public class LiveCouponRepositoryImpl implements LiveCouponRepository {
   @Override
   public List<LiveCoupon> findAllLocked() {
     return liveCouponJpaRepository.findAllByUnlockedAtIsNull().stream()
+        .map(LiveCouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<LiveCoupon> findAllByLiveUuidIn(Collection<UUID> liveUuids) {
+    return liveCouponJpaRepository.findAllByLiveUuidIn(liveUuids).stream()
         .map(LiveCouponEntityMapper::toDomain)
         .toList();
   }

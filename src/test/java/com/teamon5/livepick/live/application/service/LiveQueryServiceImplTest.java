@@ -75,6 +75,25 @@ class LiveQueryServiceImplTest {
   }
 
   @Test
+  void 목록_조회는_쿠폰_공개_상태를_쿠폰_서비스_값으로_채운다() {
+    UUID unlockedCoupon = UUID.randomUUID();
+    Instant unlockedAt = Instant.parse("2026-12-01T00:05:00Z");
+    LiveReadModel live = live(LiveStatus.RUNNING, 3L).withEnrichment(null, List.of(),
+        List.of(coupon(unlockedCoupon)), EnrichmentStatus.COMPLETED, 0);
+    when(liveReadRepository.findViewerLives(List.of(), LiveCategory.FASHION, "니트", null,
+        LiveSort.LATEST, 0, 12)).thenReturn(PageResult.of(List.of(live), 0, 12, 1));
+    when(liveCouponService.findUnlockedAtByLive(List.of(live.liveUuid())))
+        .thenReturn(Map.of(live.liveUuid(), Map.of(unlockedCoupon, unlockedAt)));
+
+    LiveListResult result = service.search(condition(null, LiveScope.ALL, null,
+        LiveSort.LATEST));
+
+    assertThat(result.lives().content()).singleElement()
+        .satisfies(summary -> assertThat(summary.live().coupons())
+            .extracting(LiveReadModel.Coupon::unlocked).containsExactly(true));
+  }
+
+  @Test
   void 로그인_사용자는_예약한_라이브에_예약_여부가_표시된다() {
     LiveReadModel reserved = live(LiveStatus.CREATED, 0L);
     LiveReadModel other = live(LiveStatus.CREATED, 0L);
