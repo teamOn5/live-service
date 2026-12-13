@@ -10,5 +10,7 @@ public interface LiveCouponJpaRepository extends JpaRepository<LiveCouponEntity,
 
   List<LiveCouponEntity> findAllByLiveUuid(UUID liveUuid);
 
+  List<LiveCouponEntity> findAllByUnlockedAtIsNull();
+
   Optional<LiveCouponEntity> findByLiveUuidAndShopCouponUuid(UUID liveUuid, UUID shopCouponUuid);
 }
