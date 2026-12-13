@@ -97,6 +97,14 @@ public record LiveReadModel(
         enrichment, attempts);
   }
 
+  public LiveReadModel withViewerCount(long count) {
+    return new LiveReadModel(liveUuid, status, endReason, cancelReason, title, description,
+        thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt, autoCancelAt, startedAt,
+        endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon, chatEnabled, chatChannel,
+        playbackUrl, notice, replay, stats, count, reservationCount, deleted, version,
+        lastEventId, createdAt, updatedAt, enrichmentStatus, enrichmentAttempts);
+  }
+
   public boolean onAir() {
     return status == LiveStatus.RUNNING || status == LiveStatus.PAUSED;
   }
