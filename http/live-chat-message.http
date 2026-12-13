@@ -1,0 +1,37 @@
+@host = http://localhost:8081
+@liveId = aaaaaaa1-0000-4000-8000-000000000001
+@beforeMessageId = 6b1f0c2e-3d4a-4b5c-8d6e-7f8091a2b3c4
+@userId = 22222222-2222-4222-8222-222222222222
+
+### [채팅 내역] 최신 50개
+GET {{host}}/api/v1/lives/{{liveId}}/chat-messages
+
+### [채팅 내역] 이전 메시지 20개
+GET {{host}}/api/v1/lives/{{liveId}}/chat-messages?before={{beforeMessageId}}&size=20
+
+### [채팅 내역] 400 - size 범위 초과
+GET {{host}}/api/v1/lives/{{liveId}}/chat-messages?size=101
+
+### [채팅 내역] 400 - before 형식 오류
+GET {{host}}/api/v1/lives/{{liveId}}/chat-messages?before=not-a-uuid
+
+### [채팅 내역] 404 - 라이브 없음
+GET {{host}}/api/v1/lives/00000000-0000-4000-8000-000000000000/chat-messages
+
+### [채팅 전송] 201 - 정상 전송
+POST {{host}}/api/v1/lives/{{liveId}}/chat-messages
+Content-Type: application/json
+X-Account-Id: {{userId}}
+
+{
+  "content": "안녕하세요"
+}
+
+### [채팅 전송] 400 - 내용 100자 초과
+POST {{host}}/api/v1/lives/{{liveId}}/chat-messages
+Content-Type: application/json
+X-Account-Id: {{userId}}
+
+{
+  "content": "가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라마바사아자차카타파하가나다라"
+}

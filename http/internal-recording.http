@@ -1,0 +1,27 @@
+@host = http://localhost:8081
+@token = local-callback-token
+@streamKey = sk_00000000000000000000000000000000
+
+### 녹화 파일 완료 - 200, replayStatus는 PROCESSING (같은 파일 재전송은 중복 기록하지 않음)
+POST {{host}}/internal/v1/recording-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=record_done&app=live&name={{streamKey}}&path=/var/rec/{{streamKey}}-1764590460.flv
+
+### 400 - path 누락
+POST {{host}}/internal/v1/recording-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=record_done&app=live&name={{streamKey}}
+
+### 403 - 내부 토큰 불일치
+POST {{host}}/internal/v1/recording-callbacks?token=wrong-token
+Content-Type: application/x-www-form-urlencoded
+
+call=record_done&app=live&name={{streamKey}}&path=/var/rec/{{streamKey}}-1764590460.flv
+
+### 404 - 없는 송출 키
+POST {{host}}/internal/v1/recording-callbacks?token={{token}}
+Content-Type: application/x-www-form-urlencoded
+
+call=record_done&app=live&name=sk_unknown&path=/var/rec/sk_unknown-1764590460.flv

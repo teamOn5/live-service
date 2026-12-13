@@ -1,0 +1,99 @@
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: live-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:}
+  config:
+    import: optional:file:.env[.properties]
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 60MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    properties:
+      hibernate:
+        type:
+          preferred_uuid_jdbc_type: CHAR
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: live-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  mongodb:
+    uri: ${SPRING_DATA_MONGODB_URI}
+    representation:
+      uuid: standard
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          coupon-service:
+            connect-timeout: 1000
+            read-timeout: 2000
+          shop-service:
+            connect-timeout: 1000
+            read-timeout: 2000
+          product-service:
+            connect-timeout: 1000
+            read-timeout: 2000
+
+live:
+  stream:
+    ingest-url: ${LIVE_STREAM_INGEST_URL:rtmps://ingest.livepick/live}
+    playback-url: ${LIVE_STREAM_PLAYBACK_URL:https://playback.livepick/hls}
+    preview-playback-url: ${LIVE_STREAM_PREVIEW_PLAYBACK_URL:https://playback.livepick/preview/hls}
+    relay-url: ${LIVE_STREAM_RELAY_URL:rtmp://127.0.0.1:1935/show}
+    callback-token: ${LIVE_STREAM_CALLBACK_TOKEN:}
+
+common:
+  auth:
+    internal-token:
+      mode: ${COMMON_AUTH_INTERNAL_TOKEN_MODE:LOG}
+
+media:
+  storage:
+    s3:
+      bucket: ${AWS_S3_BUCKET}
+      region: ${AWS_S3_REGION}
+      download-expiration: ${MEDIA_STORAGE_S3_DOWNLOAD_EXPIRATION:10m}
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+    register-with-eureka: true
+    fetch-registry: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  api-docs:
+    path: /api/live-service/v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
