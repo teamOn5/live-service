@@ -27,6 +27,8 @@ public class Live {
   private static final int MAX_HASHTAGS = 5;
   private static final int MAX_HOSTS = 5;
   private static final int AUTO_CANCEL_MINUTES = 10;
+  private static final List<LiveStatus> CHAT_SETTABLE_STATUSES =
+      List.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
 
   private Long id;
   private final UUID liveUuid;
@@ -214,6 +216,14 @@ public class Live {
     this.canceledAt = now;
     this.cancelReason = reason;
     this.canceledBy = canceledBy;
+  }
+
+  public void changeChatEnabled(boolean chatEnabled, LocalDateTime now) {
+    if (!CHAT_SETTABLE_STATUSES.contains(status)) {
+      throw new BusinessException(LiveErrorCode.CHAT_SETTING_NOT_ALLOWED);
+    }
+    this.chatEnabled = chatEnabled;
+    this.updatedAt = Objects.requireNonNull(now);
   }
 
   public void addHashtag(String tag) {
