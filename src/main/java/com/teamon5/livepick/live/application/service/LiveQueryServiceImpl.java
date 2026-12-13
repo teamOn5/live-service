@@ -17,7 +17,9 @@ import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   private final LiveReadRepository liveReadRepository;
   private final LiveRepository liveRepository;
   private final LiveReservationQueryService liveReservationQueryService;
+  private final LiveCouponService liveCouponService;
 
   @Override
   public LiveListResult search(LiveSearchCondition condition) {
@@ -40,17 +43,29 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     Set<UUID> reservedLiveUuids = findReservedLiveUuids(condition);
     Set<UUID> scopeFilter =
         condition.scope() == LiveScope.RESERVED ? reservedLiveUuids : null;
-    PageResult<LiveReadModel> lives = findLives(condition, scopeFilter);
+    PageResult<LiveReadModel> lives = withCouponUnlocks(findLives(condition, scopeFilter));
     Map<LiveStatus, Long> statusCounts = liveReadRepository.countViewerLivesByStatus(
         condition.category(), condition.keyword(), scopeFilter);
     return new LiveListResult(lives.map(live -> toSummary(live, reservedLiveUuids)),
         statusCounts);
   }
 
+  // 목록 한 페이지의 쿠폰 공개 상태를 한 번의 조회로 채운다. 라이브마다 따로 조회하지 않는다.
+  private PageResult<LiveReadModel> withCouponUnlocks(PageResult<LiveReadModel> lives) {
+    List<UUID> liveUuids = lives.content().stream()
+        .map(LiveReadModel::liveUuid)
+        .toList();
+    Map<UUID, Map<UUID, Instant>> unlockedByLive =
+        liveCouponService.findUnlockedAtByLive(liveUuids);
+    return lives.map(live -> live.withCouponUnlocks(
+        unlockedByLive.getOrDefault(live.liveUuid(), Map.of())));
+  }
+
   @Override
   public LiveSummary getDetail(UUID liveUuid, UUID userId) {
     requireLogin(userId);
-    LiveReadModel live = findLive(liveUuid);
+    LiveReadModel live = findLive(liveUuid).withCouponUnlocks(
+        liveCouponService.findUnlockedAtByShopCoupon(liveUuid));
     boolean reserved = liveReservationQueryService.isReserved(liveUuid, userId);
     return new LiveSummary(live, viewerCount(live), reserved);
   }
