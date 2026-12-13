@@ -1,3 +1,6 @@
+networks:
+  spharos:
+    external: true
 services:
   live-service:
     image: ${DOCKER_USERNAME}/live-service:${IMAGE_TAG:-latest}
