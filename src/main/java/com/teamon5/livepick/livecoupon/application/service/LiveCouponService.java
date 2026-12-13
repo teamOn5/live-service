@@ -1,6 +1,7 @@
 package com.teamon5.livepick.livecoupon.application.service;
 
 import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,8 @@ public interface LiveCouponService {
 
   List<LiveCoupon> findAllLocked();
 
+  // 공개된 쿠폰만 쇼핑몰 쿠폰 ID → 공개 시각(UTC 순간)으로 돌려준다.
+  Map<UUID, Instant> findUnlockedAtByShopCoupon(UUID liveUuid);
 
   void unlockReached(UUID liveUuid, Map<UUID, Integer> unlockViewerCounts, long viewerCount,
       LocalDateTime now);

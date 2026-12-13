@@ -6,11 +6,13 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
 import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
 import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,14 @@ public class LiveCouponServiceImpl implements LiveCouponService {
   @Override
   public List<LiveCoupon> findAllLocked() {
     return liveCouponRepository.findAllLocked();
+  }
+
+  @Override
+  public Map<UUID, Instant> findUnlockedAtByShopCoupon(UUID liveUuid) {
+    return liveCouponRepository.findAllByLiveUuid(liveUuid).stream()
+        .filter(coupon -> coupon.getUnlockedAt() != null)
+        .collect(Collectors.toMap(LiveCoupon::getShopCouponUuid,
+            coupon -> coupon.getUnlockedAt().atZone(LIVE_ZONE).toInstant()));
   }
 
   // 기준값을 아직 모르는 쿠폰은 unlockViewerCounts에 있을 때만 판정한다. 있는 값은 한 번 저장해 두고 다음부터 쓴다.

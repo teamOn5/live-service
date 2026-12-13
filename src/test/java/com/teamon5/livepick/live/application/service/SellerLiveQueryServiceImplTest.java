@@ -15,6 +15,7 @@ import com.teamon5.livepick.live.domain.enums.SellerLiveSort;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
+import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import java.time.Instant;
 import java.util.List;
@@ -31,7 +32,8 @@ class SellerLiveQueryServiceImplTest {
   private final LiveReadRepository liveReadRepository = mock(LiveReadRepository.class);
   private final LiveStreamService liveStreamService = mock(LiveStreamService.class);
   private final SellerLiveQueryService service =
-      new SellerLiveQueryServiceImpl(liveReadRepository, liveStreamService);
+      new SellerLiveQueryServiceImpl(liveReadRepository, liveStreamService,
+          mock(LiveCouponService.class));
 
   @Test
   void 상세_조회는_같은_쇼핑몰의_라이브와_미리보기_주소를_반환한다() {

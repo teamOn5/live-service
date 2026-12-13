@@ -15,6 +15,7 @@ import com.teamon5.livepick.live.application.dto.LiveListResult;
 import com.teamon5.livepick.live.application.dto.LiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.LiveSummary;
 import com.teamon5.livepick.live.application.dto.ShopLiveResult;
+import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveScope;
 import com.teamon5.livepick.live.domain.enums.LiveSort;
@@ -27,6 +28,8 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
+import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -45,8 +48,9 @@ class LiveQueryServiceImplTest {
   private final LiveRepository liveRepository = mock(LiveRepository.class);
   private final LiveReservationQueryService liveReservationQueryService =
       mock(LiveReservationQueryService.class);
+  private final LiveCouponService liveCouponService = mock(LiveCouponService.class);
   private final LiveQueryService service = new LiveQueryServiceImpl(liveReadRepository,
-      liveRepository, liveReservationQueryService);
+      liveRepository, liveReservationQueryService, liveCouponService);
 
   @Test
   void 비로그인_전체_조회는_예약을_조회하지_않고_방송_중인_라이브만_시청자_수를_채운다() {
@@ -131,6 +135,25 @@ class LiveQueryServiceImplTest {
     assertThat(result.live().liveUuid()).isEqualTo(live.liveUuid());
     assertThat(result.viewerCount()).isEqualTo(1532L);
     assertThat(result.reserved()).isTrue();
+  }
+
+  @Test
+  void 상세_조회는_쿠폰_공개_상태를_쿠폰_서비스_값으로_채운다() {
+    UUID unlockedCoupon = UUID.randomUUID();
+    UUID lockedCoupon = UUID.randomUUID();
+    Instant unlockedAt = Instant.parse("2026-12-01T00:05:00Z");
+    LiveReadModel live = live(LiveStatus.RUNNING, 3L).withEnrichment(null, List.of(),
+        List.of(coupon(unlockedCoupon), coupon(lockedCoupon)), EnrichmentStatus.COMPLETED, 0);
+    when(liveReadRepository.findById(live.liveUuid())).thenReturn(Optional.of(live));
+    when(liveCouponService.findUnlockedAtByShopCoupon(live.liveUuid()))
+        .thenReturn(Map.of(unlockedCoupon, unlockedAt));
+
+    LiveSummary result = service.getDetail(live.liveUuid(), USER_ID);
+
+    assertThat(result.live().coupons()).extracting(LiveReadModel.Coupon::unlocked)
+        .containsExactly(true, false);
+    assertThat(result.live().coupons()).extracting(LiveReadModel.Coupon::unlockedAt)
+        .containsExactly(unlockedAt, null);
   }
 
   @Test
@@ -326,6 +349,11 @@ class LiveQueryServiceImplTest {
       LiveSort sort) {
     return new LiveSearchCondition(userId, scope, status, LiveCategory.FASHION, "니트", sort, 0,
         12);
+  }
+
+  private LiveReadModel.Coupon coupon(UUID couponUuid) {
+    return new LiveReadModel.Coupon(couponUuid, "라이브 쿠폰", DiscountType.AMOUNT, 1000L, null,
+        0L, null, 1, false, null);
   }
 
   private LiveReadModel live(LiveStatus status, long viewerCount) {

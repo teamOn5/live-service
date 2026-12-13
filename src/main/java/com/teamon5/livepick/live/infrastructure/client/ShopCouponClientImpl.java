@@ -13,9 +13,11 @@ import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
+@Profile("!shop-stub")
 @RequiredArgsConstructor
 public class ShopCouponClientImpl implements ShopCouponClient {
 

@@ -17,6 +17,7 @@ import com.teamon5.livepick.live.domain.model.Live;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,6 +34,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   private final LiveReadRepository liveReadRepository;
   private final LiveRepository liveRepository;
   private final LiveReservationQueryService liveReservationQueryService;
+  private final LiveCouponService liveCouponService;
 
   @Override
   public LiveListResult search(LiveSearchCondition condition) {
@@ -50,7 +52,8 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   @Override
   public LiveSummary getDetail(UUID liveUuid, UUID userId) {
     requireLogin(userId);
-    LiveReadModel live = findLive(liveUuid);
+    LiveReadModel live = findLive(liveUuid).withCouponUnlocks(
+        liveCouponService.findUnlockedAtByShopCoupon(liveUuid));
     boolean reserved = liveReservationQueryService.isReserved(liveUuid, userId);
     return new LiveSummary(live, viewerCount(live), reserved);
   }

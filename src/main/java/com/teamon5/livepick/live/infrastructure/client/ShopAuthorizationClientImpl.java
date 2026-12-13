@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("!local")
+@Profile("!local & !shop-stub")
 @RequiredArgsConstructor
 public class ShopAuthorizationClientImpl implements ShopAuthorizationClient {
 
