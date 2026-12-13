@@ -23,5 +23,7 @@ public interface LiveQueryService {
 
   LiveStatus getStatus(UUID liveUuid);
 
+  boolean isChatEnabled(UUID liveUuid);
+
   ShopLiveResult getShopLive(UUID liveUuid);
 }
