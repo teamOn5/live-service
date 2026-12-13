@@ -11,4 +11,8 @@ public interface LiveChatMessageRepository {
   Optional<LiveChatMessage> findByMessageUuid(UUID messageUuid);
 
   List<LiveChatMessage> findHistory(UUID liveUuid, Instant createdBefore, int limit);
+
+  void save(LiveChatMessage message);
+
+  void saveAll(List<LiveChatMessage> messages);
 }
