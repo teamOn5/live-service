@@ -33,4 +33,16 @@ public class LiveChatMessageRepositoryImpl implements LiveChatMessageRepository 
         .map(LiveChatMessageDocumentMapper::toDomain)
         .toList();
   }
+
+  @Override
+  public void save(LiveChatMessage message) {
+    liveChatMessageMongoRepository.save(LiveChatMessageDocumentMapper.toDocument(message));
+  }
+
+  @Override
+  public void saveAll(List<LiveChatMessage> messages) {
+    liveChatMessageMongoRepository.saveAll(messages.stream()
+        .map(LiveChatMessageDocumentMapper::toDocument)
+        .toList());
+  }
 }

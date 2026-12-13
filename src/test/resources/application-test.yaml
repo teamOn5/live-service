@@ -29,3 +29,6 @@ live:
   realtime:
     relay:
       enabled: false
+  chat:
+    batch:
+      enabled: false
