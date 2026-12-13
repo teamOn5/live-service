@@ -10,6 +10,7 @@ import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
 import com.teamon5.livepick.livereplay.domain.enums.ReplayStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -105,6 +106,21 @@ public record LiveReadModel(
         lastEventId, createdAt, updatedAt, enrichmentStatus, enrichmentAttempts);
   }
 
+  // 쿠폰 공개 상태는 쿠폰 서비스가 가진 값이라 읽기 모델 스냅샷에 저장하지 않고, 조회할 때 채워서 돌려준다.
+  public LiveReadModel withCouponUnlocks(Map<UUID, Instant> unlockedAtByCoupon) {
+    if (coupons == null) {
+      return this;
+    }
+    List<Coupon> unlockedCoupons = coupons.stream()
+        .map(coupon -> coupon.withUnlockedAt(unlockedAtByCoupon.get(coupon.couponUuid())))
+        .toList();
+    return new LiveReadModel(liveUuid, status, endReason, cancelReason, title, description,
+        thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt, autoCancelAt, startedAt,
+        endedAt, canceledAt, shop, hosts, products, unlockedCoupons, hasCoupon, chatEnabled,
+        chatChannel, playbackUrl, notice, replay, stats, viewerCount, reservationCount, deleted,
+        version, lastEventId, createdAt, updatedAt, enrichmentStatus, enrichmentAttempts);
+  }
+
   public boolean onAir() {
     return status == LiveStatus.RUNNING || status == LiveStatus.PAUSED;
   }
@@ -155,6 +171,11 @@ public record LiveReadModel(
         return maxDiscountAmount;
       }
       return discountValue;
+    }
+
+    public Coupon withUnlockedAt(Instant at) {
+      return new Coupon(couponUuid, name, discountType, discountValue, maxDiscountAmount,
+          minOrderAmount, validUntil, unlockViewerCount, at != null, at);
     }
   }
 

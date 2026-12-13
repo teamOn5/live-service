@@ -9,6 +9,7 @@ import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
+import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.livestream.application.service.LiveStreamService;
 import java.util.Map;
 import java.util.UUID;
@@ -21,6 +22,7 @@ public class SellerLiveQueryServiceImpl implements SellerLiveQueryService {
 
   private final LiveReadRepository liveReadRepository;
   private final LiveStreamService liveStreamService;
+  private final LiveCouponService liveCouponService;
 
   @Override
   public PageResult<LiveReadModel> search(SellerLiveSearchCondition condition) {
@@ -41,7 +43,8 @@ public class SellerLiveQueryServiceImpl implements SellerLiveQueryService {
     LiveReadModel live = liveReadRepository.findById(liveUuid)
         .filter(found -> !found.deleted())
         .filter(found -> found.shop() != null && shopId.equals(found.shop().shopUuid()))
-        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND))
+        .withCouponUnlocks(liveCouponService.findUnlockedAtByShopCoupon(liveUuid));
     return new SellerLiveDetailResult(live,
         liveStreamService.previewPlaybackUrl(liveUuid, live.status()));
   }

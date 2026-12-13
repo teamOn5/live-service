@@ -2,13 +2,18 @@ package com.teamon5.livepick.livecoupon.application.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.error.ErrorCode;
+import com.teamon5.livepick.live.application.client.ShopCouponClient;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
 import com.teamon5.livepick.live.application.service.ShopPermissionService;
+import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
+import com.teamon5.livepick.liveview.application.dto.ViewerCountResult;
+import com.teamon5.livepick.liveview.application.service.LiveViewerSessionService;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponServiceImpl;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
@@ -149,6 +154,37 @@ class LiveCouponConcurrencyTest {
         .hasSize(REQUEST_COUNT - 1)
         .isSubsetOf(CommonErrorCode.NOT_FOUND,
             LiveCouponErrorCode.LIVE_COUPON_UPDATE_IN_PROGRESS);
+  }
+
+  @Test
+  void 같은_라이브의_잠긴_쿠폰을_동시에_판정하면_공개_처리가_한_번만_저장되고_모두_예외없이_끝난다()
+      throws Exception {
+    UUID liveUuid = UUID.randomUUID();
+    jpaRepository.save(new LiveCouponEntity(null, liveUuid, UUID.randomUUID(), 3, null, 0,
+        LocalDateTime.of(2026, 12, 1, 9, 0)));
+    LiveQueryService liveQueryService = mock(LiveQueryService.class);
+    when(liveQueryService.getStatus(liveUuid)).thenReturn(LiveStatus.RUNNING);
+    LiveViewerSessionService liveViewerSessionService = mock(LiveViewerSessionService.class);
+    when(liveViewerSessionService.countViewers(liveUuid))
+        .thenReturn(new ViewerCountResult(5, 5));
+    LiveCouponUnlockFacade unlockFacade = new LiveCouponUnlockFacade(liveQueryService,
+        liveViewerSessionService, mock(ShopCouponClient.class), liveCouponService,
+        new LiveCouponLockImpl(new StringRedisTemplate(connectionFactory)),
+        new TransactionTemplate(transactionManager));
+    LocalDateTime now = LocalDateTime.of(2026, 12, 1, 9, 5);
+
+    List<ErrorCode> results = addConcurrently(i -> () -> {
+      try {
+        unlockFacade.unlockReached(now);
+        return null;
+      } catch (BusinessException e) {
+        return e.getErrorCode();
+      }
+    });
+
+    assertThat(results).containsOnlyNulls();
+    assertThat(jpaRepository.findAllByLiveUuid(liveUuid)).singleElement()
+        .satisfies(entity -> assertThat(entity.getUnlockedAt()).isEqualTo(now));
   }
 
   private List<ErrorCode> addConcurrently(IntFunction<Callable<ErrorCode>> request)

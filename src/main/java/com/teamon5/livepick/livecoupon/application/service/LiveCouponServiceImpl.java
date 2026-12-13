@@ -6,10 +6,14 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.livecoupon.domain.exception.LiveCouponErrorCode;
 import com.teamon5.livepick.livecoupon.domain.model.LiveCoupon;
 import com.teamon5.livepick.livecoupon.domain.repository.LiveCouponRepository;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -45,6 +49,60 @@ public class LiveCouponServiceImpl implements LiveCouponService {
   @Override
   public List<LiveCoupon> findAll(UUID liveUuid) {
     return liveCouponRepository.findAllByLiveUuid(liveUuid);
+  }
+
+  @Override
+  public List<LiveCoupon> findAllLocked() {
+    return liveCouponRepository.findAllLocked();
+  }
+
+  @Override
+  public Map<UUID, Instant> findUnlockedAtByShopCoupon(UUID liveUuid) {
+    return findUnlockedAtByLive(List.of(liveUuid)).getOrDefault(liveUuid, Map.of());
+  }
+
+  @Override
+  public Map<UUID, Map<UUID, Instant>> findUnlockedAtByLive(Collection<UUID> liveUuids) {
+    if (liveUuids.isEmpty()) {
+      return Map.of();
+    }
+    return liveCouponRepository.findAllByLiveUuidIn(liveUuids).stream()
+        .filter(coupon -> coupon.getUnlockedAt() != null)
+        .collect(Collectors.groupingBy(LiveCoupon::getLiveUuid,
+            Collectors.toMap(LiveCoupon::getShopCouponUuid,
+                coupon -> coupon.getUnlockedAt().atZone(LIVE_ZONE).toInstant())));
+  }
+
+  // 기준값을 아직 모르는 쿠폰은 unlockViewerCounts에 있을 때만 판정한다. 있는 값은 한 번 저장해 두고 다음부터 쓴다.
+  @Override
+  public void unlockReached(UUID liveUuid, Map<UUID, Integer> unlockViewerCounts,
+      long viewerCount, LocalDateTime now) {
+    List<LiveCoupon> changed = liveCouponRepository.findAllByLiveUuid(liveUuid).stream()
+        .filter(LiveCoupon::isLocked)
+        .filter(coupon -> applyUnlock(coupon, unlockViewerCounts, viewerCount, now))
+        .toList();
+    if (!changed.isEmpty()) {
+      liveCouponRepository.saveAll(changed);
+    }
+  }
+
+  // 바뀐 쿠폰만 true를 돌려준다. 기준값을 새로 저장했거나 공개됐을 때만 저장 대상이다.
+  private boolean applyUnlock(LiveCoupon coupon, Map<UUID, Integer> unlockViewerCounts,
+      long viewerCount, LocalDateTime now) {
+    boolean changed = false;
+    if (coupon.getUnlockViewerCount() == null) {
+      Integer fetched = unlockViewerCounts.get(coupon.getShopCouponUuid());
+      if (fetched == null) {
+        return false;
+      }
+      coupon.recordUnlockViewerCount(fetched);
+      changed = true;
+    }
+    if (viewerCount >= coupon.getUnlockViewerCount()) {
+      coupon.unlock(now);
+      changed = true;
+    }
+    return changed;
   }
 
   @Override
