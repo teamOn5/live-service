@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
@@ -35,33 +36,30 @@ class LiveViewerCountSyncServiceImplTest {
       liveViewerSessionService, liveReadRepository, liveRealtimePublisher);
 
   @Test
-  void 활성_라이브의_접속자_수를_읽기_모델에_반영하고_시청자와_판매자에게_발행한다() {
+  void 읽기_모델_동기화는_활성_라이브의_접속자_수를_저장하고_발행하지_않는다() {
     UUID liveUuid = UUID.randomUUID();
     when(liveViewerSessionService.findActiveLiveUuids()).thenReturn(List.of(liveUuid));
     when(liveViewerSessionService.countViewers(liveUuid)).thenReturn(new ViewerCountResult(7, 9));
     when(liveReadRepository.findById(liveUuid)).thenReturn(Optional.of(live(liveUuid, 0L)));
 
-    service.sync();
+    service.syncReadModel();
 
     ArgumentCaptor<LiveReadModel> saved = ArgumentCaptor.forClass(LiveReadModel.class);
     verify(liveReadRepository).save(saved.capture());
     assertThat(saved.getValue().viewerCount()).isEqualTo(7L);
-    verify(liveRealtimePublisher).publish(eq(liveUuid), eq(LiveRealtimeAudience.VIEWERS),
-        eq("VIEWER_COUNT"), any(LiveViewerCountBroadcast.class));
-    verify(liveRealtimePublisher).publish(eq(liveUuid), eq(LiveRealtimeAudience.SELLER),
-        eq("VIEWER_COUNT"), any(LiveViewerCountBroadcast.class));
+    verifyNoInteractions(liveRealtimePublisher);
   }
 
   @Test
-  void 접속자가_모두_나간_라이브는_다음_주기에_0으로_한_번_반영한다() {
+  void 읽기_모델_동기화는_접속자가_모두_나간_라이브에_다음_주기에_0을_한_번_반영한다() {
     UUID liveUuid = UUID.randomUUID();
     when(liveViewerSessionService.findActiveLiveUuids()).thenReturn(List.of(liveUuid), List.of());
     when(liveViewerSessionService.countViewers(liveUuid)).thenReturn(new ViewerCountResult(3, 3));
     when(liveReadRepository.findById(liveUuid))
         .thenReturn(Optional.of(live(liveUuid, 0L)), Optional.of(live(liveUuid, 3L)));
 
-    service.sync();
-    service.sync();
+    service.syncReadModel();
+    service.syncReadModel();
 
     ArgumentCaptor<LiveReadModel> saved = ArgumentCaptor.forClass(LiveReadModel.class);
     verify(liveReadRepository, times(2)).save(saved.capture());
@@ -76,9 +74,40 @@ class LiveViewerCountSyncServiceImplTest {
     when(liveViewerSessionService.countViewers(liveUuid)).thenReturn(new ViewerCountResult(5, 5));
     when(liveReadRepository.findById(liveUuid)).thenReturn(Optional.of(live(liveUuid, 5L)));
 
-    service.sync();
+    service.syncReadModel();
 
     verify(liveReadRepository, never()).save(any());
+  }
+
+  @Test
+  void 접속자_수가_안_바뀌어도_호출할_때마다_시청자와_판매자에게_발행한다() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveViewerSessionService.findActiveLiveUuids()).thenReturn(List.of(liveUuid));
+    when(liveViewerSessionService.countViewers(liveUuid)).thenReturn(new ViewerCountResult(4, 4));
+
+    service.broadcast();
+    service.broadcast();
+
+    verify(liveRealtimePublisher, times(2)).publish(eq(liveUuid),
+        eq(LiveRealtimeAudience.VIEWERS), eq("VIEWER_COUNT"),
+        eq(new LiveViewerCountBroadcast(4)));
+    verify(liveRealtimePublisher, times(2)).publish(eq(liveUuid),
+        eq(LiveRealtimeAudience.SELLER), eq("VIEWER_COUNT"),
+        eq(new LiveViewerCountBroadcast(4)));
+    verifyNoInteractions(liveReadRepository);
+  }
+
+  @Test
+  void 접속자가_모두_나간_라이브는_다음_발행에서_0을_한_번_보낸다() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveViewerSessionService.findActiveLiveUuids()).thenReturn(List.of(liveUuid), List.of());
+    when(liveViewerSessionService.countViewers(liveUuid)).thenReturn(new ViewerCountResult(2, 2));
+
+    service.broadcast();
+    service.broadcast();
+
+    verify(liveRealtimePublisher).publish(eq(liveUuid), eq(LiveRealtimeAudience.VIEWERS),
+        eq("VIEWER_COUNT"), eq(new LiveViewerCountBroadcast(0)));
   }
 
   private LiveReadModel live(UUID liveUuid, long viewerCount) {

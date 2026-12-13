@@ -21,28 +21,55 @@ public class LiveViewerCountSyncServiceImpl implements LiveViewerCountSyncServic
   private final LiveReadRepository liveReadRepository;
   private final LiveRealtimePublisher liveRealtimePublisher;
 
-  // 직전 주기에 접속자가 있던 라이브다. 접속자가 모두 나간 라이브는 이번 주기에 0으로 한 번 반영하기 위해 기억한다.
-  private final Set<UUID> previouslyActiveLives = ConcurrentHashMap.newKeySet();
+  // 각 작업이 직전 실행 때 접속자가 있던 라이브다. 접속자가 모두 나간 라이브에 0을 한 번 반영하거나 보내기 위해 기억한다.
+  private final Set<UUID> activeAtLastSync = ConcurrentHashMap.newKeySet();
+  private final Set<UUID> activeAtLastBroadcast = ConcurrentHashMap.newKeySet();
 
   @Override
-  public void sync() {
-    Set<UUID> activeLives = Set.copyOf(liveViewerSessionService.findActiveLiveUuids());
+  public void syncReadModel() {
+    Set<UUID> activeLives = activeLives();
     for (UUID liveUuid : activeLives) {
-      apply(liveUuid, liveViewerSessionService.countViewers(liveUuid).viewerCount());
+      saveIfChanged(liveUuid, viewerCount(liveUuid));
     }
-    for (UUID liveUuid : previouslyActiveLives) {
+    for (UUID liveUuid : activeAtLastSync) {
       if (!activeLives.contains(liveUuid)) {
-        apply(liveUuid, 0L);
+        saveIfChanged(liveUuid, 0L);
       }
     }
-    previouslyActiveLives.clear();
-    previouslyActiveLives.addAll(activeLives);
+    activeAtLastSync.clear();
+    activeAtLastSync.addAll(activeLives);
   }
 
-  private void apply(UUID liveUuid, long viewerCount) {
+  @Override
+  public void broadcast() {
+    Set<UUID> activeLives = activeLives();
+    for (UUID liveUuid : activeLives) {
+      publish(liveUuid, viewerCount(liveUuid));
+    }
+    for (UUID liveUuid : activeAtLastBroadcast) {
+      if (!activeLives.contains(liveUuid)) {
+        publish(liveUuid, 0L);
+      }
+    }
+    activeAtLastBroadcast.clear();
+    activeAtLastBroadcast.addAll(activeLives);
+  }
+
+  private Set<UUID> activeLives() {
+    return Set.copyOf(liveViewerSessionService.findActiveLiveUuids());
+  }
+
+  private long viewerCount(UUID liveUuid) {
+    return liveViewerSessionService.countViewers(liveUuid).viewerCount();
+  }
+
+  private void saveIfChanged(UUID liveUuid, long viewerCount) {
     liveReadRepository.findById(liveUuid)
         .filter(live -> live.viewerCount() != viewerCount)
         .ifPresent(live -> liveReadRepository.save(live.withViewerCount(viewerCount)));
+  }
+
+  private void publish(UUID liveUuid, long viewerCount) {
     LiveViewerCountBroadcast payload = new LiveViewerCountBroadcast(viewerCount);
     liveRealtimePublisher.publish(liveUuid, LiveRealtimeAudience.VIEWERS, VIEWER_COUNT_TYPE,
         payload);

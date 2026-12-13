@@ -12,7 +12,12 @@ public class LiveViewerCountSyncScheduler {
   private final LiveViewerCountSyncService liveViewerCountSyncService;
 
   @Scheduled(fixedDelayString = "${live.viewer-count.sync-interval-ms:60000}")
-  public void syncViewerCounts() {
-    liveViewerCountSyncService.sync();
+  public void syncReadModel() {
+    liveViewerCountSyncService.syncReadModel();
+  }
+
+  @Scheduled(fixedDelayString = "${live.viewer-count.broadcast-interval-ms:1000}")
+  public void broadcast() {
+    liveViewerCountSyncService.broadcast();
   }
 }
