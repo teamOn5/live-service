@@ -105,7 +105,8 @@
 | 브로드캐스트 구독 | `/topic/**` |
 | 개인 메시지 구독 | `/queue/**` |
 
-- 브로커는 Spring 내장 simple broker다. 인스턴스가 여러 개가 되면 외부 브로커나 Redis Pub/Sub 도입을 검토해야 하므로 개발자에게 문의한다.
+- 브로커는 Spring 내장 simple broker다. 인스턴스 간 전달은 Redis Pub/Sub으로 한다. Redis 채널 이름이 STOMP 목적지(`/topic/lives/{id}`, `/topic/lives/{id}/seller`)와 같고, 각 인스턴스가 구독해 자기 클라이언트에 전달한다. 이벤트 `seq`는 Redis `INCR live:{id}:seq`로 만든다.
+- 핸드셰이크 인증: 브라우저는 `Authorization` 헤더를 붙일 수 없으므로 토큰은 `Sec-WebSocket-Protocol`로 받는다. 클라이언트는 `v12.stomp`와 토큰을 함께 보낸다. 게이트웨이는 토큰을 검증하고 `X-Account-Id`를 넣은 뒤, `Sec-WebSocket-Protocol`에서 토큰을 떼고 `v12.stomp`만 upstream에 넘긴다. 서버는 `X-Account-Id`로 사용자를 정하고, 서브프로토콜은 STOMP 기본값을 쓴다.
 - 허용 Origin은 아직 설정하지 않았다(동일 출처만 허용). 프론트엔드 도메인이 정해지면 `setAllowedOriginPatterns`를 추가한다.
 - 메시지 핸들러(`@MessageMapping`)는 HTTP Controller와 같이 각 도메인의 `presentation/controller`에 둔다.
 

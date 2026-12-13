@@ -24,3 +24,8 @@ spring:
 eureka:
   client:
     enabled: false
+
+live:
+  realtime:
+    relay:
+      enabled: false
