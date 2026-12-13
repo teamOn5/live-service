@@ -11,6 +11,8 @@ public interface LiveCouponRepository {
 
   List<LiveCoupon> findAllByLiveUuid(UUID liveUuid);
 
+  List<LiveCoupon> findAllLocked();
+
   Optional<LiveCoupon> findByLiveUuidAndShopCouponUuid(UUID liveUuid, UUID shopCouponUuid);
 
   void delete(LiveCoupon coupon);

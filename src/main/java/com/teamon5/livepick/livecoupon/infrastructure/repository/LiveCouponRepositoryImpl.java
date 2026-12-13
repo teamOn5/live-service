@@ -31,6 +31,13 @@ public class LiveCouponRepositoryImpl implements LiveCouponRepository {
   }
 
   @Override
+  public List<LiveCoupon> findAllLocked() {
+    return liveCouponJpaRepository.findAllByUnlockedAtIsNull().stream()
+        .map(LiveCouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public Optional<LiveCoupon> findByLiveUuidAndShopCouponUuid(UUID liveUuid,
       UUID shopCouponUuid) {
     return liveCouponJpaRepository.findByLiveUuidAndShopCouponUuid(liveUuid, shopCouponUuid)

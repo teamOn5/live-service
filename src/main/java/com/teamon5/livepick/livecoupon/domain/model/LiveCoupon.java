@@ -42,4 +42,19 @@ public class LiveCoupon {
     coupon.unlockedAt = unlockedAt;
     return coupon;
   }
+
+  public void recordUnlockViewerCount(int unlockViewerCount) {
+    if (unlockViewerCount < 0) {
+      throw new BusinessException(CommonErrorCode.INVALID_INPUT);
+    }
+    this.unlockViewerCount = unlockViewerCount;
+  }
+
+  public void unlock(LocalDateTime at) {
+    this.unlockedAt = Objects.requireNonNull(at);
+  }
+
+  public boolean isLocked() {
+    return unlockedAt == null;
+  }
 }
