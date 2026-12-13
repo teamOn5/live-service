@@ -71,6 +71,13 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   }
 
   @Override
+  public boolean isChatEnabled(UUID liveUuid) {
+    return liveRepository.findByLiveUuid(liveUuid)
+        .map(Live::isChatEnabled)
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+  }
+
+  @Override
   public ShopLiveResult getShopLive(UUID liveUuid) {
     Live live = liveRepository.findByLiveUuid(liveUuid)
         .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));

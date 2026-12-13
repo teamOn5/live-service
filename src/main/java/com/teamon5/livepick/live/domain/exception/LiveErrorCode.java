@@ -27,7 +27,9 @@ public enum LiveErrorCode implements ErrorCode {
   LIVE_CREATE_IN_PROGRESS("LIVE4095", HttpStatus.CONFLICT,
       "같은 쇼핑몰의 라이브 생성이 처리 중입니다. 잠시 후 다시 시도해 주세요."),
   LIVE_VERSION_CONFLICT("LIVE40914", HttpStatus.CONFLICT,
-      "라이브 정보가 다른 요청에서 먼저 수정되었습니다. 다시 조회한 뒤 시도해 주세요.");
+      "라이브 정보가 다른 요청에서 먼저 수정되었습니다. 다시 조회한 뒤 시도해 주세요."),
+  CHAT_SETTING_NOT_ALLOWED("LIVE40915", HttpStatus.CONFLICT,
+      "현재 방송 상태에서는 채팅 설정을 바꿀 수 없습니다.");
 
   private final String code;
   private final HttpStatus httpStatus;

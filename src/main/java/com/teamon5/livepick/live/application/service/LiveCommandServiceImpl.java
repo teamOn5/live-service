@@ -170,6 +170,21 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     return live;
   }
 
+  // 채팅 설정은 상태 전이가 아니므로 상태 조건 없이 버전(@Version)으로만 동시 수정을 막는다.
+  @Override
+  public Live changeChatEnabled(UUID shopId, UUID liveUuid, boolean chatEnabled) {
+    Live live = liveRepository.findByLiveUuid(liveUuid)
+        .filter(found -> found.getShopId().equals(shopId))
+        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+    live.changeChatEnabled(chatEnabled, LocalDateTime.now(LIVE_ZONE));
+    try {
+      liveRepository.save(live);
+    } catch (OptimisticLockingFailureException e) {
+      throw new BusinessException(LiveErrorCode.LIVE_VERSION_CONFLICT);
+    }
+    return live;
+  }
+
   // 같은 방송의 전이가 동시에 들어오면 버전(@Version) 충돌로 한쪽만 저장되고, 나머지는 잘못된 전이로 본다.
   private Live changeStatus(UUID liveUuid, Consumer<Live> transition) {
     Live live = liveRepository.findByLiveUuid(liveUuid)
