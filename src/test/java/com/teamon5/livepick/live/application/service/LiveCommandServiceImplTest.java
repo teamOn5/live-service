@@ -228,6 +228,32 @@ class LiveCommandServiceImplTest {
         .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
   }
 
+  @Test
+  void 예정_종료가_지난_방송은_시간_종료_사유로_종료하고_저장한다() {
+    Live live = runningLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.endByScheduledTime(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.TERMINATED);
+    assertThat(live.getEndReason()).isEqualTo(LiveEndReason.TIME_LIMIT);
+    verify(liveRepository).save(live);
+    verify(liveOutboxRepository).save(any());
+  }
+
+  @Test
+  void 시작_허용_시간이_지난_대기_방송은_미시작_사유로_취소하고_저장한다() {
+    Live live = waitingLive();
+    when(liveRepository.findByLiveUuid(live.getLiveUuid())).thenReturn(Optional.of(live));
+
+    service.cancelNotStarted(live.getLiveUuid());
+
+    assertThat(live.getStatus()).isEqualTo(LiveStatus.CANCELED);
+    assertThat(live.getCancelReason()).isEqualTo(LiveCancelReason.NOT_STARTED_IN_TIME);
+    verify(liveRepository).save(live);
+    verify(liveOutboxRepository).save(any());
+  }
+
   private Live waitingLive() {
     return Live.create(SHOP_ID, UUID.randomUUID(), LiveCategory.FASHION, 1L, "겨울 니트",
         null, START, START.plusHours(1), START.minusHours(1));

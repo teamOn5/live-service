@@ -26,7 +26,7 @@ public class Live {
   private static final int MAX_DESCRIPTION_LENGTH = 100;
   private static final int MAX_HASHTAGS = 5;
   private static final int MAX_HOSTS = 5;
-  private static final int AUTO_CANCEL_MINUTES = 10;
+  public static final int AUTO_CANCEL_MINUTES = 10;
   private static final List<LiveStatus> CHAT_SETTABLE_STATUSES =
       List.of(LiveStatus.CREATED, LiveStatus.RUNNING, LiveStatus.PAUSED);
 

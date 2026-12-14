@@ -70,6 +70,18 @@ public class LiveRepositoryImpl implements LiveRepository {
   }
 
   @Override
+  public List<UUID> findLiveUuidsInStatusesScheduledEndBefore(Collection<LiveStatus> statuses,
+      LocalDateTime at) {
+    return liveJpaRepository.findLiveUuidsByStatusInScheduledEndBefore(statuses, at);
+  }
+
+  @Override
+  public List<UUID> findLiveUuidsInStatusesScheduledStartBefore(Collection<LiveStatus> statuses,
+      LocalDateTime at) {
+    return liveJpaRepository.findLiveUuidsByStatusInScheduledStartBefore(statuses, at);
+  }
+
+  @Override
   public long countByScheduledStartBetween(UUID shopId, LiveStatus excludedStatus,
       LocalDateTime from, LocalDateTime to) {
     return liveJpaRepository.countByScheduledStartBetween(shopId, excludedStatus, from, to);
