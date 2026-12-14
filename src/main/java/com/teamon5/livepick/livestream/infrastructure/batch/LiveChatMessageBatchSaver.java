@@ -78,10 +78,19 @@ public class LiveChatMessageBatchSaver {
       redisTemplate.opsForStream().createGroup(LiveChatMessageStream.KEY, ReadOffset.from("0"),
           LiveChatMessageStream.GROUP);
     } catch (RedisSystemException failure) {
-      if (failure.getMessage() == null || !failure.getMessage().contains(BUSY_GROUP)) {
+      if (!isBusyGroup(failure)) {
         throw failure;
       }
     }
     groupReady = true;
+  }
+
+  private boolean isBusyGroup(Throwable failure) {
+    for (Throwable current = failure; current != null; current = current.getCause()) {
+      if (current.getMessage() != null && current.getMessage().contains(BUSY_GROUP)) {
+        return true;
+      }
+    }
+    return false;
   }
 }
