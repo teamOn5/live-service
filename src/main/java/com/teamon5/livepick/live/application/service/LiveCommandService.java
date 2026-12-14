@@ -32,5 +32,9 @@ public interface LiveCommandService {
 
   Live cancelBySeller(UUID shopId, UUID liveUuid, UUID userId);
 
+  void endByScheduledTime(UUID liveUuid);
+
+  void cancelNotStarted(UUID liveUuid);
+
   Live changeChatEnabled(UUID shopId, UUID liveUuid, boolean chatEnabled);
 }

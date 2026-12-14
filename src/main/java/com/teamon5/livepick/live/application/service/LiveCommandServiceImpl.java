@@ -170,6 +170,23 @@ public class LiveCommandServiceImpl implements LiveCommandService {
     return live;
   }
 
+  // 예정 종료 시각이 지난 방송은 시스템이 종료한다. 종료 사유를 TIME_LIMIT으로 남긴다.
+  @Override
+  public void endByScheduledTime(UUID liveUuid) {
+    publishEnded(changeStatus(liveUuid,
+        live -> live.end(LocalDateTime.now(LIVE_ZONE), LiveEndReason.TIME_LIMIT, null)));
+  }
+
+  // 시작 허용 시간(시작 예정 + 10분)이 지나도 시작하지 못한 대기 방송은 시스템이 취소한다.
+  @Override
+  public void cancelNotStarted(UUID liveUuid) {
+    LocalDateTime now = LocalDateTime.now(LIVE_ZONE);
+    Live live = changeStatus(liveUuid,
+        found -> found.cancel(now, LiveCancelReason.NOT_STARTED_IN_TIME, null));
+    liveOutboxRepository.save(LiveOutbox.canceled(live.getLiveUuid(), live.getShopId(),
+        live.getTitle(), live.getScheduledStartAt(), live.getCancelReason().name(), now));
+  }
+
   // 채팅 설정은 상태 전이가 아니므로 상태 조건 없이 버전(@Version)으로만 동시 수정을 막는다.
   @Override
   public Live changeChatEnabled(UUID shopId, UUID liveUuid, boolean chatEnabled) {

@@ -37,6 +37,20 @@ public interface LiveJpaRepository extends JpaRepository<LiveEntity, Long> {
   List<UUID> findLiveUuidsByStatusScheduledBefore(LiveStatus status, LocalDateTime at);
 
   @Query("""
+      select l.liveUuid from LiveEntity l
+      where l.status in :statuses and l.deletedAt is null and l.scheduledEndAt < :at
+      """)
+  List<UUID> findLiveUuidsByStatusInScheduledEndBefore(Collection<LiveStatus> statuses,
+      LocalDateTime at);
+
+  @Query("""
+      select l.liveUuid from LiveEntity l
+      where l.status in :statuses and l.deletedAt is null and l.scheduledStartAt <= :at
+      """)
+  List<UUID> findLiveUuidsByStatusInScheduledStartBefore(Collection<LiveStatus> statuses,
+      LocalDateTime at);
+
+  @Query("""
       select count(l) from LiveEntity l
       where l.shopId = :shopId and l.status <> :excludedStatus and l.deletedAt is null
         and l.scheduledStartAt >= :from and l.scheduledStartAt < :to

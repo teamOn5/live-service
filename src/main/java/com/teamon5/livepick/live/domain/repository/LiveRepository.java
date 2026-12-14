@@ -23,6 +23,12 @@ public interface LiveRepository {
 
   List<UUID> findCreatedLiveUuidsScheduledBefore(LocalDateTime at);
 
+  List<UUID> findLiveUuidsInStatusesScheduledEndBefore(Collection<LiveStatus> statuses,
+      LocalDateTime at);
+
+  List<UUID> findLiveUuidsInStatusesScheduledStartBefore(Collection<LiveStatus> statuses,
+      LocalDateTime at);
+
   long countByScheduledStartBetween(UUID shopId, LiveStatus excludedStatus, LocalDateTime from,
       LocalDateTime to);
 }

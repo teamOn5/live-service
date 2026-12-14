@@ -22,6 +22,7 @@ public final class LiveChatMessageStream {
   private static final String ROLE = "role";
   private static final String CONTENT = "content";
   private static final String CREATED_AT = "createdAt";
+  private static final String PINNED = "pinned";
 
   private LiveChatMessageStream() {
   }
@@ -35,6 +36,7 @@ public final class LiveChatMessageStream {
     fields.put(ROLE, message.sender().role().name());
     fields.put(CONTENT, message.content());
     fields.put(CREATED_AT, message.createdAt().toString());
+    fields.put(PINNED, String.valueOf(message.pinned()));
     return fields;
   }
 
@@ -50,7 +52,8 @@ public final class LiveChatMessageStream {
             null,
             ChatSenderRole.valueOf(value(fields, ROLE))),
         value(fields, CONTENT),
-        Instant.parse(value(fields, CREATED_AT)));
+        Instant.parse(value(fields, CREATED_AT)),
+        Boolean.parseBoolean(value(fields, PINNED)));
   }
 
   private static String value(Map<?, ?> fields, String name) {

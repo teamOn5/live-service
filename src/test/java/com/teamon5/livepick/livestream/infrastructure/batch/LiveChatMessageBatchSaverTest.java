@@ -83,6 +83,6 @@ class LiveChatMessageBatchSaverTest {
     return new LiveChatMessage(UUID.randomUUID(), null, UUID.randomUUID(),
         ChatMessageType.TEXT,
         new LiveChatMessage.Sender(UUID.randomUUID(), null, null, ChatSenderRole.VIEWER),
-        content, Instant.now());
+        content, Instant.now(), false);
   }
 }

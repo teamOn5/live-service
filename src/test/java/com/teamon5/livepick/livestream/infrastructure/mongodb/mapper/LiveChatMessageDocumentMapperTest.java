@@ -16,7 +16,7 @@ class LiveChatMessageDocumentMapperTest {
   private final LiveChatMessage message = new LiveChatMessage(UUID.randomUUID(), "c-7d1e",
       UUID.randomUUID(), ChatMessageType.TEXT,
       new Sender(UUID.randomUUID(), "노글리", null, ChatSenderRole.VIEWER),
-      "M 사이즈 어깨너비 얼마예요?", Instant.parse("2026-12-01T11:12:03Z"));
+      "M 사이즈 어깨너비 얼마예요?", Instant.parse("2026-12-01T11:12:03Z"), false);
 
   @Test
   void 채팅_메시지를_Document로_변환하면_모든_필드가_옮겨진다() {

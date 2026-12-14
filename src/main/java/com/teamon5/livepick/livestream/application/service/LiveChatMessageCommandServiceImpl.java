@@ -10,7 +10,6 @@ import com.teamon5.livepick.livestream.application.dto.LiveChatMessageBroadcast;
 import com.teamon5.livepick.livestream.application.dto.LiveChatReceipt;
 import com.teamon5.livepick.livestream.application.dto.LiveChatSendCommand;
 import com.teamon5.livepick.livestream.domain.enums.ChatMessageType;
-import com.teamon5.livepick.livestream.domain.enums.ChatSenderRole;
 import com.teamon5.livepick.livestream.domain.enums.LiveRealtimeAudience;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
 import com.teamon5.livepick.livestream.domain.model.LiveChatMessage;
@@ -55,11 +54,11 @@ public class LiveChatMessageCommandServiceImpl implements LiveChatMessageCommand
     }
   }
 
-  // 발신자 닉네임과 프로필 이미지는 아직 가져올 곳이 없어 비워 두고, 역할은 일반 시청자로만 저장한다.
+  // 발신자 닉네임과 프로필 이미지는 아직 가져올 곳이 없어 비워 둔다. 역할과 고정 여부는 호출한 쪽이 정한다.
   private static LiveChatMessage toMessage(LiveChatSendCommand command, LiveChatReceipt receipt) {
     return new LiveChatMessage(receipt.messageId(), null,
         command.liveUuid(), ChatMessageType.TEXT,
-        new LiveChatMessage.Sender(command.userId(), null, null, ChatSenderRole.VIEWER),
-        command.content(), receipt.createdAt());
+        new LiveChatMessage.Sender(command.userId(), null, null, command.role()),
+        command.content(), receipt.createdAt(), command.pinned());
   }
 }

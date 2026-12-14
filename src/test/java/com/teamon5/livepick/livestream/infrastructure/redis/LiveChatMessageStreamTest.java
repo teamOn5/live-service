@@ -17,7 +17,7 @@ class LiveChatMessageStreamTest {
     LiveChatMessage message = new LiveChatMessage(UUID.randomUUID(), null, UUID.randomUUID(),
         ChatMessageType.TEXT,
         new LiveChatMessage.Sender(UUID.randomUUID(), null, null, ChatSenderRole.VIEWER),
-        "안녕하세요", Instant.parse("2026-12-01T11:12:03Z"));
+        "안녕하세요", Instant.parse("2026-12-01T11:12:03Z"), true);
 
     LiveChatMessage restored = LiveChatMessageStream.fromFields(
         LiveChatMessageStream.toFields(message));
@@ -36,7 +36,7 @@ class LiveChatMessageStreamTest {
     LiveChatMessage message = new LiveChatMessage(UUID.randomUUID(), null, UUID.randomUUID(),
         ChatMessageType.TEXT,
         new LiveChatMessage.Sender(UUID.randomUUID(), null, null, ChatSenderRole.VIEWER),
-        "안녕하세요", Instant.now());
+        "안녕하세요", Instant.now(), false);
 
     Map<String, String> fields = LiveChatMessageStream.toFields(message);
 

@@ -1,6 +1,7 @@
 package com.teamon5.livepick.livestream.infrastructure.websocket;
 
 import com.msa.common.auth.AuthHeaders;
+import com.teamon5.livepick.livestream.domain.enums.ChatSenderRole;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
@@ -15,18 +16,32 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 @Component
 public class LiveHandshakeInterceptor implements HandshakeInterceptor {
 
-  static final String USER_ID_ATTRIBUTE = "userId";
+  public static final String USER_ID_ATTRIBUTE = "userId";
+  public static final String SENDER_ROLE_ATTRIBUTE = "senderRole";
 
   @Override
   public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response,
       WebSocketHandler wsHandler, Map<String, Object> attributes) {
-    UUID userId = parseAccountId(request.getHeaders());
+    HttpHeaders headers = request.getHeaders();
+    UUID userId = parseAccountId(headers);
     if (userId == null) {
       response.setStatusCode(HttpStatus.UNAUTHORIZED);
       return false;
     }
     attributes.put(USER_ID_ATTRIBUTE, userId);
+    attributes.put(SENDER_ROLE_ATTRIBUTE, senderRoleOf(headers.getFirst(AuthHeaders.USER_ROLE)));
     return true;
+  }
+
+  // 토큰 역할로 채팅 발신자 역할을 정한다. SELLER는 판매자, MANAGER는 관리자이고 나머지는 시청자다.
+  static ChatSenderRole senderRoleOf(String role) {
+    if ("SELLER".equals(role)) {
+      return ChatSenderRole.SELLER;
+    }
+    if ("MANAGER".equals(role)) {
+      return ChatSenderRole.ADMIN;
+    }
+    return ChatSenderRole.VIEWER;
   }
 
   @Override
