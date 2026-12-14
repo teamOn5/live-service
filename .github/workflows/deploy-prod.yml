@@ -79,6 +79,8 @@ jobs:
           SSH_OPTS="-o StrictHostKeyChecking=no"
           ssh $SSH_OPTS ubuntu@"$EC2_HOST" "mkdir -p $APP_DIR"
           scp $SSH_OPTS docker-compose.prod.yml ubuntu@"$EC2_HOST":"$APP_DIR/docker-compose.prod.yml"
+          ssh $SSH_OPTS ubuntu@"$EC2_HOST" "rm -rf $APP_DIR/nginx && mkdir -p $APP_DIR"
+          scp $SSH_OPTS -r nginx ubuntu@"$EC2_HOST":"$APP_DIR/"
           cat <<EOF | ssh $SSH_OPTS ubuntu@"$EC2_HOST" "umask 077 && cat > $APP_DIR/.env"
           DOCKER_USERNAME=$DOCKER_USERNAME
           IMAGE_TAG=$IMAGE_TAG
