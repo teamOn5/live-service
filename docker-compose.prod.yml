@@ -27,6 +27,9 @@ services:
     restart: always
     ports:
       - "8100:8080"
+    networks:
+      - default
+      - spharos
     environment:
       JAVA_TOOL_OPTIONS: "-Xms128m -Xmx256m -XX:+UseG1GC"
       SPRING_PROFILES_ACTIVE: prod
