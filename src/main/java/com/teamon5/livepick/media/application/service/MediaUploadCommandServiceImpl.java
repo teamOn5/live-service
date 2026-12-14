@@ -6,6 +6,7 @@ import com.teamon5.livepick.media.application.dto.MediaCompleteResult;
 import com.teamon5.livepick.media.application.dto.StoredObject;
 import com.teamon5.livepick.media.application.dto.UploadUrlCommand;
 import com.teamon5.livepick.media.application.dto.UploadUrlResult;
+import com.teamon5.livepick.media.domain.enums.MediaPurpose;
 import com.teamon5.livepick.media.domain.enums.MediaStatus;
 import com.teamon5.livepick.media.domain.exception.MediaErrorCode;
 import com.teamon5.livepick.media.domain.model.Media;
@@ -29,6 +30,7 @@ public class MediaUploadCommandServiceImpl implements MediaUploadCommandService 
 
   private static final ZoneId MEDIA_ZONE = ZoneId.of("Asia/Seoul");
   private static final String LIVE_THUMBNAIL_KEY_PREFIX = "lives/thumbnails/";
+  private static final String HOST_PHOTO_KEY_PREFIX = "hosts/photos/";
   private static final Duration UPLOAD_VALIDITY = Duration.ofMinutes(5);
   private static final Pattern EXTENSION = Pattern.compile("\\.[A-Za-z0-9]{1,10}$");
 
@@ -40,7 +42,7 @@ public class MediaUploadCommandServiceImpl implements MediaUploadCommandService 
   public UploadUrlResult issueUploadUrl(UUID userId, UploadUrlCommand command) {
     LocalDateTime now = LocalDateTime.now(MEDIA_ZONE);
     UUID uploadId = UUID.randomUUID();
-    String objectKey = LIVE_THUMBNAIL_KEY_PREFIX + UUID.randomUUID()
+    String objectKey = keyPrefixOf(command.purpose()) + UUID.randomUUID()
         + extensionOf(command.originalFileName());
     UploadTicket ticket = new UploadTicket(uploadId, userId, now.plus(UPLOAD_VALIDITY));
 
@@ -81,6 +83,13 @@ public class MediaUploadCommandServiceImpl implements MediaUploadCommandService 
         || !Objects.equals(object.contentType(), media.getFileType())) {
       throw new BusinessException(MediaErrorCode.MEDIA_OBJECT_MISMATCH);
     }
+  }
+
+  private String keyPrefixOf(MediaPurpose purpose) {
+    return switch (purpose) {
+      case LIVE_THUMBNAIL -> LIVE_THUMBNAIL_KEY_PREFIX;
+      case HOST_PHOTO -> HOST_PHOTO_KEY_PREFIX;
+    };
   }
 
   private String extensionOf(String fileName) {
