@@ -41,7 +41,10 @@ http {
   sendfile off;
 
   server {
-    listen 8080;
+    listen 8080 ssl;
+    ssl_certificate /etc/letsencrypt/live/stream.livepick.site/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/stream.livepick.site/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
     client_max_body_size 20m;
 
     location /hls {

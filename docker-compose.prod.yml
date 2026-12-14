@@ -18,6 +18,7 @@ services:
     command: ["sh", "-c", "mkdir -p /var/rec && chown nobody:nogroup /var/rec && sed -e \"s|__SPRING_UPSTREAM__|$$SPRING_UPSTREAM|g\" -e \"s|__CALLBACK_TOKEN__|$$LIVE_STREAM_CALLBACK_TOKEN|g\" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
     volumes:
       - ./nginx/nginx.conf.template:/etc/nginx/nginx.conf.template:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
       - recordings:/var/rec
     restart: always
 
