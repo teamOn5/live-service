@@ -10,11 +10,11 @@ public final class LiveChatMessageDocumentMapper {
 
   public static LiveChatMessageDocument toDocument(LiveChatMessage m) {
     return new LiveChatMessageDocument(m.messageUuid(), m.clientMessageId(), m.liveUuid(),
-        m.type(), m.sender(), m.content(), m.createdAt());
+        m.type(), m.sender(), m.content(), m.createdAt(), m.pinned());
   }
 
   public static LiveChatMessage toDomain(LiveChatMessageDocument d) {
     return new LiveChatMessage(d.messageUuid(), d.clientMessageId(), d.liveUuid(), d.type(),
-        d.sender(), d.content(), d.createdAt());
+        d.sender(), d.content(), d.createdAt(), d.pinned());
   }
 }

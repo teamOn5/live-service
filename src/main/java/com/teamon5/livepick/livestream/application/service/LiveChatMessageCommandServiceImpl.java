@@ -60,6 +60,6 @@ public class LiveChatMessageCommandServiceImpl implements LiveChatMessageCommand
     return new LiveChatMessage(receipt.messageId(), null,
         command.liveUuid(), ChatMessageType.TEXT,
         new LiveChatMessage.Sender(command.userId(), null, null, ChatSenderRole.VIEWER),
-        command.content(), receipt.createdAt());
+        command.content(), receipt.createdAt(), false);
   }
 }

@@ -94,7 +94,7 @@ class LiveChatMessageBatchConcurrencyTest {
                 ChatMessageType.TEXT,
                 new LiveChatMessage.Sender(UUID.randomUUID(), null, null,
                     ChatSenderRole.VIEWER),
-                "동시 전송", Instant.now()));
+                "동시 전송", Instant.now(), false));
             return messageId;
           }))
           .collect(Collectors.toList());

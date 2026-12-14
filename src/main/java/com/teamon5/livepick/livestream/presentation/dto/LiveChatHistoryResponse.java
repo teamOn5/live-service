@@ -21,11 +21,13 @@ public record LiveChatHistoryResponse(List<LiveChatMessageResponse> messages, bo
       ChatMessageType type,
       SenderResponse sender,
       String content,
-      Instant createdAt) {
+      Instant createdAt,
+      boolean pinned) {
 
     static LiveChatMessageResponse from(LiveChatMessage message) {
       return new LiveChatMessageResponse(message.messageUuid(), message.type(),
-          SenderResponse.from(message.sender()), message.content(), message.createdAt());
+          SenderResponse.from(message.sender()), message.content(), message.createdAt(),
+          message.pinned());
     }
   }
 
