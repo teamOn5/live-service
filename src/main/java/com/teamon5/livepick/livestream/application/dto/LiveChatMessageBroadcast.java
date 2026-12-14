@@ -12,13 +12,14 @@ public record LiveChatMessageBroadcast(
     ChatMessageType type,
     Sender sender,
     String content,
-    Instant createdAt) {
+    Instant createdAt,
+    boolean pinned) {
 
   public static LiveChatMessageBroadcast from(LiveChatMessage message) {
     return new LiveChatMessageBroadcast(message.messageUuid(), message.type(),
         new Sender(message.sender().userUuid(), message.sender().nickname(),
             message.sender().profileImageUrl(), message.sender().role()),
-        message.content(), message.createdAt());
+        message.content(), message.createdAt(), message.pinned());
   }
 
   public record Sender(

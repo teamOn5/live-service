@@ -96,6 +96,6 @@ class LiveChatMessageServiceImplTest {
   private LiveChatMessage message(UUID targetLiveUuid) {
     return new LiveChatMessage(UUID.randomUUID(), null, targetLiveUuid, ChatMessageType.TEXT,
         new Sender(UUID.randomUUID(), "노글리", null, ChatSenderRole.VIEWER), "안녕하세요",
-        Instant.parse("2026-12-01T11:12:03Z"));
+        Instant.parse("2026-12-01T11:12:03Z"), false);
   }
 }

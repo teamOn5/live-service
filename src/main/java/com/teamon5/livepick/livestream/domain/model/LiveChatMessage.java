@@ -12,7 +12,8 @@ public record LiveChatMessage(
     ChatMessageType type,
     Sender sender,
     String content,
-    Instant createdAt) {
+    Instant createdAt,
+    boolean pinned) {
 
   public record Sender(
       UUID userUuid, String nickname, String profileImageUrl, ChatSenderRole role) {}
