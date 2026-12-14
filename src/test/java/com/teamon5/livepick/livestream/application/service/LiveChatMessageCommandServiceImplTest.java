@@ -17,6 +17,7 @@ import com.teamon5.livepick.live.domain.exception.LiveErrorCode;
 import com.teamon5.livepick.livestream.application.client.LiveChatMessageBuffer;
 import com.teamon5.livepick.livestream.application.client.LiveRealtimePublisher;
 import com.teamon5.livepick.livestream.application.dto.LiveChatReceipt;
+import com.teamon5.livepick.livestream.domain.enums.ChatSenderRole;
 import com.teamon5.livepick.livestream.application.dto.LiveChatSendCommand;
 import com.teamon5.livepick.livestream.domain.enums.LiveRealtimeAudience;
 import com.teamon5.livepick.livestream.domain.exception.LiveStreamErrorCode;
@@ -47,7 +48,7 @@ class LiveChatMessageCommandServiceImplTest {
 
   @Test
   void 방송_중이고_채팅이_켜져_있으면_버퍼에_넣고_시청자에게_발송한다() {
-    LiveChatReceipt receipt = service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요"));
+    LiveChatReceipt receipt = service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요", ChatSenderRole.VIEWER, false));
 
     ArgumentCaptor<LiveChatMessage> saved = ArgumentCaptor.forClass(LiveChatMessage.class);
     verify(buffer).append(saved.capture());
@@ -61,7 +62,7 @@ class LiveChatMessageCommandServiceImplTest {
   void 방송_중이_아니면_버퍼에_넣지_않고_409를_던진다() {
     given(liveQueryService.getStatus(liveUuid)).willReturn(LiveStatus.CREATED);
 
-    assertThatThrownBy(() -> service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요")))
+    assertThatThrownBy(() -> service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요", ChatSenderRole.VIEWER, false)))
         .isInstanceOf(BusinessException.class)
         .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
             .isEqualTo(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION));
@@ -72,7 +73,7 @@ class LiveChatMessageCommandServiceImplTest {
   void 채팅이_꺼져_있으면_403을_던지고_버퍼에_넣지_않는다() {
     given(liveQueryService.isChatEnabled(liveUuid)).willReturn(false);
 
-    assertThatThrownBy(() -> service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요")))
+    assertThatThrownBy(() -> service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요", ChatSenderRole.VIEWER, false)))
         .isInstanceOf(BusinessException.class)
         .satisfies(e -> assertThat(((BusinessException) e).getErrorCode())
             .isEqualTo(LiveStreamErrorCode.CHAT_DISABLED));
@@ -83,7 +84,7 @@ class LiveChatMessageCommandServiceImplTest {
   void 버퍼_저장이_실패하면_발송하지_않는다() {
     doThrow(new IllegalStateException("redis down")).when(buffer).append(any());
 
-    assertThatThrownBy(() -> service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요")))
+    assertThatThrownBy(() -> service.send(new LiveChatSendCommand(liveUuid, userId, "안녕하세요", ChatSenderRole.VIEWER, false)))
         .isInstanceOf(IllegalStateException.class);
     verify(publisher, never()).publish(any(), any(), any(), any());
   }
