@@ -16,4 +16,4 @@ public record LiveChatMessageDocument(
     Sender sender,
     String content,
     Instant createdAt,
-    boolean pinned) {}
+    Boolean pinned) {}
