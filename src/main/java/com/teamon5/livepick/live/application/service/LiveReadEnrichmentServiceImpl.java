@@ -8,14 +8,22 @@ import com.teamon5.livepick.live.application.dto.ProductInfo;
 import com.teamon5.livepick.live.application.dto.ShopCouponInfo;
 import com.teamon5.livepick.live.application.dto.ShopInfo;
 import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
+import com.teamon5.livepick.live.domain.model.Live;
+import com.teamon5.livepick.live.domain.model.LiveHost;
 import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Coupon;
+import com.teamon5.livepick.live.domain.model.LiveReadModel.Host;
+import com.teamon5.livepick.live.domain.model.LiveReadModel.MediaImage;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
+import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import com.teamon5.livepick.media.application.dto.MediaResult;
+import com.teamon5.livepick.media.application.service.MediaQueryService;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,19 +35,25 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
   // 일시 장애로 실패한 횟수가 이 값에 닿으면 더 재시도하지 않고 FAILED로 둔다.
   private static final int MAX_ATTEMPTS = 5;
   private static final String ON_SALE = "ON_SALE";
+  private static final String LIVE_MEDIA_PATH = "/api/v1/lives/media/";
 
   private final ShopInfoClient shopInfoClient;
   private final ProductInfoClient productInfoClient;
   private final ShopCouponClient shopCouponClient;
   private final LiveReadRepository liveReadRepository;
+  private final LiveRepository liveRepository;
+  private final MediaQueryService mediaQueryService;
 
   public LiveReadEnrichmentServiceImpl(ShopInfoClient shopInfoClient,
       ProductInfoClient productInfoClient, ShopCouponClient shopCouponClient,
-      LiveReadRepository liveReadRepository) {
+      LiveReadRepository liveReadRepository, LiveRepository liveRepository,
+      MediaQueryService mediaQueryService) {
     this.shopInfoClient = shopInfoClient;
     this.productInfoClient = productInfoClient;
     this.shopCouponClient = shopCouponClient;
     this.liveReadRepository = liveReadRepository;
+    this.liveRepository = liveRepository;
+    this.mediaQueryService = mediaQueryService;
   }
 
   // 쇼핑몰이 없으면 재시도해도 소용없으므로 바로 FAILED로 둔다.
@@ -57,7 +71,9 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
       }
       List<Product> products = resolveProducts(live.products(), live.shop().shopUuid());
       List<Coupon> coupons = resolveCoupons(live.coupons(), Instant.now());
-      return live.withEnrichment(toShop(shop.get()), products, coupons, EnrichmentStatus.COMPLETED,
+      List<Host> hosts = resolveHosts(live.liveUuid());
+      return live.withHosts(hosts).withEnrichment(toShop(shop.get()), products, coupons,
+          EnrichmentStatus.COMPLETED,
           attempts);
     } catch (BusinessException e) {
       EnrichmentStatus status =
@@ -70,6 +86,25 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
   public void retryPending(int limit) {
     liveReadRepository.findPendingEnrichment(limit)
         .forEach(live -> liveReadRepository.save(enrich(live)));
+  }
+
+  // 호스트 이름과 사진은 방송 DB에 있으므로 여기서 읽는다. 사진은 미디어 UUID로 바꿔 라이브 미디어 경로를 쓴다.
+  private List<Host> resolveHosts(UUID liveUuid) {
+    List<LiveHost> hosts = liveRepository.findByLiveUuid(liveUuid)
+        .map(Live::getHosts).orElse(List.of());
+    Map<Long, MediaResult> media = mediaQueryService.findAllById(hosts.stream()
+        .map(LiveHost::getImageMediaId).filter(Objects::nonNull).toList());
+    return hosts.stream()
+        .map(host -> new Host(host.getName(), profileImage(media.get(host.getImageMediaId())),
+            host.getDisplayOrder()))
+        .toList();
+  }
+
+  private static MediaImage profileImage(MediaResult media) {
+    if (media == null) {
+      return null;
+    }
+    return new MediaImage(media.mediaId(), LIVE_MEDIA_PATH + media.mediaId());
   }
 
   private List<Product> resolveProducts(List<Product> placeholders, UUID shopUuid) {
