@@ -60,26 +60,48 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
   // 상품은 같은 쇼핑몰 소속이고, 판매 중이고, 이벤트의 옵션과 같은 것만 남긴다.
   // 쿠폰은 라이브 전용이고 기간이 지나지 않은 것만 남긴다. 없는 상품·쿠폰은 뺀다.
   // 상품·쿠폰 ID는 PENDING 동안에도 읽기 모델에 남아 있으므로, 재시도할 때 같은 목록으로 다시 조회한다.
+  // 쇼핑몰, 상품, 쿠폰, 호스트를 각각 따로 채운다. 한 단계가 실패해도 나머지는 채우고,
+  // 실패한 단계는 이전 값(자리표시자)을 남겨 두었다가 다시 시도한다.
   @Override
   public LiveReadModel enrich(LiveReadModel live) {
     int attempts = live.enrichmentAttempts() + 1;
+    boolean failed = false;
+
+    LiveReadModel result = live.withHosts(resolveHosts(live.liveUuid()));
+
+    Shop shop = live.shop();
     try {
-      Optional<ShopInfo> shop = shopInfoClient.findShop(live.shop().shopUuid());
-      if (shop.isEmpty()) {
-        return live.withEnrichment(live.shop(), live.products(), live.coupons(),
+      Optional<ShopInfo> found = shopInfoClient.findShop(live.shop().shopUuid());
+      if (found.isEmpty()) {
+        return result.withEnrichment(live.shop(), live.products(), live.coupons(),
             EnrichmentStatus.FAILED, attempts);
       }
-      List<Product> products = resolveProducts(live.products(), live.shop().shopUuid());
-      List<Coupon> coupons = resolveCoupons(live.coupons(), Instant.now());
-      List<Host> hosts = resolveHosts(live.liveUuid());
-      return live.withHosts(hosts).withEnrichment(toShop(shop.get()), products, coupons,
-          EnrichmentStatus.COMPLETED,
-          attempts);
+      shop = toShop(found.get());
     } catch (BusinessException e) {
-      EnrichmentStatus status =
-          attempts >= MAX_ATTEMPTS ? EnrichmentStatus.FAILED : EnrichmentStatus.PENDING;
-      return live.withEnrichment(live.shop(), live.products(), live.coupons(), status, attempts);
+      failed = true;
     }
+
+    List<Product> products = live.products();
+    try {
+      products = resolveProducts(live.products(), live.shop().shopUuid());
+    } catch (BusinessException e) {
+      failed = true;
+    }
+
+    List<Coupon> coupons = live.coupons();
+    try {
+      coupons = resolveCoupons(live.coupons(), Instant.now());
+    } catch (BusinessException e) {
+      failed = true;
+    }
+
+    EnrichmentStatus status;
+    if (!failed) {
+      status = EnrichmentStatus.COMPLETED;
+    } else {
+      status = attempts >= MAX_ATTEMPTS ? EnrichmentStatus.FAILED : EnrichmentStatus.PENDING;
+    }
+    return result.withEnrichment(shop, products, coupons, status, attempts);
   }
 
   @Override
@@ -110,7 +132,7 @@ public class LiveReadEnrichmentServiceImpl implements LiveReadEnrichmentService 
   private List<Product> resolveProducts(List<Product> placeholders, UUID shopUuid) {
     List<Product> products = new ArrayList<>();
     for (Product placeholder : placeholders) {
-      productInfoClient.findProduct(placeholder.productUuid())
+      productInfoClient.findProduct(placeholder.productUuid(), placeholder.productOptionUuid())
           .filter(info -> isSellable(info, shopUuid, placeholder))
           .map(info -> toProduct(info, placeholder.displayOrder()))
           .ifPresent(products::add);
