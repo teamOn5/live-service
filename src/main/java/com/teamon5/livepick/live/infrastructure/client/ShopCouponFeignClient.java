@@ -1,6 +1,5 @@
 package com.teamon5.livepick.live.infrastructure.client;
 
-import com.msa.common.web.response.ApiResponse;
 import java.util.UUID;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,6 +10,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 public interface ShopCouponFeignClient {
 
   @GetMapping("/internal/v1/coupons/shops/{shopCouponId}")
-  ApiResponse<ShopCouponDetailResponse> getShopCoupon(
+  ShopCouponDetailResponse getShopCoupon(
       @PathVariable("shopCouponId") UUID shopCouponId);
 }
