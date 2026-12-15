@@ -3,6 +3,7 @@ package com.teamon5.livepick.live.infrastructure.messaging;
 import com.msa.common.event.EventEnvelope;
 import com.msa.common.event.EventJson;
 import com.msa.common.event.EventTopics;
+import com.msa.common.event.live.LiveCanceledEvent;
 import com.msa.common.event.live.LiveCreatedEvent;
 import com.msa.common.event.live.LiveEndedEvent;
 import com.msa.common.event.live.LiveEventType;
@@ -35,6 +36,11 @@ public class LiveReadModelConsumer {
     } else if (LiveEventType.ENDED.equals(eventType)) {
       EventEnvelope<LiveEndedEvent> envelope = EventJson.fromJson(message, LiveEndedEvent.class);
       liveReadSyncService.applyEnded(envelope.payload(), envelope.eventId(),
+          envelope.occurredAt());
+    } else if (LiveEventType.CANCELED.equals(eventType)) {
+      EventEnvelope<LiveCanceledEvent> envelope =
+          EventJson.fromJson(message, LiveCanceledEvent.class);
+      liveReadSyncService.applyCanceled(envelope.payload(), envelope.eventId(),
           envelope.occurredAt());
     }
   }
