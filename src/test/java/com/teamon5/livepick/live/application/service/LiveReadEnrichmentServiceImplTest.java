@@ -53,7 +53,7 @@ class LiveReadEnrichmentServiceImplTest {
   @Test
   void 쇼핑몰_상품_쿠폰을_찾으면_상세를_채우고_COMPLETED로_바꾼다() {
     stubShop();
-    when(productInfoClient.findProduct(PRODUCT_ID)).thenReturn(Optional.of(productInfo(SHOP_ID,
+    when(productInfoClient.findProduct(PRODUCT_ID, any())).thenReturn(Optional.of(productInfo(SHOP_ID,
         "ON_SALE", OPTION_ID)));
     when(shopCouponClient.findShopCoupon(COUPON_ID))
         .thenReturn(Optional.of(liveCoupon(Instant.now().plus(1, ChronoUnit.DAYS))));
@@ -79,11 +79,11 @@ class LiveReadEnrichmentServiceImplTest {
     UUID otherProduct = UUID.randomUUID();
     UUID soldOutProduct = UUID.randomUUID();
     UUID otherOptionProduct = UUID.randomUUID();
-    when(productInfoClient.findProduct(otherProduct))
+    when(productInfoClient.findProduct(otherProduct, any()))
         .thenReturn(Optional.of(productInfo(otherShop, "ON_SALE", OPTION_ID)));
-    when(productInfoClient.findProduct(soldOutProduct))
+    when(productInfoClient.findProduct(soldOutProduct, any()))
         .thenReturn(Optional.of(productInfo(SHOP_ID, "SOLD_OUT", OPTION_ID)));
-    when(productInfoClient.findProduct(otherOptionProduct))
+    when(productInfoClient.findProduct(otherOptionProduct, any()))
         .thenReturn(Optional.of(productInfo(SHOP_ID, "ON_SALE", UUID.randomUUID())));
 
     LiveReadModel result = service.enrich(pendingLive(List.of(
@@ -134,7 +134,7 @@ class LiveReadEnrichmentServiceImplTest {
   @Test
   void 상품_조회_중_장애가_나도_PENDING으로_두고_자리표시자를_유지한다() {
     stubShop();
-    when(productInfoClient.findProduct(PRODUCT_ID))
+    when(productInfoClient.findProduct(PRODUCT_ID, any()))
         .thenThrow(new BusinessException(CommonErrorCode.EXTERNAL_SERVICE_ERROR));
 
     LiveReadModel result = service.enrich(pendingLive(List.of(productPlaceholder()),

@@ -17,9 +17,9 @@ public class ProductInfoClientImpl implements ProductInfoClient {
   private final ProductFeignClient productFeignClient;
 
   @Override
-  public Optional<ProductInfo> findProduct(UUID productUuid) {
+  public Optional<ProductInfo> findProduct(UUID productUuid, UUID productOptionUuid) {
     try {
-      return Optional.ofNullable(productFeignClient.getProduct(productUuid))
+      return Optional.ofNullable(productFeignClient.getProduct(productUuid, productOptionUuid))
           .map(body -> new ProductInfo(body.productUuid(), body.shopUuid(), body.productName(),
               body.representativeImageUrl(), body.saleStatus(), body.minPrice(), body.maxPrice(),
               body.productOptionUuid(), body.optionName()));
