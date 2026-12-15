@@ -28,7 +28,7 @@ public class CouponIssueClientImpl implements CouponIssueClient {
     FeignException lastFailure = null;
     for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       try {
-        return toStatus(couponFeignClient.issue(request));
+        return toStatus(couponFeignClient.issue(shopCouponId, request));
       } catch (FeignException e) {
         if (!isRetryable(e)) {
           throw toBusinessException(e);
