@@ -15,6 +15,6 @@ public final class LiveChatMessageDocumentMapper {
 
   public static LiveChatMessage toDomain(LiveChatMessageDocument d) {
     return new LiveChatMessage(d.messageUuid(), d.clientMessageId(), d.liveUuid(), d.type(),
-        d.sender(), d.content(), d.createdAt(), d.pinned());
+        d.sender(), d.content(), d.createdAt(), Boolean.TRUE.equals(d.pinned()));
   }
 }
