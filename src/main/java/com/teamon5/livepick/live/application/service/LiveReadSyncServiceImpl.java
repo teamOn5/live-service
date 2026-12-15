@@ -1,11 +1,13 @@
 package com.teamon5.livepick.live.application.service;
 
+import com.msa.common.event.live.LiveCanceledEvent;
 import com.msa.common.event.live.LiveCreatedEvent;
 import com.msa.common.event.live.LiveEndedEvent;
 import com.msa.common.event.live.LiveProduct;
 import com.msa.common.event.live.LiveStartedEvent;
 import com.teamon5.livepick.live.domain.enums.EnrichmentStatus;
 import com.teamon5.livepick.live.domain.enums.LiveCategory;
+import com.teamon5.livepick.live.domain.enums.LiveCancelReason;
 import com.teamon5.livepick.live.domain.enums.LiveEndReason;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.live.domain.enums.ShopStatus;
@@ -50,6 +52,14 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
   public void applyEnded(LiveEndedEvent event, String eventId, Instant occurredAt) {
     liveReadRepository.findById(event.liveUuid()).ifPresent(live -> liveReadRepository.save(
         live.ended(LiveEndReason.valueOf(event.reason()), toInstant(event.endedAt()), eventId,
+            occurredAt)));
+  }
+
+  // 취소는 읽기 모델이 있을 때만 상태를 바꾼다. 취소 사유와 시각을 함께 남긴다.
+  @Override
+  public void applyCanceled(LiveCanceledEvent event, String eventId, Instant occurredAt) {
+    liveReadRepository.findById(event.liveUuid()).ifPresent(live -> liveReadRepository.save(
+        live.canceled(LiveCancelReason.valueOf(event.reason()), occurredAt, eventId,
             occurredAt)));
   }
 
