@@ -88,6 +88,14 @@ public record LiveReadModel(
   }
 
   // 쇼핑몰·쿠폰 상세를 채운 결과를 반영한다. 쿠폰이 하나도 남지 않으면 쿠폰 없음으로 본다.
+  public LiveReadModel withHosts(List<Host> enrichedHosts) {
+    return new LiveReadModel(liveUuid, status, endReason, cancelReason, title, description,
+        thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt, autoCancelAt, startedAt,
+        endedAt, canceledAt, shop, enrichedHosts, products, coupons, hasCoupon, chatEnabled,
+        chatChannel, playbackUrl, notice, replay, stats, viewerCount, reservationCount, deleted,
+        version, lastEventId, createdAt, updatedAt, enrichmentStatus, enrichmentAttempts);
+  }
+
   public LiveReadModel withEnrichment(Shop enrichedShop, List<Product> enrichedProducts,
       List<Coupon> enrichedCoupons, EnrichmentStatus enrichment, int attempts) {
     return new LiveReadModel(liveUuid, status, endReason, cancelReason, title, description,

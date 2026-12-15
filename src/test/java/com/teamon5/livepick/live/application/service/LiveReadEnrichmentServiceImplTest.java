@@ -23,6 +23,8 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel.Coupon;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Product;
 import com.teamon5.livepick.live.domain.model.LiveReadModel.Shop;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
+import com.teamon5.livepick.live.domain.repository.LiveRepository;
+import com.teamon5.livepick.media.application.service.MediaQueryService;
 import com.teamon5.livepick.livecoupon.domain.enums.DiscountType;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -42,8 +44,11 @@ class LiveReadEnrichmentServiceImplTest {
   private final ProductInfoClient productInfoClient = mock(ProductInfoClient.class);
   private final ShopCouponClient shopCouponClient = mock(ShopCouponClient.class);
   private final LiveReadRepository liveReadRepository = mock(LiveReadRepository.class);
+  private final LiveRepository liveRepository = mock(LiveRepository.class);
+  private final MediaQueryService mediaQueryService = mock(MediaQueryService.class);
   private final LiveReadEnrichmentServiceImpl service = new LiveReadEnrichmentServiceImpl(
-      shopInfoClient, productInfoClient, shopCouponClient, liveReadRepository);
+      shopInfoClient, productInfoClient, shopCouponClient, liveReadRepository, liveRepository,
+      mediaQueryService);
 
   @Test
   void 쇼핑몰_상품_쿠폰을_찾으면_상세를_채우고_COMPLETED로_바꾼다() {

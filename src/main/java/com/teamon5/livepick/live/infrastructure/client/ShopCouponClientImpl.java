@@ -28,7 +28,7 @@ public class ShopCouponClientImpl implements ShopCouponClient {
   @Override
   public Optional<ShopCouponInfo> findShopCoupon(UUID shopCouponUuid) {
     try {
-      return Optional.ofNullable(shopCouponFeignClient.getShopCoupon(shopCouponUuid).data())
+      return Optional.ofNullable(shopCouponFeignClient.getShopCoupon(shopCouponUuid))
           .map(ShopCouponClientImpl::toInfo);
     } catch (FeignException.NotFound e) {
       return Optional.empty();
