@@ -50,7 +50,7 @@ spring:
         config:
           coupon-service:
             connect-timeout: 1000
-            read-timeout: 2000
+            read-timeout: 5000
           shop-service:
             connect-timeout: 1000
             read-timeout: 2000
