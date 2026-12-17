@@ -106,7 +106,9 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
         null,
         null,
         new Shop(event.shopUuid(), null, null, ShopStatus.ACTIVE),
-        List.of(),
+        event.hosts() == null ? List.of() : event.hosts().stream()
+            .map(host -> new LiveReadModel.Host(host.nickname(), null, host.displayOrder()))
+            .toList(),
         productPlaceholders,
         couponPlaceholders,
         !couponPlaceholders.isEmpty(),

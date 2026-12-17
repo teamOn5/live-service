@@ -72,7 +72,10 @@ public class LiveCommandServiceImpl implements LiveCommandService {
         command.products().stream()
             .map(product -> new LiveProduct(product.productId(), product.productOptionId()))
             .toList(),
-        command.couponIds()));
+        command.couponIds(),
+        live.getHosts().stream()
+            .map(host -> new com.msa.common.event.live.LiveHost(host.getName(), host.getDisplayOrder(), null, null))
+            .toList()));
     liveOutboxRepository.save(LiveOutbox.created(UUID.fromString(envelope.eventId()),
         live.getLiveUuid(), command.shopId(), EventJson.toJson(envelope),
         envelope.occurredAt().atZone(LIVE_ZONE).toLocalDateTime()));
