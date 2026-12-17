@@ -88,6 +88,6 @@ class LiveReadSyncServiceImplTest {
     return new LiveCreatedEvent(LIVE_ID, UUID.randomUUID(), UUID.randomUUID(), "제목",
         "설명", null, "FASHION", LocalDateTime.of(2026, 12, 10, 10, 0),
         LocalDateTime.of(2026, 12, 10, 11, 0), List.of("테스트"), List.of(),
-        couponId == null ? List.of() : List.of(couponId));
+        couponId == null ? List.of() : List.of(couponId), List.of());
   }
 }
