@@ -132,4 +132,9 @@ public class LiveReadSyncServiceImpl implements LiveReadSyncService {
   private static Instant toInstant(LocalDateTime dateTime) {
     return dateTime == null ? null : dateTime.atZone(LIVE_ZONE).toInstant();
   }
+  @Override
+  public void applyReady(java.util.UUID liveUuid, Instant occurredAt) {
+    liveReadRepository.findById(liveUuid)
+        .ifPresent(model -> liveReadRepository.save(model.ready(occurredAt)));
+  }
 }

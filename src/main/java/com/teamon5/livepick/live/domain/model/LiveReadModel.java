@@ -87,6 +87,15 @@ public record LiveReadModel(
         enrichmentAttempts);
   }
 
+  public LiveReadModel ready(Instant occurredAt) {
+    return new LiveReadModel(liveUuid, LiveStatus.READY, endReason, cancelReason, title,
+        description, thumbnail, category, hashtags, scheduledStartAt, scheduledEndAt,
+        autoCancelAt, startedAt, endedAt, canceledAt, shop, hosts, products, coupons, hasCoupon,
+        chatEnabled, chatChannel, playbackUrl, notice, replay, stats, viewerCount,
+        reservationCount, deleted, version, lastEventId, createdAt, occurredAt, enrichmentStatus,
+        enrichmentAttempts);
+  }
+
   public LiveReadModel canceled(LiveCancelReason reason, Instant canceledAt, String eventId,
       Instant occurredAt) {
     return new LiveReadModel(liveUuid, LiveStatus.CANCELED, endReason, reason, title,

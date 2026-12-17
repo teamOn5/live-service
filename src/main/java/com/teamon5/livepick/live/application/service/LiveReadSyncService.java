@@ -15,4 +15,6 @@ public interface LiveReadSyncService {
   void applyEnded(LiveEndedEvent event, String eventId, Instant occurredAt);
 
   void applyCanceled(LiveCanceledEvent event, String eventId, Instant occurredAt);
+
+  void applyReady(java.util.UUID liveUuid, Instant occurredAt);
 }

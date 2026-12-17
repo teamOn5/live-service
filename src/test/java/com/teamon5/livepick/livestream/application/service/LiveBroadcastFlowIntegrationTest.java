@@ -106,7 +106,7 @@ class LiveBroadcastFlowIntegrationTest {
         new IngestConnectionRepositoryImpl(redisTemplate),
         new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",
             "https://play/preview/hls", "rtmp://relay/show", TOKEN),
-        liveQueryService, liveCommandService, shopPermissionService);
+        liveQueryService, liveCommandService, org.mockito.Mockito.mock(com.teamon5.livepick.live.application.service.LiveReadSyncService.class), shopPermissionService);
     startFacade = new LiveStartFacade(shopPermissionService, liveQueryService,
         liveStreamService, liveCommandService);
     endFacade = new LiveEndFacade(shopPermissionService, liveQueryService, liveCommandService);

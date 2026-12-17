@@ -5,6 +5,7 @@ import com.msa.common.core.error.CommonErrorCode;
 import com.teamon5.livepick.live.application.dto.ShopLiveResult;
 import com.teamon5.livepick.live.application.service.LiveCommandService;
 import com.teamon5.livepick.live.application.service.LiveQueryService;
+import com.teamon5.livepick.live.application.service.LiveReadSyncService;
 import com.teamon5.livepick.live.application.service.ShopPermissionService;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
 import com.teamon5.livepick.livestream.application.dto.LivePreflightResult;
@@ -42,6 +43,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   private final LiveStreamProperties liveStreamProperties;
   private final LiveQueryService liveQueryService;
   private final LiveCommandService liveCommandService;
+  private final LiveReadSyncService liveReadSyncService;
   private final ShopPermissionService shopPermissionService;
 
   @Override
@@ -109,6 +111,7 @@ public class LiveStreamServiceImpl implements LiveStreamService {
   private void markReady(UUID liveUuid) {
     try {
       liveCommandService.ready(liveUuid);
+      liveReadSyncService.applyReady(liveUuid, java.time.Instant.now());
     } catch (BusinessException e) {
       // 상태 전이 충돌(LIVE4091)은 다른 요청이 이미 처리했다는 뜻이므로 무시한다.
     }
