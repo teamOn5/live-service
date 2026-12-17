@@ -48,7 +48,7 @@ class LiveStreamServiceImplTest {
   private final LiveStreamService service = new LiveStreamServiceImpl(repository, connections,
       new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",
           "https://play/preview/hls", "rtmp://relay/show", TOKEN),
-      liveQueryService, liveCommandService, shopPermissionService);
+      liveQueryService, liveCommandService, org.mockito.Mockito.mock(com.teamon5.livepick.live.application.service.LiveReadSyncService.class), shopPermissionService);
 
   @Test
   void 송출_키를_발급하고_설정된_송출_주소와_함께_저장한다() {

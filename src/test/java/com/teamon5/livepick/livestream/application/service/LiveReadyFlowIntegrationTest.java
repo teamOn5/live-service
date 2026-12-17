@@ -96,7 +96,7 @@ class LiveReadyFlowIntegrationTest {
         new IngestConnectionRepositoryImpl(redisTemplate),
         new LiveStreamProperties("rtmps://ingest/live", "https://play/hls",
             "https://play/preview/hls", "rtmp://relay/show", TOKEN),
-        liveQueryService, liveCommandService, mock(ShopPermissionService.class));
+        liveQueryService, liveCommandService, org.mockito.Mockito.mock(com.teamon5.livepick.live.application.service.LiveReadSyncService.class), mock(ShopPermissionService.class));
   }
 
   @AfterEach
