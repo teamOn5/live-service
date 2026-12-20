@@ -1,0 +1,5 @@
+﻿total_quantity	issued_quantity	within_stock
+1000	868	1
+user_coupon_rows	distinct_users	max_per_user
+868	868	1
+

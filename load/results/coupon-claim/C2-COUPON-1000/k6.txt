@@ -1,0 +1,9 @@
+﻿k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

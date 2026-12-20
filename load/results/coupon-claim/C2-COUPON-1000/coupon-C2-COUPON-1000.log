@@ -1,0 +1,35 @@
+
+
+  █ THRESHOLDS 
+
+    general_coupon_claim_ms
+    ✗ 'p(95)<500' p(95)=26.87s
+    ✗ 'p(99)<1000' p(99)=27.82s
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    general_coupon_claim_ms........: avg=16.42s min=1.33s med=15.97s p(90)=25.72s p(95)=26.87s p(99)=27.82s max=28.07s
+    general_coupon_created.........: 848    29.953686/s
+    general_coupon_http_failed.....: 152    5.369057/s
+
+    HTTP
+    http_req_duration..............: avg=16.42s min=1.33s med=15.97s p(90)=25.72s p(95)=26.87s p(99)=27.82s max=28.07s
+      { expected_response:true }...: avg=16.34s min=1.33s med=16.82s p(90)=26.06s p(95)=27.05s p(99)=27.85s max=28.07s
+    http_req_failed................: 15.20% 152 out of 1000
+    http_reqs......................: 1000   35.322743/s
+
+    EXECUTION
+    iteration_duration.............: avg=16.59s min=1.48s med=16.18s p(90)=25.86s p(95)=27.02s p(99)=27.97s max=28.27s
+    iterations.....................: 1000   35.322743/s
+    vus............................: 30     min=30          max=1000
+    vus_max........................: 1000   min=1000        max=1000
+
+    NETWORK
+    data_received..................: 662 kB 23 kB/s
+    data_sent......................: 446 kB 16 kB/s
+
+
+
+time="2026-12-20T15:28:16Z" level=error msg="thresholds on metrics 'general_coupon_claim_ms' have been crossed"

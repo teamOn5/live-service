@@ -1,0 +1,199 @@
+=== B-COUPON-100
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	1	1
+user_coupon_rows	distinct_users	max_per_user
+1	1	1
+
+coupon health=200 scope=COUPON
+
+
+=== B-COUPON-500
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	1	1
+user_coupon_rows	distinct_users	max_per_user
+1	1	1
+
+coupon health=200 scope=COUPON
+
+
+=== B-COUPON-1000
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	1	1
+user_coupon_rows	distinct_users	max_per_user
+1	1	1
+
+coupon health=200 scope=COUPON
+
+
+=== A-COUPON_USER-10
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	10	1
+user_coupon_rows	distinct_users	max_per_user
+10	10	1
+
+coupon health=200 scope=COUPON_USER
+
+
+=== A-COUPON_USER-100
+k6 exit=0
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	0	1
+user_coupon_rows	distinct_users	max_per_user
+0	0	NULL
+
+coupon health=200 scope=COUPON_USER
+
+
+=== A-COUPON_USER-500
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	500	1
+user_coupon_rows	distinct_users	max_per_user
+500	500	1
+
+coupon health=200 scope=COUPON_USER
+
+
+=== A-COUPON_USER-1000
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	1000	1
+user_coupon_rows	distinct_users	max_per_user
+1000	1000	1
+
+coupon health=200 scope=COUPON_USER
+
+
+=== B-COUPON_USER-10
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	1	1
+user_coupon_rows	distinct_users	max_per_user
+1	1	1
+
+coupon health=200 scope=COUPON_USER
+
+
+=== B-COUPON_USER-100
+k6 exit=0
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	0	1
+user_coupon_rows	distinct_users	max_per_user
+0	0	NULL
+
+coupon health=200 scope=COUPON_USER
+
+
+=== B-COUPON_USER-500
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	1	1
+user_coupon_rows	distinct_users	max_per_user
+1	1	1
+
+coupon health=200 scope=COUPON_USER
+
+
+=== B-COUPON_USER-1000
+k6 exit=99
+ssh : head: invalid number of lines: ‘20\r’
+At C:\Users\송유진\orca\workspaces\live-service\sawfish\load\scripts\coupon-claim-run.ps1:22 char:109
++ ... "`r", "") | ssh -i $sshKey -o StrictHostKeyChecking=accept-new -o Log ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (head: invalid number of lines: ‘20\r’:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+total_quantity	issued_quantity	within_stock
+1000	0	1
+user_coupon_rows	distinct_users	max_per_user
+0	0	NULL
+
+coupon health=200 scope=COUPON_USER
+
+
+MATRIX DONE

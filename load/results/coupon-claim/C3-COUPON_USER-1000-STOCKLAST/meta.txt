@@ -1,0 +1,3 @@
+﻿shop_coupon_uuid=3ae5603b-fc8b-11f1-a654-0ae86b64b91c
+lock_scope=COUPON_USER stock_order=STOCK_LAST requests=1000 stock=1000 same_user=0 token_offset=0
+
