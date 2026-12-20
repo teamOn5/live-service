@@ -2,6 +2,7 @@ package com.teamon5.livepick.live.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,7 +54,7 @@ class LiveReadEnrichmentServiceImplTest {
   @Test
   void 쇼핑몰_상품_쿠폰을_찾으면_상세를_채우고_COMPLETED로_바꾼다() {
     stubShop();
-    when(productInfoClient.findProduct(PRODUCT_ID, any())).thenReturn(Optional.of(productInfo(SHOP_ID,
+    when(productInfoClient.findProduct(eq(PRODUCT_ID), any())).thenReturn(Optional.of(productInfo(SHOP_ID,
         "ON_SALE", OPTION_ID)));
     when(shopCouponClient.findShopCoupon(COUPON_ID))
         .thenReturn(Optional.of(liveCoupon(Instant.now().plus(1, ChronoUnit.DAYS))));
@@ -79,11 +80,11 @@ class LiveReadEnrichmentServiceImplTest {
     UUID otherProduct = UUID.randomUUID();
     UUID soldOutProduct = UUID.randomUUID();
     UUID otherOptionProduct = UUID.randomUUID();
-    when(productInfoClient.findProduct(otherProduct, any()))
+    when(productInfoClient.findProduct(eq(otherProduct), any()))
         .thenReturn(Optional.of(productInfo(otherShop, "ON_SALE", OPTION_ID)));
-    when(productInfoClient.findProduct(soldOutProduct, any()))
+    when(productInfoClient.findProduct(eq(soldOutProduct), any()))
         .thenReturn(Optional.of(productInfo(SHOP_ID, "SOLD_OUT", OPTION_ID)));
-    when(productInfoClient.findProduct(otherOptionProduct, any()))
+    when(productInfoClient.findProduct(eq(otherOptionProduct), any()))
         .thenReturn(Optional.of(productInfo(SHOP_ID, "ON_SALE", UUID.randomUUID())));
 
     LiveReadModel result = service.enrich(pendingLive(List.of(
@@ -121,6 +122,10 @@ class LiveReadEnrichmentServiceImplTest {
   void 외부_장애가_나면_PENDING으로_두고_시도_횟수를_올린다() {
     when(shopInfoClient.findShop(SHOP_ID))
         .thenThrow(new BusinessException(CommonErrorCode.EXTERNAL_SERVICE_ERROR));
+    when(productInfoClient.findProduct(eq(PRODUCT_ID), any()))
+        .thenThrow(new BusinessException(CommonErrorCode.EXTERNAL_SERVICE_ERROR));
+    when(shopCouponClient.findShopCoupon(COUPON_ID))
+        .thenThrow(new BusinessException(CommonErrorCode.EXTERNAL_SERVICE_ERROR));
 
     LiveReadModel result = service.enrich(pendingLive(List.of(productPlaceholder()),
         List.of(COUPON_ID), 1));
@@ -134,7 +139,7 @@ class LiveReadEnrichmentServiceImplTest {
   @Test
   void 상품_조회_중_장애가_나도_PENDING으로_두고_자리표시자를_유지한다() {
     stubShop();
-    when(productInfoClient.findProduct(PRODUCT_ID, any()))
+    when(productInfoClient.findProduct(eq(PRODUCT_ID), any()))
         .thenThrow(new BusinessException(CommonErrorCode.EXTERNAL_SERVICE_ERROR));
 
     LiveReadModel result = service.enrich(pendingLive(List.of(productPlaceholder()),
