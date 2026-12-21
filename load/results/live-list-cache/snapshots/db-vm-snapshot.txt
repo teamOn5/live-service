@@ -1,0 +1,8 @@
+﻿# DB VM livepick-db: 컨테이너 상태 (측정 후)
+
+- lp-redis  redis:7  Up 17 hours
+- lp-mysql  mysql:8.0  Up 17 hours
+- lp-kafka  apache/kafka:3.9.0  Up 17 hours
+- lp-mongo  mongo:7  Up 17 hours
+
+DB 명령 카운터는 db-opcounters.txt 참고.

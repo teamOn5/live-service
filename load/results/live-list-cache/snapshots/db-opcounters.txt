@@ -1,0 +1,19 @@
+# MongoDB opcounters (lp-mongo, livepick-db) - 목록 캐시 검증
+
+측정 방법: serverStatus().opcounters 를 부하 전후로 읽는다. 명령은 find/count/aggregate 를 포함한다(`command`).
+배경 소음은 부하 없이 60초 동안 따로 쟀다.
+
+| 구간 | command 증가 | 요청 수 | 비고 |
+|---|---|---|---|
+| 부하 없음 60초 (배경) | 57 | 0 | heartbeat·스케줄러 등 배경 명령 |
+| 목록 100명 60초 (변경 후) | 122 | 5,989 | 배경 57을 빼면 약 65 |
+
+요청당 Mongo command: 약 65 / 5,989 ≈ 0.01
+
+예상치 (측정 아님, 코드 기준): 캐시가 없던 변경 전에는 목록 요청 1회마다
+`findViewerLives`의 find 1회 + count 1회, `countViewerLivesByStatus`의 aggregate 1회 = 3회.
+5,989 요청이면 약 17,967회. 변경 전 DB 명령 수는 실제로 측정하지 않았다.
+
+원자료:
+- before: query=8562, command=53085
+- after:  query=8595, command=53207
