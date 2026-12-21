@@ -30,3 +30,12 @@
 - 판매자 계정 토큰은 테스트 환경에서 로컬로 발급했다 (JWT 시크릿 사용). 작업 로그에 값이 남지 않도록 했다.
 - Redis 비밀번호가 작업 로그에 한 번 출력됐다. 교체 권장.
 - 게이트웨이 WebSocket 확장 테스트는 메모리 제한 상향 승인 대기 중이다.
+
+## 목록 캐시 A/B 실험 (2026-12-21)
+| 대상 | 내용 | 상태 | 정리 |
+|---|---|---|---|
+| `livepick_prod.live_reads` 문서 5,000건 | 제목 `LOADSEED-<번호>`, 기존 문서를 복제. 상태는 RUNNING/CREATED/PAUSED/TERMINATED/READY 순환 | 추가됨 (총 5,001건) | 대기. 승인 후 `db.live_reads.deleteMany({title: /^LOADSEED-/})` |
+| 인덱스 `idx_deleted_createdAt_liveUuid` | 목록 정렬용 | 생성됨 | 유지 여부 승인 대기. 되돌리기: `dropIndex` |
+| 인덱스 `idx_deleted_status` | count·aggregate 커버용 | 생성됨 | 유지 여부 승인 대기. 되돌리기: `dropIndex` |
+| app VM `docker-compose.ab.yml`, `ab-set.sh` | 캐시 스위치 조작용 override | 현재 기본값(on) | 유지 여부 승인 대기 |
+| 방송·쿠폰 테스트 데이터 | 이번 실험에서 새로 만들지 않음 | - | - |

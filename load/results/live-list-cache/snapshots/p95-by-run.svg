@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="330" viewBox="0 0 720 330" font-family="sans-serif" font-size="13">
+  <rect width="720" height="330" fill="#ffffff"/>
+  <text x="20" y="28" font-size="16" font-weight="bold" fill="#111">라이브 목록 p95 (100명, 60초, 목록만)</text>
+  <text x="20" y="48" fill="#555">변경 전은 1회, 변경 후 반복 3회. 배포 직후 실행(실패 10.3%)은 참고용</text>
+  <!-- axis scale: 1 ms = 1.8 px, baseline y=300 -->
+  <g>
+    <text x="20" y="92" fill="#111">변경 전 (기준선, 1회)</text>
+    <rect x="220" y="78" width="229" height="24" fill="#9aa5b1"/>
+    <text x="458" y="95" fill="#111">127 ms</text>
+
+    <text x="20" y="130" fill="#111">변경 후 반복 1</text>
+    <rect x="220" y="116" width="63" height="24" fill="#2f7ed8"/>
+    <text x="292" y="133" fill="#111">34.9 ms</text>
+
+    <text x="20" y="168" fill="#111">변경 후 반복 2</text>
+    <rect x="220" y="154" width="64" height="24" fill="#2f7ed8"/>
+    <text x="293" y="171" fill="#111">35.8 ms</text>
+
+    <text x="20" y="206" fill="#111">변경 후 반복 3</text>
+    <rect x="220" y="192" width="58" height="24" fill="#2f7ed8"/>
+    <text x="287" y="209" fill="#111">32.0 ms</text>
+
+    <text x="20" y="244" fill="#555">변경 후 (배포 2분 뒤, 참고)</text>
+    <rect x="220" y="230" width="149" height="24" fill="#8fbce8"/>
+    <text x="378" y="247" fill="#555">83 ms</text>
+
+    <text x="20" y="282" fill="#555">배포 직후 (실패 10.3%, 참고)</text>
+    <rect x="220" y="268" width="124" height="24" fill="#d9e4ef"/>
+    <text x="353" y="285" fill="#555">68.8 ms (503 구간 포함)</text>
+  </g>
+</svg>
