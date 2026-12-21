@@ -1,0 +1,7 @@
+﻿hikaricp_connections{application="coupon-service",pool="HikariPool-1"} 10.0
+hikaricp_connections_active{application="coupon-service",pool="HikariPool-1"} 0.0
+hikaricp_connections_max{application="coupon-service",pool="HikariPool-1"} 10.0
+hikaricp_connections_pending{application="coupon-service",pool="HikariPool-1"} 0.0
+hikaricp_connections_timeout_total{application="coupon-service",pool="HikariPool-1"} 0.0
+scope=COUPON_USER order=STOCK_LAST
+
