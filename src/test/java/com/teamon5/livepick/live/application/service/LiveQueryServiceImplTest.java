@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -341,6 +342,71 @@ class LiveQueryServiceImplTest {
     assertThatThrownBy(() -> service.requireEditable(live.getLiveUuid(), shopId))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode").isEqualTo(LiveErrorCode.INVALID_LIVE_STATUS_TRANSITION);
+  }
+
+  @Test
+  void 같은_목록_조회는_공개_데이터를_캐시에서_읽고_예약_여부는_사용자마다_따로_채운다() {
+    LiveReadModel live = live(LiveStatus.CREATED, 0L);
+    UUID otherUser = UUID.randomUUID();
+    when(liveReservationQueryService.findReservedLiveUuids(USER_ID))
+        .thenReturn(Set.of(live.liveUuid()));
+    when(liveReservationQueryService.findReservedLiveUuids(otherUser)).thenReturn(Set.of());
+    when(liveReadRepository.findViewerLives(List.of(), LiveCategory.FASHION, "니트", null,
+        LiveSort.LATEST, 0, 12)).thenReturn(PageResult.of(List.of(live), 0, 12, 1));
+
+    LiveListResult first = service.search(condition(USER_ID, LiveScope.ALL, null,
+        LiveSort.LATEST));
+    LiveListResult second = service.search(condition(otherUser, LiveScope.ALL, null,
+        LiveSort.LATEST));
+
+    assertThat(first.lives().content()).extracting(LiveSummary::reserved).containsExactly(true);
+    assertThat(second.lives().content()).extracting(LiveSummary::reserved).containsExactly(false);
+    verify(liveReadRepository, times(1)).findViewerLives(List.of(), LiveCategory.FASHION,
+        "니트", null, LiveSort.LATEST, 0, 12);
+  }
+
+  @Test
+  void 예약_범위_조회는_사용자별_결과이므로_캐시하지_않는다() {
+    Set<UUID> reserved = Set.of(UUID.randomUUID());
+    when(liveReservationQueryService.findReservedLiveUuids(USER_ID)).thenReturn(reserved);
+    when(liveReadRepository.findViewerLives(any(), any(), any(), any(), any(),
+        any(Integer.class), any(Integer.class))).thenReturn(PageResult.of(List.of(), 0, 12, 0));
+
+    service.search(condition(USER_ID, LiveScope.RESERVED, null, LiveSort.LATEST));
+    service.search(condition(USER_ID, LiveScope.RESERVED, null, LiveSort.LATEST));
+
+    verify(liveReadRepository, times(2)).findViewerLives(List.of(), LiveCategory.FASHION,
+        "니트", reserved, LiveSort.LATEST, 0, 12);
+  }
+
+  @Test
+  void 같은_상세_조회는_읽기_모델을_캐시에서_읽고_예약_여부는_사용자마다_따로_채운다() {
+    LiveReadModel live = live(LiveStatus.RUNNING, 7L);
+    UUID otherUser = UUID.randomUUID();
+    when(liveReadRepository.findById(live.liveUuid())).thenReturn(Optional.of(live));
+    when(liveReservationQueryService.isReserved(live.liveUuid(), USER_ID)).thenReturn(true);
+    when(liveReservationQueryService.isReserved(live.liveUuid(), otherUser)).thenReturn(false);
+
+    LiveSummary first = service.getDetail(live.liveUuid(), USER_ID);
+    LiveSummary second = service.getDetail(live.liveUuid(), otherUser);
+
+    assertThat(first.reserved()).isTrue();
+    assertThat(second.reserved()).isFalse();
+    verify(liveReadRepository, times(1)).findById(live.liveUuid());
+  }
+
+  @Test
+  void 캐시에_있는_상세라도_없는_라이브_요청은_404이고_다시_조회한다() {
+    UUID liveUuid = UUID.randomUUID();
+    when(liveReadRepository.findById(liveUuid)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getDetail(liveUuid, USER_ID))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+    assertThatThrownBy(() -> service.getDetail(liveUuid, USER_ID))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode").isEqualTo(LiveErrorCode.LIVE_NOT_FOUND);
+    verify(liveReadRepository, times(2)).findById(liveUuid);
   }
 
   private Live waitingLive(UUID shopId) {
