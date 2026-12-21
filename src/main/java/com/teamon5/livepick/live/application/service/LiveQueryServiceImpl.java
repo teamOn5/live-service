@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -49,6 +50,10 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   private final ShortLivedCache<UUID, LiveReadModel> detailCache =
       new ShortLivedCache<>(PUBLIC_CACHE_TTL, DETAIL_CACHE_MAX_ENTRIES);
 
+  // 부하 테스트에서 같은 이미지로 캐시 on/off를 비교하려고 둔 스위치다.
+  @Value("${live.query-cache.enabled:true}")
+  private boolean cacheEnabled = true;
+
   @Override
   public LiveListResult search(LiveSearchCondition condition) {
     validateSort(condition.sort(), condition.status());
@@ -56,8 +61,9 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     if (condition.scope() == LiveScope.RESERVED) {
       return toResult(loadListPage(condition, reservedLiveUuids), reservedLiveUuids);
     }
-    PublicListPage page = listCache.get(ListCacheKey.from(condition),
-        key -> loadListPage(condition, null));
+    PublicListPage page = cacheEnabled
+        ? listCache.get(ListCacheKey.from(condition), key -> loadListPage(condition, null))
+        : loadListPage(condition, null);
     return toResult(page, reservedLiveUuids);
   }
 
@@ -157,7 +163,9 @@ public class LiveQueryServiceImpl implements LiveQueryService {
 
   // 삭제 여부는 캐시한 값에서도 매번 확인한다. 없는 라이브는 캐시하지 않는다.
   private LiveReadModel findLive(UUID liveUuid) {
-    LiveReadModel live = detailCache.get(liveUuid, this::loadDetail);
+    LiveReadModel live = cacheEnabled
+        ? detailCache.get(liveUuid, this::loadDetail)
+        : loadDetail(liveUuid);
     if (live == null || live.deleted()) {
       throw new BusinessException(LiveErrorCode.LIVE_NOT_FOUND);
     }

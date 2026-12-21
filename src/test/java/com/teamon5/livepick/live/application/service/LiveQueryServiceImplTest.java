@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class LiveQueryServiceImplTest {
 
@@ -363,6 +364,21 @@ class LiveQueryServiceImplTest {
     assertThat(second.lives().content()).extracting(LiveSummary::reserved).containsExactly(false);
     verify(liveReadRepository, times(1)).findViewerLives(List.of(), LiveCategory.FASHION,
         "니트", null, LiveSort.LATEST, 0, 12);
+  }
+
+  @Test
+  void 캐시_스위치를_끄면_같은_목록_조회도_매번_DB를_조회한다() {
+    LiveQueryServiceImpl uncached = new LiveQueryServiceImpl(liveReadRepository, liveRepository,
+        liveReservationQueryService, liveCouponService);
+    ReflectionTestUtils.setField(uncached, "cacheEnabled", false);
+    when(liveReadRepository.findViewerLives(List.of(), LiveCategory.FASHION, "니트", null,
+        LiveSort.LATEST, 0, 12)).thenReturn(PageResult.of(List.of(), 0, 12, 0));
+
+    uncached.search(condition(null, LiveScope.ALL, null, LiveSort.LATEST));
+    uncached.search(condition(null, LiveScope.ALL, null, LiveSort.LATEST));
+
+    verify(liveReadRepository, times(2)).findViewerLives(List.of(), LiveCategory.FASHION, "니트",
+        null, LiveSort.LATEST, 0, 12);
   }
 
   @Test
