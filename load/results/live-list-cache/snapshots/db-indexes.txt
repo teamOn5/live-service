@@ -1,0 +1,18 @@
+﻿# live_reads 인덱스 상태 (livepick_prod, 측정 후)
+
+indexes=[{"name":"_id_","key":{"_id":1}},{"name":"idx_deleted_createdAt_liveUuid","key":{"deleted":1,"createdAt":-1,"liveUuid":-1}},{"name":"idx_deleted_status","key":{"deleted":1,"status":1}}]
+total=5001 seeded=5000
+
+## 실행 계획 (앱 쿼리 형태: deleted=false, status!=CANCELED, sort createdAt desc, liveUuid desc, limit 12)
+- 인덱스 없음: SORT, docsExamined=5001
+- idx_deleted_createdAt (정렬 키 불일치): SORT, docsExamined=5001
+- idx_deleted_createdAt_liveUuid: LIMIT→FETCH, docsExamined=12
+
+## count / group (aggregate)
+- idx_deleted_status 추가 전: IXSCAN+FETCH (문서 5001건 읽음)
+- idx_deleted_status 추가 후: count docsExamined=0 keysExamined=5001, group PROJECTION_COVERED docsExamined=0
+
+## 되돌리기
+- db.live_reads.dropIndex("idx_deleted_createdAt_liveUuid")
+- db.live_reads.dropIndex("idx_deleted_status")
+

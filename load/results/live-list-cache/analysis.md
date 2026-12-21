@@ -73,3 +73,12 @@
 - `snapshots/app-vm-eureka.txt`: 컨테이너, live-service 자원, Eureka 재시작, 503 구간
 - `snapshots/db-vm-snapshot.txt`: DB VM 컨테이너 목록
 - 원본 k6 로그와 summary JSON: `load/runs/raw/live-list-cache/` (gitignore, 로컬 보관)
+
+## 6. 대조 실험 (A/B) 추가 결과
+
+자세한 표와 실패한 1차 시도, 인덱스별 결과는 [ab-results.md](ab-results.md)를 본다.
+- 데이터 없음(1건): 끄기 p95 평균 76ms → 켜기 52ms (3쌍, 실패 0건, 직접 경로 8100)
+- 데이터 5,000건, 인덱스 없음: 끄기 평균 1.5초 → 켜기 약 52ms (2쌍)
+- 인덱스 추가 후 끄기 상태가 오히려 느려졌다. 원인은 확인하지 못했다. 켜기 상태는 모든 단계에서 안정적이었다.
+- 발견: 목록 정렬 키 liveUuid는 문서에 없는 필드다(식별자는 _id). 정렬 보조 키가 동작하지 않는다.
+
