@@ -7,6 +7,7 @@ import com.teamon5.livepick.live.application.dto.LiveListResult;
 import com.teamon5.livepick.live.application.dto.LiveSearchCondition;
 import com.teamon5.livepick.live.application.dto.LiveSummary;
 import com.teamon5.livepick.live.application.dto.ShopLiveResult;
+import com.teamon5.livepick.live.domain.enums.LiveCategory;
 import com.teamon5.livepick.live.domain.enums.LiveScope;
 import com.teamon5.livepick.live.domain.enums.LiveSort;
 import com.teamon5.livepick.live.domain.enums.LiveStatus;
@@ -18,7 +19,9 @@ import com.teamon5.livepick.live.domain.model.LiveReadModel;
 import com.teamon5.livepick.live.domain.repository.LiveReadRepository;
 import com.teamon5.livepick.live.domain.repository.LiveRepository;
 import com.teamon5.livepick.livecoupon.application.service.LiveCouponService;
+import com.teamon5.livepick.live.infrastructure.cache.ShortLivedCache;
 import com.teamon5.livepick.livereservation.application.service.LiveReservationQueryService;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,22 +35,42 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LiveQueryServiceImpl implements LiveQueryService {
 
+  // 공개 데이터(목록 페이지, 상세 읽기 모델)만 짧게 캐시한다. 예약 여부는 사용자마다 달라서 캐시하지 않는다.
+  private static final Duration PUBLIC_CACHE_TTL = Duration.ofSeconds(2);
+  private static final int LIST_CACHE_MAX_ENTRIES = 1_000;
+  private static final int DETAIL_CACHE_MAX_ENTRIES = 10_000;
+
   private final LiveReadRepository liveReadRepository;
   private final LiveRepository liveRepository;
   private final LiveReservationQueryService liveReservationQueryService;
   private final LiveCouponService liveCouponService;
+  private final ShortLivedCache<ListCacheKey, PublicListPage> listCache =
+      new ShortLivedCache<>(PUBLIC_CACHE_TTL, LIST_CACHE_MAX_ENTRIES);
+  private final ShortLivedCache<UUID, LiveReadModel> detailCache =
+      new ShortLivedCache<>(PUBLIC_CACHE_TTL, DETAIL_CACHE_MAX_ENTRIES);
 
   @Override
   public LiveListResult search(LiveSearchCondition condition) {
     validateSort(condition.sort(), condition.status());
     Set<UUID> reservedLiveUuids = findReservedLiveUuids(condition);
-    Set<UUID> scopeFilter =
-        condition.scope() == LiveScope.RESERVED ? reservedLiveUuids : null;
+    if (condition.scope() == LiveScope.RESERVED) {
+      return toResult(loadListPage(condition, reservedLiveUuids), reservedLiveUuids);
+    }
+    PublicListPage page = listCache.get(ListCacheKey.from(condition),
+        key -> loadListPage(condition, null));
+    return toResult(page, reservedLiveUuids);
+  }
+
+  private PublicListPage loadListPage(LiveSearchCondition condition, Set<UUID> scopeFilter) {
     PageResult<LiveReadModel> lives = withCouponUnlocks(findLives(condition, scopeFilter));
     Map<LiveStatus, Long> statusCounts = liveReadRepository.countViewerLivesByStatus(
         condition.category(), condition.keyword(), scopeFilter);
-    return new LiveListResult(lives.map(live -> toSummary(live, reservedLiveUuids)),
-        statusCounts);
+    return new PublicListPage(lives, statusCounts);
+  }
+
+  private LiveListResult toResult(PublicListPage page, Set<UUID> reservedLiveUuids) {
+    return new LiveListResult(page.lives().map(live -> toSummary(live, reservedLiveUuids)),
+        page.statusCounts());
   }
 
   // 목록 한 페이지의 쿠폰 공개 상태를 한 번의 조회로 채운다. 라이브마다 따로 조회하지 않는다.
@@ -64,8 +87,7 @@ public class LiveQueryServiceImpl implements LiveQueryService {
   @Override
   public LiveSummary getDetail(UUID liveUuid, UUID userId) {
     requireLogin(userId);
-    LiveReadModel live = findLive(liveUuid).withCouponUnlocks(
-        liveCouponService.findUnlockedAtByShopCoupon(liveUuid));
+    LiveReadModel live = findLive(liveUuid);
     boolean reserved = liveReservationQueryService.isReserved(liveUuid, userId);
     return new LiveSummary(live, viewerCount(live), reserved);
   }
@@ -133,10 +155,20 @@ public class LiveQueryServiceImpl implements LiveQueryService {
     }
   }
 
+  // 삭제 여부는 캐시한 값에서도 매번 확인한다. 없는 라이브는 캐시하지 않는다.
   private LiveReadModel findLive(UUID liveUuid) {
+    LiveReadModel live = detailCache.get(liveUuid, this::loadDetail);
+    if (live == null || live.deleted()) {
+      throw new BusinessException(LiveErrorCode.LIVE_NOT_FOUND);
+    }
+    return live;
+  }
+
+  private LiveReadModel loadDetail(UUID liveUuid) {
     return liveReadRepository.findById(liveUuid)
-        .filter(live -> !live.deleted())
-        .orElseThrow(() -> new BusinessException(LiveErrorCode.LIVE_NOT_FOUND));
+        .map(live -> live.withCouponUnlocks(
+            liveCouponService.findUnlockedAtByShopCoupon(liveUuid)))
+        .orElse(null);
   }
 
   private void validateSort(LiveSort sort, LiveStatusFilter status) {
@@ -169,5 +201,17 @@ public class LiveQueryServiceImpl implements LiveQueryService {
 
   private Long viewerCount(LiveReadModel live) {
     return live.onAir() ? live.viewerCount() : null;
+  }
+
+  private record PublicListPage(PageResult<LiveReadModel> lives,
+      Map<LiveStatus, Long> statusCounts) {}
+
+  private record ListCacheKey(LiveStatusFilter status, LiveCategory category, String keyword,
+      LiveSort sort, int page, int size) {
+
+    static ListCacheKey from(LiveSearchCondition condition) {
+      return new ListCacheKey(condition.status(), condition.category(), condition.keyword(),
+          condition.sort(), condition.page(), condition.size());
+    }
   }
 }
